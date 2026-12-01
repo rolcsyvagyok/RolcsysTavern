@@ -298,6 +298,11 @@ public class TribesStrip
 
 	public void Update()
 	{
+		// Size changed in the app window: apply it now.
+		if (Math.Abs(scale.ScaleX - Settings.Instance.tribesScale) > 0.001)
+		{
+			SetScale(Settings.Instance.tribesScale);
+		}
 		if (!Settings.Instance.showTribes)
 		{
 			Hide();
@@ -321,7 +326,8 @@ public class TribesStrip
 			Hide();
 			return;
 		}
-		if (lobby == null && (DateTime.Now - lastRead).TotalSeconds >= 2.0)
+		// Tribes are found one by one during the game: keep reading until all 5 are known.
+		if ((lobby == null || !RolcsysBGHelper.Game.LobbyTribes.Complete) && (DateTime.Now - lastRead).TotalSeconds >= 1.0)
 		{
 			lastRead = DateTime.Now;
 			lobby = ReadLobbyTribes();
@@ -340,7 +346,7 @@ public class TribesStrip
 		}
 		List<string> list = Displayed(lobby);
 		HashSet<string> hashSet = Favourites();
-		if (!loggedLobby)
+		if (!loggedLobby && RolcsysBGHelper.Game.LobbyTribes.Complete)
 		{
 			loggedLobby = true;
 			List<string> list2 = lobby.Where(hashSet.Contains).Select(Label).ToList();
@@ -400,7 +406,9 @@ public class TribesStrip
 			PlaceRow(list4, num2, bottomWidth, flag ? (step / 2.0) : 0.0);
 		}
 		double num4 = ((list4.Count > 0) ? (num2 + TileHeight) : TileHeight);
-		List<string> list5 = (from r in BannedCandidates(lobby)
+		// Which tribes are out of the lobby is only known once all of its tribes are found.
+		bool complete = RolcsysBGHelper.Game.LobbyTribes.Complete || shownKey == null || shownKey.StartsWith("sample", StringComparison.Ordinal);
+		List<string> list5 = (from r in (complete ? BannedCandidates(lobby) : Enumerable.Empty<string>())
 			orderby (!favourites.Contains(r)) ? 1 : 0
 			select r).ThenBy(Label).ToList();
 		if (list5.Count > 0)

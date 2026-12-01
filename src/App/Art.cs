@@ -81,9 +81,8 @@ namespace RolcsysBGHelper.App
 			var visual = new DrawingVisual();
 			using (var dc = visual.RenderOpen())
 			{
-				dc.PushTransform(new ScaleTransform(Scale, Scale));
+				// The bitmap's DPI already renders at Scale x: drawing units stay 1:1 with layout units.
 				draw(dc);
-				dc.Pop();
 			}
 			var bitmap = new RenderTargetBitmap((int)(width * Scale), (int)(height * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
 			bitmap.Render(visual);

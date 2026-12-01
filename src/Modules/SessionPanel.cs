@@ -257,6 +257,11 @@ public class SessionPanel
 
 	public void Update()
 	{
+		// Size changed in the app window: apply it now.
+		if (Math.Abs(scale.ScaleX - Settings.Instance.sessionScale) > 0.001)
+		{
+			SetScale(Settings.Instance.sessionScale);
+		}
 		if (closed)
 		{
 			return;

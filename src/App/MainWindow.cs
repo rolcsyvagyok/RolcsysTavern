@@ -249,8 +249,13 @@ namespace RolcsysBGHelper.App
 			Toggle(duos, "Team MMR", null, s.showTeamPanel, v => s.showTeamPanel = v);
 			Toggle(duos, "Partner's Dark Gift", null, s.showPartnerGifts, v => s.showPartnerGifts = v);
 
-			var layout = Group(page, "Layout");
-			Slider(layout, "Opponent board size", s.opponentBoardScale, 0.6, 2.0, v => s.opponentBoardScale = v);
+			var layout = Group(page, "Sizes");
+			Slider(layout, "Match history", s.sessionScale, 0.5, 2.0, v => s.sessionScale = v);
+			Slider(layout, "Tribes", s.tribesScale, 0.5, 2.0, v => s.tribesScale = v);
+			Slider(layout, "Top compositions", s.compsScale, 0.5, 2.0, v => s.compsScale = v);
+			Slider(layout, "Partner's Dark Gift", s.partnerGiftsScale, 0.5, 2.0, v => s.partnerGiftsScale = v);
+			Slider(layout, "Opponent boards", s.opponentBoardScale, 0.6, 2.0, v => s.opponentBoardScale = v);
+			Slider(layout, "Dark Gift counter", s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
 			var row = new WrapPanel { Margin = new Thickness(16, 6, 16, 14) };
 			row.Children.Add(SecondaryButton("", "Move & resize overlays", () =>
 			{

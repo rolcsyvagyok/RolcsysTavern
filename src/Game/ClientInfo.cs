@@ -42,7 +42,8 @@ namespace RolcsysBGHelper.Game
 			return BGCompanion.MmrTracker.LastBoardDuos ? (0, rating) : (rating, 0);
 		}
 
-		public static HashSet<Race> AvailableRaces() => LobbyTribes.Known();
+		/// <summary>The lobby tribes found so far (all 5 once LobbyTribes.Complete).</summary>
+		public static HashSet<Race> AvailableRaces() => new HashSet<Race>(LobbyTribes.Seen);
 	}
 
 	/// <summary>
@@ -95,6 +96,8 @@ namespace RolcsysBGHelper.Game
 			}
 		}
 
-		public static HashSet<Race> Known() => seen.Count >= TribesPerLobby ? new HashSet<Race>(seen) : new HashSet<Race>();
+		public static bool Complete => seen.Count >= TribesPerLobby;
+
+		public static HashSet<Race> Known() => Complete ? new HashSet<Race>(seen) : new HashSet<Race>();
 	}
 }

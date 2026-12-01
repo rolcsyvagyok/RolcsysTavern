@@ -133,6 +133,11 @@ public class CompsPanel
 
 	public void Update(bool inGame, List<CompGuideInfo> guides, string scope, List<LobbyComp> lobbyStats, List<BoardMinion> board)
 	{
+		// Size changed in the app window: apply it now.
+		if (Math.Abs(scale.ScaleX - Settings.Instance.compsScale) > 0.001)
+		{
+			SetScale(Settings.Instance.compsScale);
+		}
 		if (Settings.Instance.showCompsPanel && EditMode.Preview("Top compositions") && (!inGame || guides == null || guides.Count == 0))
 		{
 			if (shownKey != "edit")

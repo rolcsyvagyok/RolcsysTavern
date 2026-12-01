@@ -128,6 +128,11 @@ public class PartnerGiftsPanel
 
 	public void Update()
 	{
+		// Size changed in the app window: apply it now.
+		if (Math.Abs(scale.ScaleX - Settings.Instance.partnerGiftsScale) > 0.001)
+		{
+			SetScale(Settings.Instance.partnerGiftsScale);
+		}
 		if (!Settings.Instance.showPartnerGifts)
 		{
 			Hide();
