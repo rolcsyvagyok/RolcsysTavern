@@ -1,0 +1,325 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Threading;
+using BGCompanion;
+using Hearthstone_Deck_Tracker.API;
+using Hearthstone_Deck_Tracker.Windows;
+using RolcsysBGHelper.Game;
+using Forms = System.Windows.Forms;
+
+namespace RolcsysBGHelper.App
+{
+	public static class Program
+	{
+		private static Mutex singleInstance;
+
+		private static BGCompanionPlugin host;
+
+		private static PowerLogReader powerLog;
+
+		private static PowerLogReader screenLog;
+
+		private static GameTracker tracker;
+
+		private static GameRecorder recorder;
+
+		private static Forms.NotifyIcon tray;
+
+		private static Forms.ToolStripMenuItem danceItem;
+
+		private static DateTime nextUpdateCheck = DateTime.Now.AddSeconds(20);
+
+		private static bool updateReady;
+
+		[STAThread]
+		public static int Main(string[] args)
+		{
+			singleInstance = new Mutex(true, "RolcsysBGHelper.SingleInstance", out bool first);
+			if (!first && args.Contains("--updated"))
+			{
+				// The previous version is closing after an update: wait for it.
+				try
+				{
+					first = singleInstance.WaitOne(TimeSpan.FromSeconds(20));
+				}
+				catch (AbandonedMutexException)
+				{
+					first = true;
+				}
+			}
+			if (!first)
+			{
+				MessageBox.Show("Rolcsy's BG Helper is already running (look for its icon next to the clock).", "Rolcsy's BG Helper");
+				return 0;
+			}
+			var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+			app.DispatcherUnhandledException += (s, e) =>
+			{
+				try
+				{
+					Log.Core.Error("unhandled error", e.Exception);
+				}
+				catch
+				{
+				}
+				e.Handled = true;
+			};
+			app.Startup += delegate { Start(); };
+			app.Exit += delegate { Stop(); };
+			return app.Run();
+		}
+
+		private static void Start()
+		{
+			FileLogger.Initialize();
+			BGCompanion.Settings.Load();
+			Updater.CleanUp();
+			HdtLibs.Init();
+			Hearthstone.EnsureLogConfig();
+			_ = CardDb.LoadAsync();
+			Core.OverlayWindow = new OverlayWindow();
+			Core.OverlayWindow.Show();
+			Core.OverlayWindow.Hide();
+			host = new BGCompanionPlugin();
+			host.OnLoad();
+			powerLog = new PowerLogReader();
+			screenLog = new PowerLogReader("LoadingScreen.log", "LoadingScreen.OnSceneLoaded", replayLastGame: false);
+			tracker = new GameTracker(powerLog, screenLog);
+			recorder = new GameRecorder();
+			tracker.GameStarted += recorder.OnGameStarted;
+			tracker.GameEnded += recorder.OnGameEnded;
+			powerLog.Start();
+			screenLog.Start();
+			CreateTray();
+			var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(100) };
+			timer.Tick += delegate { Tick(); };
+			timer.Start();
+			Log.Core.Info("standalone app running");
+		}
+
+		private static void Tick()
+		{
+			try
+			{
+				tracker.Update();
+				recorder.Update();
+				Core.OverlayWindow.Follow();
+				host.OnUpdate();
+				AutoUpdate();
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Error("tick failed", ex);
+			}
+		}
+
+		/// <summary>Checks GitHub every few hours; installs only when no game is running, so it never interrupts a match.</summary>
+		private static async void AutoUpdate()
+		{
+			if (!BGCompanion.Settings.Instance.autoUpdate || DateTime.Now < nextUpdateCheck)
+			{
+				return;
+			}
+			bool safe = Core.Game.IsInMenu;
+			if (!safe)
+			{
+				nextUpdateCheck = DateTime.Now.AddMinutes(2);
+				return;
+			}
+			nextUpdateCheck = DateTime.Now.AddHours(updateReady ? 0.05 : 4);
+			string result = await Updater.CheckAsync(install: true, userAsked: false);
+			FinishUpdate(result);
+		}
+
+		private static void FinishUpdate(string result)
+		{
+			if (result != null && result.StartsWith("restart:", StringComparison.Ordinal))
+			{
+				tray?.ShowBalloonTip(4000, "Rolcsy's BG Helper", "Updated to " + result.Substring(8) + ". Restarting...", Forms.ToolTipIcon.Info);
+				Updater.Restart();
+				Application.Current.Shutdown();
+			}
+			else if (result != null)
+			{
+				tray?.ShowBalloonTip(5000, "Rolcsy's BG Helper", result, Forms.ToolTipIcon.Info);
+			}
+		}
+
+		private static async void CheckForUpdatesNow()
+		{
+			if (!Core.Game.IsInMenu)
+			{
+				tray.ShowBalloonTip(5000, "Rolcsy's BG Helper", "Updates install after the game.", Forms.ToolTipIcon.Info);
+				nextUpdateCheck = DateTime.Now;
+				return;
+			}
+			FinishUpdate(await Updater.CheckAsync(install: true, userAsked: true));
+		}
+
+		private static void Stop()
+		{
+			try
+			{
+				powerLog?.Stop();
+				screenLog?.Stop();
+				host?.OnUnload();
+				if (tray != null)
+				{
+					tray.Visible = false;
+					tray.Dispose();
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		private static void CreateTray()
+		{
+			var menu = new Forms.ContextMenuStrip();
+			menu.Items.Add("Settings && tools", null, delegate { ToolsWindow.ShowWindow(); });
+			menu.Items.Add("Open stats page", null, delegate { StatsPage.Open(); });
+			menu.Items.Add(new Forms.ToolStripSeparator());
+			danceItem = new Forms.ToolStripMenuItem("Fix minion dancing") { CheckOnClick = true };
+			danceItem.Click += delegate { ToggleDance(danceItem.Checked); };
+			menu.Items.Add(danceItem);
+			var hover = new Forms.ToolStripMenuItem("Show opponent boards on hover") { CheckOnClick = true, Checked = BGCompanion.Settings.Instance.showOpponentBoards };
+			hover.Click += delegate
+			{
+				BGCompanion.Settings.Instance.showOpponentBoards = hover.Checked;
+				BGCompanion.Settings.Save();
+			};
+			menu.Items.Add(hover);
+			var autostart = new Forms.ToolStripMenuItem("Start with Windows") { CheckOnClick = true, Checked = Autostart.Enabled };
+			autostart.Click += delegate { Autostart.Enabled = autostart.Checked; };
+			menu.Items.Add(autostart);
+			var autoUpdate = new Forms.ToolStripMenuItem("Update automatically") { CheckOnClick = true, Checked = BGCompanion.Settings.Instance.autoUpdate };
+			autoUpdate.Click += delegate
+			{
+				BGCompanion.Settings.Instance.autoUpdate = autoUpdate.Checked;
+				BGCompanion.Settings.Save();
+			};
+			menu.Items.Add(autoUpdate);
+			menu.Items.Add("Check for updates", null, delegate { CheckForUpdatesNow(); });
+			menu.Items.Add(new Forms.ToolStripSeparator());
+			menu.Items.Add("Open log folder", null, delegate
+			{
+				try
+				{
+					Process.Start("explorer.exe", Path.Combine(Hearthstone_Deck_Tracker.Config.AppDataPath, "BGCompanion"));
+				}
+				catch
+				{
+				}
+			});
+			menu.Items.Add("Status", null, delegate { ShowStatus(); });
+			menu.Items.Add("Exit", null, delegate { Application.Current.Shutdown(); });
+			menu.Opening += delegate
+			{
+				var state = DanceFix.Current;
+				danceItem.Enabled = true;
+				danceItem.Checked = state == DanceFix.State.On;
+				danceItem.Text = state == DanceFix.State.NotInstalled ? "Fix minion dancing (not installed)" : "Fix minion dancing";
+			};
+			tray = new Forms.NotifyIcon
+			{
+				Text = "Rolcsy's BG Helper",
+				Icon = MakeIcon(),
+				ContextMenuStrip = menu,
+				Visible = true
+			};
+			tray.DoubleClick += delegate { ToolsWindow.ShowWindow(); };
+		}
+
+		private static void ToggleDance(bool on)
+		{
+			string message = DanceFix.Apply(on);
+			BGCompanion.Settings.Instance.fixMinionDance = DanceFix.Current == DanceFix.State.On;
+			BGCompanion.Settings.Save();
+			if (message != null)
+			{
+				tray.ShowBalloonTip(5000, "Minion dancing fix", message, Forms.ToolTipIcon.Info);
+			}
+		}
+
+		private static void ShowStatus()
+		{
+			var game = Core.Game;
+			string text = string.Join("\n", new[]
+			{
+				$"Version {BGCompanionPlugin.PluginVersion}",
+				"Hearthstone: " + (Hearthstone.IsRunning ? "running" : "not running") + (Hearthstone.InstallFolder != null ? $" ({Hearthstone.InstallFolder})" : ""),
+				"Reading: " + (powerLog.CurrentFile ?? "no Power.log yet") + $" ({powerLog.LinesRead:N0} lines)",
+				"Screen: " + (game.CurrentMode ?? "?") + (game.IsInMenu ? "" : $", in a game ({game.CurrentGameType}, turn {game.GetTurnNumber()})"),
+				"Card data: " + (CardDb.Loaded ? $"{CardDb.Count:N0} cards" : "loading..."),
+				"HDT memory reader: " + (HdtLibs.Folder != null ? HdtLibs.Folder : "not found (lobby MMRs, BattleTag and tribes are off)"),
+				DanceFix.Describe(),
+				"Updates: " + Updater.Status
+			});
+			MessageBox.Show(text, "Rolcsy's BG Helper");
+		}
+
+		/// <summary>A small gold hexagon for the tray.</summary>
+		private static Icon MakeIcon()
+		{
+			using var bmp = new Bitmap(32, 32);
+			using (var g = Graphics.FromImage(bmp))
+			{
+				g.SmoothingMode = SmoothingMode.AntiAlias;
+				var pts = new PointF[6];
+				for (int i = 0; i < 6; i++)
+				{
+					double a = Math.PI / 3 * i - Math.PI / 2;
+					pts[i] = new PointF(16 + 14 * (float)Math.Cos(a), 16 + 14 * (float)Math.Sin(a));
+				}
+				using var fill = new SolidBrush(System.Drawing.Color.FromArgb(28, 32, 34));
+				using var pen = new Pen(System.Drawing.Color.FromArgb(242, 179, 61), 3);
+				g.FillPolygon(fill, pts);
+				g.DrawPolygon(pen, pts);
+				for (int i = 0; i < 6; i++)
+				{
+					double a = Math.PI / 3 * i - Math.PI / 2;
+					pts[i] = new PointF(16 + 6 * (float)Math.Cos(a), 16 + 6 * (float)Math.Sin(a));
+				}
+				using var gold = new SolidBrush(System.Drawing.Color.FromArgb(242, 179, 61));
+				g.FillPolygon(gold, pts);
+			}
+			return Icon.FromHandle(bmp.GetHicon());
+		}
+	}
+
+	/// <summary>Start with Windows via the current user's Run key.</summary>
+	public static class Autostart
+	{
+		private const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+		private const string Name = "RolcsysBGHelper";
+
+		public static bool Enabled
+		{
+			get
+			{
+				using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key);
+				return k?.GetValue(Name) != null;
+			}
+			set
+			{
+				using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key);
+				if (value)
+				{
+					k.SetValue(Name, "\"" + Process.GetCurrentProcess().MainModule.FileName + "\"");
+				}
+				else
+				{
+					k.DeleteValue(Name, false);
+				}
+			}
+		}
+	}
+}

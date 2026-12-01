@@ -1,0 +1,159 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using System.Xml.Linq;
+using BGCompanion;
+using HearthDb.Enums;
+using Hearthstone_Deck_Tracker.API;
+
+namespace RolcsysBGHelper.Game
+{
+	/// <summary>
+	/// Saves every finished Battlegrounds game (hero, placement, MMR before and after) to Games.xml in the
+	/// settings folder. It uses the same layout as HDT's BgsLastGames.xml, so the match history reads both.
+	/// </summary>
+	public class GameRecorder
+	{
+		public static string FilePath => Path.Combine(Settings.Folder, "Games.xml");
+
+		private int ratingBefore;
+
+		private bool duos;
+
+		private string heroId;
+
+		private int placement;
+
+		private DateTime start;
+
+		private bool active;
+
+		public void OnGameStarted()
+		{
+			active = false;
+			heroId = null;
+			placement = 0;
+			ratingBefore = 0;
+			start = Core.Game.StartTime;
+		}
+
+		/// <summary>Called every tick: remembers the hero and placement while they are visible.</summary>
+		public void Update()
+		{
+			var game = Core.Game;
+			if (game.IsInMenu || !game.IsBattlegroundsMatch)
+			{
+				return;
+			}
+			if (!active)
+			{
+				active = true;
+				duos = game.IsBattlegroundsDuosMatch;
+				var (solo, duo) = HdtLibs.Rating();
+				ratingBefore = duos ? duo : solo;
+				game.CurrentBattlegroundsRating = ratingBefore > 0 ? ratingBefore : (int?)null;
+				game.BattlegroundsRatingInfo = new Hearthstone_Deck_Tracker.Hearthstone.RatingInfo { Rating = solo, DuosRating = duo };
+				game.BattlegroundsRatingInfoCachedAt = DateTime.Now;
+				Log.Session.Info($"{(duos ? "duos" : "solo")} game, rating before: {ratingBefore}");
+			}
+			var hero = game.Player.Hero;
+			if (hero != null && !string.IsNullOrEmpty(hero.CardId))
+			{
+				heroId = hero.CardId;
+				int place = hero.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE);
+				if (place > 0)
+				{
+					placement = place;
+				}
+			}
+		}
+
+		public void OnGameEnded(DateTime end)
+		{
+			if (!active)
+			{
+				return;
+			}
+			active = false;
+			var game = Core.Game;
+			var hero = game.Entities.Values.Where(e => e.IsHero && e.GetTag(GameTag.CONTROLLER) == game.Player.Id && e.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE) > 0)
+				.OrderByDescending(e => e.Id).FirstOrDefault();
+			if (hero != null)
+			{
+				heroId = hero.CardId ?? heroId;
+				placement = hero.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE);
+			}
+			string player = game.Player.Name;
+			bool friendly = game.IsFriendlyMatch;
+			bool wasDuos = duos;
+			int before = ratingBefore;
+			string hid = heroId;
+			int place = placement;
+			DateTime begin = start;
+			var dispatcher = Dispatcher.CurrentDispatcher;
+			Log.Session.Info($"game ended: {hid}, place {place}");
+			// The new rating reaches the client a few seconds after the game ends.
+			Task.Run(async () =>
+			{
+				int after = 0;
+				for (int i = 0; i < 30; i++)
+				{
+					await Task.Delay(2000);
+					var (solo, duo) = HdtLibs.Rating();
+					int now = wasDuos ? duo : solo;
+					if (now > 0 && (now != before || i >= 10))
+					{
+						after = now;
+						break;
+					}
+				}
+				dispatcher.Invoke(() =>
+				{
+					Save(begin, end, hid, place, before, after, wasDuos, friendly, player);
+					if (after > 0)
+					{
+						Core.Game.BattlegroundsRatingInfo = new Hearthstone_Deck_Tracker.Hearthstone.RatingInfo
+						{
+							Rating = wasDuos ? Core.Game.BattlegroundsRatingInfo?.Rating ?? 0 : after,
+							DuosRating = wasDuos ? after : Core.Game.BattlegroundsRatingInfo?.DuosRating ?? 0
+						};
+						Core.Game.BattlegroundsRatingInfoCachedAt = DateTime.Now;
+					}
+				});
+			});
+		}
+
+		private static void Save(DateTime start, DateTime end, string hero, int place, int rating, int after, bool duos, bool friendly, string player)
+		{
+			try
+			{
+				XDocument doc = File.Exists(FilePath) ? XDocument.Load(FilePath) : new XDocument(new XElement("BgsLastGames"));
+				var root = doc.Root;
+				string startText = start.ToString("o");
+				if (root.Elements("Game").Any(g => (string)g.Attribute("StartTime") == startText))
+				{
+					return;
+				}
+				root.Add(new XElement("Game",
+					new XAttribute("StartTime", startText),
+					new XAttribute("EndTime", end.ToString("o")),
+					new XAttribute("Hero", hero ?? ""),
+					new XAttribute("Rating", rating),
+					new XAttribute("RatingAfter", after),
+					new XAttribute("Placemenent", place),
+					new XAttribute("Duos", duos),
+					new XAttribute("FriendlyGame", friendly),
+					new XAttribute("Player", player ?? "")));
+				Directory.CreateDirectory(Settings.Folder);
+				doc.Save(FilePath);
+				Log.Session.Info($"saved game: {hero} place {place}, rating {rating} -> {after}");
+			}
+			catch (Exception ex)
+			{
+				Log.Session.Error("could not save the game", ex);
+			}
+		}
+	}
+}

@@ -1,0 +1,829 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using Hearthstone_Deck_Tracker.API;
+using Hearthstone_Deck_Tracker.Utility.Extensions;
+
+namespace BGCompanion;
+
+public class CompsPanel
+{
+	private static readonly Brush Gold = Frozen(Color.FromRgb(242, 179, 61));
+
+	private static readonly Brush TextBrush = Frozen(Color.FromRgb(237, 239, 244));
+
+	private static readonly Brush Muted = Frozen(Color.FromRgb(154, 163, 167));
+
+	private static readonly Brush RowBg = Frozen(Color.FromArgb(102, 0, 0, 0));
+
+	private static readonly Brush MatchBg = Frozen(Color.FromArgb(85, 242, 179, 61));
+
+	private static readonly Brush PipOff = Frozen(Color.FromArgb(112, byte.MaxValue, byte.MaxValue, byte.MaxValue));
+
+	private readonly Border root;
+
+	private readonly StackPanel list;
+
+	private readonly TextBlock subtitle;
+
+	private readonly TextBlock fold;
+
+	private readonly FrameworkElement header;
+
+	private readonly ScaleTransform scale = new ScaleTransform(1.0, 1.0);
+
+	private string shownKey;
+
+	private bool mouseDown;
+
+	private bool dragging;
+
+	private bool downOnHeader;
+
+	private string downComp;
+
+	private string expanded;
+
+	private Action redraw;
+
+	private Point downMouse;
+
+	private Point downPos;
+
+	private bool shownKeyIsEdit;
+
+	private HashSet<int> lobbyRaces;
+
+	private static readonly Brush LossText = Frozen(Color.FromRgb(236, 105, 105));
+
+	private static readonly Dictionary<string, Brush> artCache = new Dictionary<string, Brush>();
+
+	public CompsPanel()
+	{
+		subtitle = new TextBlock
+		{
+			FontFamily = Theme.Ui,
+			FontSize = 10.5,
+			Foreground = Muted,
+			Margin = new Thickness(0.0, 0.0, 8.0, 0.0),
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		fold = new TextBlock
+		{
+			FontSize = 11.0,
+			Foreground = Gold,
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		StackPanel stackPanel = new StackPanel
+		{
+			Orientation = Orientation.Horizontal
+		};
+		stackPanel.Children.Add(subtitle);
+		stackPanel.Children.Add(fold);
+		Grid grid = Theme.HexButton("\ue711", 20.0, delegate
+		{
+			Settings.Instance.showCompsPanel = false;
+			Settings.Save();
+			Hide();
+			Log.Tier7.Info("comps panel hidden (bring it back from the ⚙ menu)");
+		});
+		grid.Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
+		grid.ToolTip = "Hide (bring it back from the ⚙ menu)";
+		stackPanel.Children.Add(grid);
+		list = new StackPanel
+		{
+			Margin = new Thickness(6.0, 6.0, 6.0, 6.0)
+		};
+		FrameworkElement child = Theme.Frame("Comps", list, out header, stackPanel, 260.0);
+		header.ToolTip = "Click to fold. Drag to move, scroll to resize.";
+		root = new Border
+		{
+			Background = Brushes.Transparent,
+			Child = child,
+			LayoutTransform = scale,
+			Visibility = Visibility.Collapsed
+		};
+		root.MouseLeftButtonDown += OnDown;
+		root.MouseMove += OnMove;
+		root.MouseLeftButtonUp += OnUp;
+		root.MouseWheel += OnWheel;
+		Core.OverlayCanvas.Children.Add(root);
+		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
+		SetScale(Settings.Instance.compsScale);
+		EditMode.Register(root, "Top compositions");
+	}
+
+	public void Clean()
+	{
+		EditMode.Unregister(root);
+		Core.OverlayCanvas.Children.Remove(root);
+	}
+
+	public void Hide()
+	{
+		root.Visibility = Visibility.Collapsed;
+	}
+
+	public void Update(bool inGame, List<CompGuideInfo> guides, string scope, List<LobbyComp> lobbyStats, List<BoardMinion> board)
+	{
+		if (Settings.Instance.showCompsPanel && EditMode.Preview("Top compositions") && (!inGame || guides == null || guides.Count == 0))
+		{
+			if (shownKey != "edit")
+			{
+				shownKey = "edit";
+				shownKeyIsEdit = true;
+				subtitle.Text = "preview";
+				fold.Text = (Settings.Instance.compsCollapsed ? "▸" : "▾");
+				this.list.Children.Clear();
+				this.list.Visibility = (Settings.Instance.compsCollapsed ? Visibility.Collapsed : Visibility.Visible);
+				this.list.Children.Add(new TextBlock
+				{
+					Text = "The lobby's comps show here during a game.",
+					FontFamily = Theme.Ui,
+					FontSize = 11.5,
+					Foreground = Muted,
+					TextWrapping = TextWrapping.Wrap,
+					Margin = new Thickness(6.0, 10.0, 6.0, 10.0)
+				});
+			}
+			Position();
+			root.Visibility = Visibility.Visible;
+			return;
+		}
+		if (!Settings.Instance.showCompsPanel || !inGame || guides == null || guides.Count == 0)
+		{
+			Hide();
+			shownKey = null;
+			return;
+		}
+		HashSet<int> lobby = Tier7Data.LobbyRaces();
+		List<CompGuideInfo> list = guides.Where((CompGuideInfo g) => lobby == null || g.PrimaryTribe <= 0 || lobby.Contains(g.PrimaryTribe)).ToList();
+		if (list.Count == 0)
+		{
+			list = guides;
+		}
+		Dictionary<string, LobbyComp> stats = (from c in lobbyStats ?? new List<LobbyComp>()
+			group c by c.Name).ToDictionary((IGrouping<string, LobbyComp> g) => g.Key, (IGrouping<string, LobbyComp> g) => g.First());
+		int score;
+		CompGuideInfo best = Tier7Data.Classify(board, list, out score);
+		List<CompGuideInfo> ordered = (from c in list
+			orderby (c.Tier < 1) ? 9 : c.Tier, Stat(c)?.FirstPlace ?? 0.0 descending, c.Name
+			select c).ToList();
+		int count = Math.Max(3, Settings.Instance.compsMaxRows);
+		List<CompGuideInfo> shown = ordered.Take(count).ToList();
+		if (best != null && !shown.Contains(best))
+		{
+			shown.Add(best);
+		}
+		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded;
+		if (text != shownKey)
+		{
+			shownKey = text;
+			shownKeyIsEdit = false;
+			List<BoardMinion> boardCopy = board.ToList();
+			redraw = delegate
+			{
+				Draw(shown, ordered.Count, best, boardCopy, Stat, scope);
+			};
+			redraw();
+		}
+		Position();
+		root.Visibility = Visibility.Visible;
+		LobbyComp Stat(CompGuideInfo c)
+		{
+			if (!stats.TryGetValue(c.Name, out var value))
+			{
+				return null;
+			}
+			return value;
+		}
+	}
+
+	private void Draw(List<CompGuideInfo> shown, int total, CompGuideInfo best, List<BoardMinion> board, Func<CompGuideInfo, LobbyComp> stat, string scope)
+	{
+		lobbyRaces = Tier7Data.LobbyRaces();
+		bool compsCollapsed = Settings.Instance.compsCollapsed;
+		subtitle.Text = ((scope == "free") ? "free" : "Tier7") + " · " + total;
+		fold.Text = (compsCollapsed ? "▸" : "▾");
+		list.Children.Clear();
+		list.Visibility = Visibility.Visible;
+		if (compsCollapsed)
+		{
+			if (best != null)
+			{
+				list.Children.Add(Row(best, match: true, board, stat(best)));
+				if (best.Name == expanded)
+				{
+					list.Children.Add(Details(best, board));
+				}
+			}
+			else
+			{
+				list.Visibility = Visibility.Collapsed;
+			}
+			return;
+		}
+		foreach (CompGuideInfo item in shown)
+		{
+			list.Children.Add(Row(item, item == best, board, stat(item)));
+			if (item.Name == expanded)
+			{
+				list.Children.Add(Details(item, board));
+			}
+		}
+		if (stat != null && shown.Any((CompGuideInfo c) => stat(c) != null))
+		{
+			list.Children.Add(new TextBlock
+			{
+				Text = "% = share of first places in lobbies like this",
+				FontSize = 10.0,
+				Foreground = Muted,
+				Margin = new Thickness(2.0, 4.0, 0.0, 0.0)
+			});
+		}
+	}
+
+	private FrameworkElement Row(CompGuideInfo comp, bool match, List<BoardMinion> board, LobbyComp stat)
+	{
+		Grid grid = new Grid
+		{
+			Height = 34.0
+		};
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = new GridLength(30.0)
+		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = new GridLength(54.0)
+		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = new GridLength(1.0, GridUnitType.Star)
+		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = GridLength.Auto
+		});
+		Grid grid2 = Theme.HexBadge(comp.Letter ?? ((comp.Tier >= 1 && comp.Tier <= 5) ? "SABCD"[comp.Tier - 1].ToString() : "–"), Theme.TierFill(comp.Tier), 25.0, match ? Gold : null, match, 13.5);
+		grid2.VerticalAlignment = VerticalAlignment.Center;
+		grid2.HorizontalAlignment = HorizontalAlignment.Left;
+		Grid.SetColumn(grid2, 0);
+		grid.Children.Add(grid2);
+		Border border = new Border
+		{
+			Height = 26.0,
+			CornerRadius = new CornerRadius(3.0),
+			Background = ArtBrush(comp.RepId),
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(2.0, 0.0, 4.0, 0.0)
+		};
+		border.OpacityMask = new LinearGradientBrush(Colors.Black, Color.FromArgb(48, 0, 0, 0), 0.0);
+		Grid.SetColumn(border, 1);
+		grid.Children.Add(border);
+		StackPanel stackPanel = new StackPanel
+		{
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		stackPanel.Children.Add(new TextBlock
+		{
+			Text = comp.Name,
+			FontFamily = new FontFamily("Segoe UI"),
+			FontWeight = (match ? FontWeights.Bold : FontWeights.SemiBold),
+			FontSize = 12.5,
+			Foreground = (match ? Gold : TextBrush),
+			TextTrimming = TextTrimming.CharacterEllipsis
+		});
+		int num = Tier7Data.CoreOnBoard(comp, board);
+		int num2 = 0;
+		try
+		{
+			num2 = comp.CoreCards?.Count((GuideCard c) => c != null && !c.InLobby(lobbyRaces) && !board.Any((BoardMinion m) => m.Dbf == c.Dbf)) ?? 0;
+		}
+		catch
+		{
+			num2 = 0;
+		}
+		if (comp.Core.Count > 0 && (num > 0 || match || num2 > 0))
+		{
+			StackPanel stackPanel2 = new StackPanel
+			{
+				Orientation = Orientation.Horizontal,
+				Margin = new Thickness(0.0, 2.0, 0.0, 0.0)
+			};
+			for (int num3 = 0; num3 < comp.Core.Count && num3 < 8; num3++)
+			{
+				FrameworkElement frameworkElement = ((num3 >= comp.Core.Count - num2) ? MissingPip(7.0) : Theme.HexPip(num3 < num, 7.0));
+				frameworkElement.Margin = new Thickness(0.0, 0.0, 2.0, 0.0);
+				stackPanel2.Children.Add(frameworkElement);
+			}
+			if (num2 > 0)
+			{
+				stackPanel2.Children.Add(new TextBlock
+				{
+					Text = $"{num2} core not in this game",
+					FontFamily = Theme.Ui,
+					FontSize = 9.5,
+					Foreground = LossText,
+					VerticalAlignment = VerticalAlignment.Center,
+					Margin = new Thickness(3.0, -1.0, 0.0, 0.0)
+				});
+			}
+			stackPanel.Children.Add(stackPanel2);
+		}
+		if ((comp.CoreCards?.Count ?? 0) > 0 && num2 * 2 >= comp.CoreCards.Count)
+		{
+			grid.Opacity = 0.55;
+		}
+		Grid.SetColumn(stackPanel, 2);
+		grid.Children.Add(stackPanel);
+		if (stat != null)
+		{
+			TextBlock element = new TextBlock
+			{
+				Text = stat.FirstPlace.ToString("0.#") + "%",
+				FontFamily = Theme.Ui,
+				FontWeight = FontWeights.SemiBold,
+				FontSize = 12.5,
+				Foreground = Gold,
+				VerticalAlignment = VerticalAlignment.Center,
+				Margin = new Thickness(4.0, 0.0, 2.0, 0.0)
+			};
+			Grid.SetColumn(element, 3);
+			grid.Children.Add(element);
+		}
+		Border border2 = new Border
+		{
+			Child = grid,
+			Background = (match ? MatchBg : RowBg),
+			BorderBrush = (match ? Gold : Brushes.Transparent),
+			BorderThickness = new Thickness(1.0),
+			CornerRadius = new CornerRadius(2.0),
+			Padding = new Thickness(4.0, 0.0, 4.0, 0.0),
+			Margin = new Thickness(0.0, 0.0, 0.0, 3.0),
+			ToolTip = Tooltip(comp, num, stat, match),
+			Tag = "comp:" + comp.Name,
+			Cursor = Cursors.Hand
+		};
+		if (match)
+		{
+			border2.Effect = new DropShadowEffect
+			{
+				Color = Color.FromRgb(242, 179, 61),
+				BlurRadius = 10.0,
+				ShadowDepth = 0.0,
+				Opacity = 0.7
+			};
+		}
+		return border2;
+	}
+
+	private FrameworkElement Details(CompGuideInfo comp, List<BoardMinion> board)
+	{
+		StackPanel box = new StackPanel
+		{
+			Margin = new Thickness(4.0, -1.0, 0.0, 6.0)
+		};
+		Section("CORE", comp.CoreCards);
+		Section("ADD-ONS", comp.AddonCards);
+		if (comp.CoreCards.Count == 0 && comp.AddonCards.Count == 0)
+		{
+			box.Children.Add(new TextBlock
+			{
+				Text = "HDT has no card list for this comp.",
+				FontSize = 10.0,
+				Foreground = Muted,
+				Margin = new Thickness(2.0, 2.0, 0.0, 0.0)
+			});
+		}
+		if (comp.Difficulty > 0)
+		{
+			box.Children.Add(new TextBlock
+			{
+				Text = "Difficulty: " + ((comp.Difficulty == 1) ? "hard" : ((comp.Difficulty == 2) ? "medium" : "easy")),
+				FontSize = 10.5,
+				Foreground = Muted,
+				Margin = new Thickness(2.0, 4.0, 0.0, 0.0)
+			});
+		}
+		return new Border
+		{
+			Child = box,
+			BorderBrush = Frozen(Color.FromArgb(96, 242, 179, 61)),
+			BorderThickness = new Thickness(1.0, 0.0, 0.0, 0.0),
+			Padding = new Thickness(4.0, 0.0, 0.0, 0.0),
+			Margin = new Thickness(8.0, 0.0, 0.0, 3.0)
+		};
+		void Section(string title, List<GuideCard> cards)
+		{
+			if (cards.Count == 0)
+			{
+				return;
+			}
+			int num = cards.Count((GuideCard c) => board.Any((BoardMinion m) => m.Dbf == c.Dbf));
+			box.Children.Add(new TextBlock
+			{
+				Text = $"{title}  {num}/{cards.Count}",
+				FontFamily = new FontFamily("Segoe UI"),
+				FontWeight = FontWeights.Bold,
+				FontSize = 10.5,
+				Foreground = Muted,
+				Margin = new Thickness(2.0, 3.0, 0.0, 2.0)
+			});
+			foreach (GuideCard card in from c in cards
+				orderby c.Tier, c.Name
+				select c)
+			{
+				box.Children.Add(CardRow(card, board.Any((BoardMinion m) => m.Dbf == card.Dbf), card.InLobby(lobbyRaces)));
+			}
+		}
+	}
+
+	private static FrameworkElement MissingPip(double width)
+	{
+		double num = Theme.HexHeight(width);
+		return new Grid
+		{
+			Width = width,
+			Height = num,
+			ToolTip = "Its tribe isn't in this game",
+			Children = 
+			{
+				(UIElement)new Polygon
+				{
+					Points = Theme.Hex(width, num, 0.5),
+					Stroke = LossText,
+					StrokeThickness = 0.8,
+					Fill = Frozen(Color.FromArgb(64, 236, 105, 105))
+				},
+				(UIElement)new Line
+				{
+					X1 = 1.0,
+					Y1 = num - 1.0,
+					X2 = width - 1.0,
+					Y2 = 1.0,
+					Stroke = LossText,
+					StrokeThickness = 1.0
+				}
+			}
+		};
+	}
+
+	private static FrameworkElement CardRow(GuideCard card, bool onBoard, bool available = true)
+	{
+		Grid grid = new Grid
+		{
+			Height = 27.0,
+			Margin = new Thickness(0.0, 0.0, 0.0, 2.0)
+		};
+		if (!available && !onBoard)
+		{
+			grid.Opacity = 0.45;
+			grid.ToolTip = card.Name + ": its tribe isn't in this game, so it can't show up";
+		}
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = new GridLength(28.0)
+		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = new GridLength(52.0)
+		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = new GridLength(1.0, GridUnitType.Star)
+		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = new GridLength(16.0)
+		});
+		ImageSource imageSource = ((card.Tier >= 1 && card.Tier <= 7) ? MinionView.Load($"tier-{card.Tier}.png") : null);
+		FrameworkElement element;
+		if (imageSource != null)
+		{
+			Image obj = new Image
+			{
+				Source = imageSource,
+				Width = 25.0,
+				Height = 25.0,
+				VerticalAlignment = VerticalAlignment.Center,
+				HorizontalAlignment = HorizontalAlignment.Center,
+				ToolTip = "Tavern tier " + card.Tier
+			};
+			RenderOptions.SetBitmapScalingMode(obj, BitmapScalingMode.HighQuality);
+			element = obj;
+		}
+		else
+		{
+			element = new TextBlock
+			{
+				Text = ((card.Tier > 0) ? card.Tier.ToString() : ""),
+				FontWeight = FontWeights.Bold,
+				FontSize = 12.0,
+				Foreground = Gold,
+				HorizontalAlignment = HorizontalAlignment.Center,
+				VerticalAlignment = VerticalAlignment.Center
+			};
+		}
+		Grid.SetColumn(element, 0);
+		grid.Children.Add(element);
+		Border border = new Border
+		{
+			Height = 22.0,
+			CornerRadius = new CornerRadius(3.0),
+			Background = ArtBrush(card.Id),
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(2.0, 0.0, 6.0, 0.0)
+		};
+		border.OpacityMask = new LinearGradientBrush(Colors.Black, Color.FromArgb(64, 0, 0, 0), 0.0);
+		Grid.SetColumn(border, 1);
+		grid.Children.Add(border);
+		TextBlock textBlock = new TextBlock
+		{
+			Text = card.Name,
+			FontFamily = new FontFamily("Segoe UI"),
+			FontSize = 12.0,
+			FontWeight = (onBoard ? FontWeights.Bold : FontWeights.Normal),
+			Foreground = (onBoard ? Gold : TextBrush),
+			VerticalAlignment = VerticalAlignment.Center,
+			TextTrimming = TextTrimming.CharacterEllipsis
+		};
+		if (!available && !onBoard)
+		{
+			textBlock.TextDecorations = TextDecorations.Strikethrough;
+			textBlock.Foreground = LossText;
+		}
+		Grid.SetColumn(textBlock, 2);
+		grid.Children.Add(textBlock);
+		if (onBoard)
+		{
+			TextBlock element2 = new TextBlock
+			{
+				Text = "✓",
+				FontWeight = FontWeights.Bold,
+				FontSize = 13.0,
+				Foreground = Gold,
+				VerticalAlignment = VerticalAlignment.Center,
+				HorizontalAlignment = HorizontalAlignment.Center,
+				ToolTip = "On your board"
+			};
+			Grid.SetColumn(element2, 3);
+			grid.Children.Add(element2);
+		}
+		return grid;
+	}
+
+	private static string Tooltip(CompGuideInfo comp, int have, LobbyComp stat, bool match)
+	{
+		List<string> list = new List<string> { comp.Name };
+		if (match)
+		{
+			list.Add("Your board is heading for this comp");
+		}
+		if (comp.Core.Count > 0)
+		{
+			list.Add($"Core cards on board: {have} of {comp.Core.Count}");
+		}
+		if (stat != null)
+		{
+			list.Add($"First place in {stat.FirstPlace:0.#}% of similar lobbies, avg place {stat.AvgPlace:0.00}");
+		}
+		if (comp.Difficulty > 0)
+		{
+			list.Add("Difficulty: " + ((comp.Difficulty == 1) ? "hard" : ((comp.Difficulty == 2) ? "medium" : "easy")));
+		}
+		list.Add("Click to show its cards");
+		return string.Join("\n", list);
+	}
+
+	internal static Brush ArtBrush(string cardId)
+	{
+		if (string.IsNullOrEmpty(cardId))
+		{
+			return RowBg;
+		}
+		if (artCache.TryGetValue(cardId, out var value))
+		{
+			return value;
+		}
+		Brush brush;
+		try
+		{
+			BitmapImage bitmapImage = new BitmapImage();
+			bitmapImage.BeginInit();
+			bitmapImage.UriSource = new Uri("https://art.hearthstonejson.com/v1/tiles/" + cardId + ".png");
+			bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
+			bitmapImage.EndInit();
+			brush = new ImageBrush(bitmapImage)
+			{
+				Stretch = Stretch.UniformToFill,
+				AlignmentX = AlignmentX.Right
+			};
+		}
+		catch (Exception ex)
+		{
+			Log.Tier7.Debug("no art for " + cardId + ": " + ex.Message);
+			brush = RowBg;
+		}
+		artCache[cardId] = brush;
+		return brush;
+	}
+
+	private static Brush TierBrush(int tier)
+	{
+		Color startColor;
+		Color endColor;
+		switch (tier)
+		{
+		case 1:
+			startColor = Color.FromRgb(64, 138, 191);
+			endColor = Color.FromRgb(56, 95, 122);
+			break;
+		case 2:
+			startColor = Color.FromRgb(107, 160, 54);
+			endColor = Color.FromRgb(88, 121, 55);
+			break;
+		case 3:
+			startColor = Color.FromRgb(146, 160, 54);
+			endColor = Color.FromRgb(104, 121, 55);
+			break;
+		case 4:
+			startColor = Color.FromRgb(160, 124, 54);
+			endColor = Color.FromRgb(121, 95, 55);
+			break;
+		case 5:
+			startColor = Color.FromRgb(160, 72, 54);
+			endColor = Color.FromRgb(121, 66, 55);
+			break;
+		default:
+			startColor = Color.FromRgb(112, 112, 112);
+			endColor = Color.FromRgb(64, 64, 64);
+			break;
+		}
+		LinearGradientBrush linearGradientBrush = new LinearGradientBrush(startColor, endColor, 45.0);
+		linearGradientBrush.Freeze();
+		return linearGradientBrush;
+	}
+
+	private void Position()
+	{
+		Settings instance = Settings.Instance;
+		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
+		double length = ((instance.compsLeft >= 0.0) ? instance.compsLeft : (width - 260.0 * scale.ScaleX - height * 0.03));
+		double length2 = ((instance.compsTop >= 0.0) ? instance.compsTop : (height * 0.08));
+		Canvas.SetLeft(root, length);
+		Canvas.SetTop(root, length2);
+		Panel.SetZIndex(root, 1000);
+	}
+
+	private void SetScale(double ratio)
+	{
+		ratio = Math.Max(0.5, Math.Min(ratio, 2.5));
+		scale.ScaleX = ratio;
+		scale.ScaleY = ratio;
+	}
+
+	private void OnDown(object sender, MouseButtonEventArgs e)
+	{
+		mouseDown = true;
+		dragging = false;
+		downMouse = e.GetPosition(Core.OverlayCanvas);
+		downPos = new Point(Canvas.GetLeft(root), Canvas.GetTop(root));
+		downOnHeader = IsInside(e.OriginalSource as DependencyObject, header);
+		downComp = (downOnHeader ? null : CompUnder(e.OriginalSource as DependencyObject));
+		root.CaptureMouse();
+		e.Handled = true;
+	}
+
+	private void OnMove(object sender, MouseEventArgs e)
+	{
+		if (!mouseDown)
+		{
+			return;
+		}
+		if (e.LeftButton != MouseButtonState.Pressed)
+		{
+			EndMouse();
+			return;
+		}
+		Point position = e.GetPosition(Core.OverlayCanvas);
+		if (!dragging && Settings.Instance.editOverlays && (Math.Abs(position.X - downMouse.X) > 4.0 || Math.Abs(position.Y - downMouse.Y) > 4.0))
+		{
+			dragging = true;
+		}
+		if (dragging)
+		{
+			Point point = EditMode.Snap(root, Math.Max(0.0, downPos.X + position.X - downMouse.X), Math.Max(0.0, downPos.Y + position.Y - downMouse.Y), Canvas.GetLeft(root), Canvas.GetTop(root));
+			Settings.Instance.compsLeft = Math.Max(0.0, point.X);
+			Settings.Instance.compsTop = Math.Max(0.0, point.Y);
+			Position();
+		}
+	}
+
+	private void OnUp(object sender, MouseButtonEventArgs e)
+	{
+		if (!mouseDown)
+		{
+			return;
+		}
+		bool num = dragging;
+		EndMouse();
+		if (num)
+		{
+			Settings.Save();
+			Log.Tier7.Debug($"comps panel moved to {Settings.Instance.compsLeft:0},{Settings.Instance.compsTop:0}");
+		}
+		else if (downOnHeader)
+		{
+			Settings.Instance.compsCollapsed = !Settings.Instance.compsCollapsed;
+			Settings.Save();
+			shownKey = null;
+			if (!shownKeyIsEdit)
+			{
+				try
+				{
+					redraw?.Invoke();
+				}
+				catch (Exception ex)
+				{
+					Log.Tier7.Error("comps panel redraw failed", ex);
+				}
+			}
+		}
+		else if (downComp != null)
+		{
+			expanded = ((expanded == downComp) ? null : downComp);
+			Log.Tier7.Debug((expanded != null) ? ("showing the cards of " + expanded) : "comp cards closed");
+			shownKey = null;
+			try
+			{
+				redraw?.Invoke();
+			}
+			catch (Exception ex2)
+			{
+				Log.Tier7.Error("comps panel redraw failed", ex2);
+			}
+		}
+		e.Handled = true;
+	}
+
+	private void EndMouse()
+	{
+		mouseDown = false;
+		dragging = false;
+		root.ReleaseMouseCapture();
+	}
+
+	private void OnWheel(object sender, MouseWheelEventArgs e)
+	{
+		if (Settings.Instance.editOverlays)
+		{
+			SetScale(EditMode.SnapScale(root, scale.ScaleX, scale.ScaleX + ((e.Delta > 0) ? 0.1 : (-0.1))));
+			Settings.Instance.compsScale = scale.ScaleX;
+			Settings.Save();
+			Position();
+			e.Handled = true;
+		}
+	}
+
+	private static string CompUnder(DependencyObject source)
+	{
+		while (source != null)
+		{
+			if (source is FrameworkElement { Tag: string tag } && tag.StartsWith("comp:"))
+			{
+				return tag.Substring(5);
+			}
+			source = ((source is Visual) ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source));
+		}
+		return null;
+	}
+
+	private static bool IsInside(DependencyObject source, DependencyObject target)
+	{
+		while (source != null)
+		{
+			if (source == target)
+			{
+				return true;
+			}
+			source = ((source is Visual) ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source));
+		}
+		return false;
+	}
+
+	private static Brush Frozen(Color c)
+	{
+		SolidColorBrush solidColorBrush = new SolidColorBrush(c);
+		solidColorBrush.Freeze();
+		return solidColorBrush;
+	}
+}

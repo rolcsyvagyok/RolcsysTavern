@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
+using BGCompanion;
+using Hearthstone_Deck_Tracker.Hearthstone;
+
+namespace RolcsysBGHelper.Game
+{
+	/// <summary>
+	/// Card names and stats from HearthstoneJSON (the public card data HearthSim publishes for every patch).
+	/// Downloaded once a day and cached next to the settings, so the app also works offline.
+	/// </summary>
+	public static class CardDb
+	{
+		private const string Url = "https://api.hearthstonejson.com/v1/latest/enUS/cards.json";
+
+		private static Dictionary<string, Card> byId = new Dictionary<string, Card>(StringComparer.OrdinalIgnoreCase);
+
+		private static Dictionary<int, Card> byDbf = new Dictionary<int, Card>();
+
+		private static Dictionary<string, Card> byName = new Dictionary<string, Card>(StringComparer.OrdinalIgnoreCase);
+
+		public static bool Loaded { get; private set; }
+
+		/// <summary>Golden Battlegrounds card id to its normal card id.</summary>
+		public static System.Collections.Hashtable TripleToNormal { get; private set; } = new System.Collections.Hashtable();
+
+		public static int Count => byId.Count;
+
+		private static string CachePath => Path.Combine(BGCompanion.Settings.Folder, "cards.json");
+
+		public static Card ById(string id) => id != null && byId.TryGetValue(id, out var c) ? c : null;
+
+		public static Card ByDbf(int dbf) => byDbf.TryGetValue(dbf, out var c) ? c : null;
+
+		public static Card ByName(string name) => name != null && byName.TryGetValue(name, out var c) ? c : null;
+
+		public static IEnumerable<Card> All => byId.Values;
+
+		public static Task LoadAsync() => Task.Run(Load);
+
+		private static void Load()
+		{
+			try
+			{
+				bool fresh = File.Exists(CachePath) && (DateTime.Now - File.GetLastWriteTime(CachePath)).TotalHours < 20;
+				if (File.Exists(CachePath))
+				{
+					Parse(File.ReadAllText(CachePath));
+					Log.Core.Info($"card data: {Count} cards from the cache");
+				}
+				if (!fresh)
+				{
+					Download();
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Error("card data could not be loaded", ex);
+			}
+		}
+
+		private static void Download()
+		{
+			try
+			{
+				ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+				using var client = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate });
+				client.Timeout = TimeSpan.FromSeconds(60);
+				client.DefaultRequestHeaders.UserAgent.ParseAdd("RolcsysBGHelper");
+				string json = client.GetStringAsync(Url).GetAwaiter().GetResult();
+				Parse(json);
+				Directory.CreateDirectory(Path.GetDirectoryName(CachePath));
+				File.WriteAllText(CachePath, json);
+				Log.Core.Info($"card data: downloaded {Count} cards");
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Warn("card data download failed, using the cached copy: " + ex.GetBaseException().Message);
+			}
+		}
+
+		private static void Parse(string json)
+		{
+			if (!(MiniJson.Parse(json) is object[] list))
+			{
+				return;
+			}
+			var ids = new Dictionary<string, Card>(StringComparer.OrdinalIgnoreCase);
+			var dbfs = new Dictionary<int, Card>();
+			var names = new Dictionary<string, Card>(StringComparer.OrdinalIgnoreCase);
+			foreach (var item in list.OfType<Dictionary<string, object>>())
+			{
+				var card = new Card
+				{
+					Id = Str(item, "id"),
+					DbfId = Int(item, "dbfId"),
+					Name = Str(item, "name"),
+					Text = Str(item, "text"),
+					Attack = Int(item, "attack"),
+					Health = Int(item, "health"),
+					Cost = Int(item, "cost"),
+					TechLevel = Int(item, "techLevel"),
+					Type = Str(item, "type"),
+					Races = (item.TryGetValue("races", out var r) && r is object[] races) ? races.OfType<string>().ToArray()
+						: (Str(item, "race") is string one ? new[] { one } : new string[0]),
+					IsBaconPoolMinion = item.TryGetValue("isBattlegroundsPoolMinion", out var p) && p is bool b && b,
+					BattlegroundsArmorTier = Int(item, "battlegroundsArmorTier")
+				};
+				if (string.IsNullOrEmpty(card.Id))
+				{
+					continue;
+				}
+				ids[card.Id] = card;
+				if (card.DbfId > 0)
+				{
+					dbfs[card.DbfId] = card;
+				}
+				if (!string.IsNullOrEmpty(card.Name) && !names.ContainsKey(card.Name))
+				{
+					names[card.Name] = card;
+				}
+			}
+			var triples = new System.Collections.Hashtable();
+			foreach (var item in list.OfType<Dictionary<string, object>>())
+			{
+				int normalDbf = Int(item, "battlegroundsNormalDbfId");
+				string id = Str(item, "id");
+				if (normalDbf > 0 && id != null && dbfs.TryGetValue(normalDbf, out var normal))
+				{
+					triples[id] = normal.Id;
+				}
+			}
+			TripleToNormal = triples;
+			byId = ids;
+			byDbf = dbfs;
+			byName = names;
+			Loaded = true;
+		}
+
+		private static string Str(Dictionary<string, object> d, string key) => d.TryGetValue(key, out var v) ? v as string : null;
+
+		private static int Int(Dictionary<string, object> d, string key) => d.TryGetValue(key, out var v) && v is double n ? (int)n : 0;
+	}
+}

@@ -1,0 +1,563 @@
+using System;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Shapes;
+using Hearthstone_Deck_Tracker;
+
+namespace BGCompanion;
+
+public static class Theme
+{
+	public static readonly Color GoldColor = Color.FromRgb(242, 179, 61);
+
+	public static readonly Brush Gold = Frozen(GoldColor);
+
+	public static readonly Brush GoldSoft = Frozen(Color.FromArgb(85, 242, 179, 61));
+
+	public static readonly Brush GoldLine = Frozen(Color.FromArgb(144, 242, 179, 61));
+
+	public static readonly Brush Header = Frozen(Color.FromArgb(242, 28, 32, 34));
+
+	public static readonly Brush Body = Frozen(Color.FromArgb(230, 42, 46, 49));
+
+	public static readonly Brush Line = Frozen(Color.FromRgb(74, 82, 86));
+
+	public static readonly Brush Row = Frozen(Color.FromArgb(112, 0, 0, 0));
+
+	public static readonly Brush RowHover = Frozen(Color.FromArgb(56, 242, 179, 61));
+
+	public static readonly Brush Text = Frozen(Color.FromRgb(237, 239, 244));
+
+	public static readonly Brush Muted = Frozen(Color.FromRgb(154, 163, 167));
+
+	public static readonly Brush Win = Frozen(Color.FromRgb(109, 235, 108));
+
+	public static readonly Brush Loss = Frozen(Color.FromRgb(236, 105, 105));
+
+	public static readonly Brush Up = Frozen(Color.FromRgb(139, 210, 134));
+
+	public static readonly FontFamily Ui = new FontFamily("Segoe UI");
+
+	public const double PanelWidth = 260.0;
+
+	public const double Cut = 9.0;
+
+	public static readonly FontFamily TitleFont = new FontFamily(new Uri("pack://application:,,,/HearthstoneDeckTracker;component/"), "./Resources/#Chunkfive");
+
+	public static readonly FontFamily GlyphFont = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol, Segoe UI");
+
+	public static PointCollection Hex(double w, double h, double inset = 0.0)
+	{
+		return new PointCollection
+		{
+			new Point(w / 2.0, inset),
+			new Point(w - inset, h / 4.0 + inset / 2.0),
+			new Point(w - inset, h * 3.0 / 4.0 - inset / 2.0),
+			new Point(w / 2.0, h - inset),
+			new Point(inset, h * 3.0 / 4.0 - inset / 2.0),
+			new Point(inset, h / 4.0 + inset / 2.0)
+		};
+	}
+
+	public static double HexHeight(double width)
+	{
+		return width * 2.0 / Math.Sqrt(3.0);
+	}
+
+	public static Geometry Chamfer(double w, double h, double cut = 9.0)
+	{
+		cut = Math.Min(cut, Math.Min(w, h) / 2.0);
+		PathFigure pathFigure = new PathFigure
+		{
+			StartPoint = new Point(cut, 0.0),
+			IsClosed = true,
+			IsFilled = true
+		};
+		Point[] array = new Point[7]
+		{
+			new Point(w - cut, 0.0),
+			new Point(w, cut),
+			new Point(w, h - cut),
+			new Point(w - cut, h),
+			new Point(cut, h),
+			new Point(0.0, h - cut),
+			new Point(0.0, cut)
+		};
+		foreach (Point point in array)
+		{
+			pathFigure.Segments.Add(new LineSegment(point, isStroked: true));
+		}
+		PathGeometry pathGeometry = new PathGeometry();
+		pathGeometry.Figures.Add(pathFigure);
+		pathGeometry.Freeze();
+		return pathGeometry;
+	}
+
+	public static Grid HexBadge(string text, Brush fill, double width, Brush rim = null, bool glow = false, double fontSize = 0.0, Brush textBrush = null, bool hearthstoneFont = true)
+	{
+		double num = HexHeight(width);
+		Grid grid = new Grid
+		{
+			Width = width,
+			Height = num
+		};
+		grid.Children.Add(new Polygon
+		{
+			Points = Hex(width, num, 0.8),
+			Fill = fill
+		});
+		Polygon polygon = new Polygon
+		{
+			Points = Hex(width, num, 0.8),
+			Stroke = (rim ?? Frozen(Color.FromArgb(192, 230, 220, 228))),
+			StrokeThickness = 1.3,
+			StrokeLineJoin = PenLineJoin.Round
+		};
+		if (glow)
+		{
+			polygon.Effect = new DropShadowEffect
+			{
+				Color = GoldColor,
+				BlurRadius = 9.0,
+				ShadowDepth = 0.0,
+				Opacity = 0.9
+			};
+		}
+		grid.Children.Add(polygon);
+		if (!string.IsNullOrEmpty(text))
+		{
+			double size = ((fontSize > 0.0) ? fontSize : (width * 0.5));
+			grid.Children.Add(hearthstoneFont ? CenteredText(text, TitleFont, size, textBrush ?? Brushes.White, outline: true) : CenteredText(text, GlyphFont, size, textBrush ?? Brushes.White, outline: false));
+		}
+		return grid;
+	}
+
+	public static FrameworkElement CenteredText(string text, FontFamily family, double size, Brush fill, bool outline, FontWeight? weight = null, double outlineWidth = 0.0)
+	{
+		try
+		{
+			Typeface typeface = new Typeface(family, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal);
+			Geometry geometry = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, size, fill).BuildGeometry(new Point(0.0, 0.0));
+			Rect bounds = geometry.Bounds;
+			if (bounds.IsEmpty)
+			{
+				throw new InvalidOperationException("no glyphs");
+			}
+			geometry.Transform = new TranslateTransform(0.0 - bounds.X, 0.0 - bounds.Y);
+			Grid grid = new Grid
+			{
+				HorizontalAlignment = HorizontalAlignment.Center,
+				VerticalAlignment = VerticalAlignment.Center,
+				IsHitTestVisible = false
+			};
+			if (outline)
+			{
+				grid.Children.Add(new Path
+				{
+					Data = geometry,
+					Stroke = Brushes.Black,
+					StrokeThickness = ((outlineWidth > 0.0) ? outlineWidth : Math.Max(1.2, size * 0.16)),
+					StrokeLineJoin = PenLineJoin.Round,
+					Stretch = Stretch.None
+				});
+			}
+			grid.Children.Add(new Path
+			{
+				Data = geometry,
+				Fill = fill,
+				Stretch = Stretch.None
+			});
+			return grid;
+		}
+		catch
+		{
+			return new TextBlock
+			{
+				Text = text,
+				FontSize = size,
+				Foreground = fill,
+				FontFamily = family,
+				HorizontalAlignment = HorizontalAlignment.Center,
+				VerticalAlignment = VerticalAlignment.Center
+			};
+		}
+	}
+
+	public static Grid HexButton(string glyph, double width, Action click, bool iconFont = true)
+	{
+		Brush fill = Frozen(Color.FromArgb(208, 28, 32, 34));
+		Grid grid = HexBadge(glyph, fill, width, Line, glow: false, width * 0.42, Text, !iconFont);
+		grid.Cursor = Cursors.Hand;
+		Polygon outline = (Polygon)grid.Children[1];
+		grid.MouseEnter += delegate
+		{
+			outline.Stroke = Gold;
+			outline.Effect = new DropShadowEffect
+			{
+				Color = GoldColor,
+				BlurRadius = 8.0,
+				ShadowDepth = 0.0,
+				Opacity = 0.9
+			};
+		};
+		grid.MouseLeave += delegate
+		{
+			outline.Stroke = Line;
+			outline.Effect = null;
+		};
+		grid.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
+		{
+			e.Handled = true;
+		};
+		grid.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+		{
+			click();
+			e.Handled = true;
+		};
+		return grid;
+	}
+
+	public static Border LabelButton(FrameworkElement icon, string text, Action click)
+	{
+		TextBlock label = new TextBlock
+		{
+			Text = text,
+			FontFamily = Ui,
+			FontSize = 11.0,
+			FontWeight = FontWeights.SemiBold,
+			Foreground = Text,
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		StackPanel stackPanel = new StackPanel
+		{
+			Orientation = Orientation.Horizontal
+		};
+		icon.VerticalAlignment = VerticalAlignment.Center;
+		icon.Margin = new Thickness(0.0, 0.0, 5.0, 0.0);
+		stackPanel.Children.Add(icon);
+		stackPanel.Children.Add(label);
+		Border button = new Border
+		{
+			Child = stackPanel,
+			Background = Frozen(Color.FromArgb(208, 28, 32, 34)),
+			BorderBrush = Line,
+			BorderThickness = new Thickness(1.0),
+			CornerRadius = new CornerRadius(2.0),
+			Padding = new Thickness(6.0, 2.0, 7.0, 3.0),
+			Cursor = Cursors.Hand
+		};
+		button.MouseEnter += delegate
+		{
+			button.BorderBrush = Gold;
+			label.Foreground = Gold;
+			button.Effect = new DropShadowEffect
+			{
+				Color = GoldColor,
+				BlurRadius = 8.0,
+				ShadowDepth = 0.0,
+				Opacity = 0.7
+			};
+		};
+		button.MouseLeave += delegate
+		{
+			button.BorderBrush = Line;
+			label.Foreground = Text;
+			button.Effect = null;
+		};
+		button.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
+		{
+			e.Handled = true;
+		};
+		button.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+		{
+			click();
+			e.Handled = true;
+		};
+		return button;
+	}
+
+	public static FrameworkElement BarChartIcon(double size)
+	{
+		Canvas canvas = new Canvas
+		{
+			Width = size,
+			Height = size
+		};
+		double num = size * 0.24;
+		double num2 = (size - 3.0 * num) / 2.0;
+		double[] array = new double[3] { 0.45, 0.72, 1.0 };
+		for (int i = 0; i < 3; i++)
+		{
+			Rectangle rectangle = new Rectangle
+			{
+				Width = num,
+				Height = size * array[i],
+				Fill = Gold,
+				RadiusX = 0.5,
+				RadiusY = 0.5
+			};
+			Canvas.SetLeft(rectangle, (double)i * (num + num2));
+			Canvas.SetTop(rectangle, size - rectangle.Height);
+			canvas.Children.Add(rectangle);
+		}
+		return canvas;
+	}
+
+	public static Brush PlaceFill(int place, bool duos)
+	{
+		uint[] array = new uint[8] { 1941066u, 5020202u, 8164898u, 11046940u, 12087838u, 11358752u, 9974820u, 8003366u };
+		if (place <= 0)
+		{
+			return Frozen(Color.FromArgb(208, 85, 85, 85));
+		}
+		int num = (duos ? (new int[4] { 0, 2, 5, 7 })[Math.Min(place, 4) - 1] : (Math.Min(place, 8) - 1));
+		uint num2 = array[num];
+		return Frozen(Color.FromArgb(224, (byte)(num2 >> 16), (byte)(num2 >> 8), (byte)num2));
+	}
+
+	public static Brush TierFill(int tier)
+	{
+		Color startColor;
+		Color endColor;
+		switch (tier)
+		{
+		case 1:
+			startColor = Color.FromRgb(64, 138, 191);
+			endColor = Color.FromRgb(46, 82, 110);
+			break;
+		case 2:
+			startColor = Color.FromRgb(107, 160, 54);
+			endColor = Color.FromRgb(70, 104, 42);
+			break;
+		case 3:
+			startColor = Color.FromRgb(146, 160, 54);
+			endColor = Color.FromRgb(96, 108, 44);
+			break;
+		case 4:
+			startColor = Color.FromRgb(176, 132, 54);
+			endColor = Color.FromRgb(112, 84, 44);
+			break;
+		case 5:
+			startColor = Color.FromRgb(176, 72, 54);
+			endColor = Color.FromRgb(112, 52, 44);
+			break;
+		default:
+			startColor = Color.FromRgb(112, 112, 112);
+			endColor = Color.FromRgb(64, 64, 64);
+			break;
+		}
+		LinearGradientBrush linearGradientBrush = new LinearGradientBrush(startColor, endColor, 90.0);
+		linearGradientBrush.Freeze();
+		return linearGradientBrush;
+	}
+
+	public static FrameworkElement Frame(string title, UIElement body, out FrameworkElement header, UIElement headerRight = null, double width = double.NaN)
+	{
+		//IL_00c2: Unknown result type (might be due to invalid IL or missing references)
+		//IL_00c7: Unknown result type (might be due to invalid IL or missing references)
+		//IL_00ce: Unknown result type (might be due to invalid IL or missing references)
+		//IL_00dd: Unknown result type (might be due to invalid IL or missing references)
+		//IL_00e4: Expected O, but got Unknown
+		//IL_00e5: Expected O, but got Unknown
+		Grid grid = new Grid
+		{
+			Height = 30.0
+		};
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = GridLength.Auto
+		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = new GridLength(1.0, GridUnitType.Star)
+		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = GridLength.Auto
+		});
+		FrameworkElement frameworkElement = Emblem(16.0);
+		frameworkElement.Margin = new Thickness(9.0, 0.0, 6.0, 0.0);
+		frameworkElement.VerticalAlignment = VerticalAlignment.Center;
+		grid.Children.Add(frameworkElement);
+		HearthstoneTextBlock val = new HearthstoneTextBlock
+		{
+			Text = title,
+			FontSize = 14.0
+		};
+		((FrameworkElement)val).VerticalAlignment = VerticalAlignment.Center;
+		HearthstoneTextBlock element = val;
+		Grid.SetColumn((UIElement)(object)element, 1);
+		grid.Children.Add((UIElement)(object)element);
+		if (headerRight != null)
+		{
+			if (headerRight is FrameworkElement frameworkElement2)
+			{
+				frameworkElement2.VerticalAlignment = VerticalAlignment.Center;
+				frameworkElement2.Margin = new Thickness(0.0, 0.0, 7.0, 0.0);
+			}
+			Grid.SetColumn(headerRight, 2);
+			grid.Children.Add(headerRight);
+		}
+		Border element2 = (Border)(header = new Border
+		{
+			Child = grid,
+			Background = Header,
+			BorderBrush = GoldLine,
+			BorderThickness = new Thickness(0.0, 0.0, 0.0, 1.0),
+			Cursor = Cursors.SizeAll
+		});
+		return Shell(new StackPanel
+		{
+			Children = 
+			{
+				(UIElement)element2,
+				body
+			}
+		}, width);
+	}
+
+	public static FrameworkElement Shell(UIElement content, double width = double.NaN, Brush background = null)
+	{
+		Border holder = new Border
+		{
+			Child = content,
+			Padding = new Thickness(1.0),
+			Background = (background ?? Body)
+		};
+		Path outline = new Path
+		{
+			Stroke = Line,
+			StrokeThickness = 1.0,
+			IsHitTestVisible = false
+		};
+		Canvas canvas = new Canvas
+		{
+			IsHitTestVisible = false
+		};
+		canvas.Children.Add(outline);
+		Grid grid = new Grid
+		{
+			Width = width,
+			Effect = new DropShadowEffect
+			{
+				Color = Colors.Black,
+				BlurRadius = 12.0,
+				ShadowDepth = 0.0,
+				Opacity = 0.55
+			}
+		};
+		grid.Children.Add(holder);
+		grid.Children.Add(canvas);
+		grid.SizeChanged += delegate
+		{
+			double actualWidth = grid.ActualWidth;
+			double actualHeight = grid.ActualHeight;
+			if (!(actualWidth <= 0.0) && !(actualHeight <= 0.0))
+			{
+				holder.Clip = Chamfer(actualWidth, actualHeight);
+				outline.Data = Chamfer(actualWidth - 1.0, actualHeight - 1.0);
+				Canvas.SetLeft(outline, 0.5);
+				Canvas.SetTop(outline, 0.5);
+			}
+		};
+		return grid;
+	}
+
+	public static FrameworkElement Emblem(double width)
+	{
+		double num = HexHeight(width);
+		Grid obj = new Grid
+		{
+			Width = width,
+			Height = num,
+			Children = { (UIElement)new Polygon
+			{
+				Points = Hex(width, num, 0.8),
+				Stroke = Gold,
+				StrokeThickness = 1.5,
+				StrokeLineJoin = PenLineJoin.Round,
+				Fill = Frozen(Color.FromArgb(64, 242, 179, 61))
+			} }
+		};
+		double num2 = width * 0.42;
+		double num3 = HexHeight(num2);
+		obj.Children.Add(new Polygon
+		{
+			Points = Hex(num2, num3),
+			Fill = Gold,
+			Width = num2,
+			Height = num3,
+			HorizontalAlignment = HorizontalAlignment.Center,
+			VerticalAlignment = VerticalAlignment.Center
+		});
+		obj.Effect = new DropShadowEffect
+		{
+			Color = GoldColor,
+			BlurRadius = 6.0,
+			ShadowDepth = 0.0,
+			Opacity = 0.6
+		};
+		return obj;
+	}
+
+	public static FrameworkElement HexPip(bool on, double width)
+	{
+		double num = HexHeight(width);
+		Polygon polygon = new Polygon
+		{
+			Points = Hex(width, num, 0.5),
+			Fill = (on ? Gold : Frozen(Color.FromArgb(64, byte.MaxValue, byte.MaxValue, byte.MaxValue))),
+			Stroke = (on ? Frozen(Color.FromRgb(byte.MaxValue, 226, 154)) : Frozen(Color.FromArgb(128, byte.MaxValue, byte.MaxValue, byte.MaxValue))),
+			StrokeThickness = 0.8,
+			Width = width,
+			Height = num
+		};
+		if (on)
+		{
+			polygon.Effect = new DropShadowEffect
+			{
+				Color = GoldColor,
+				BlurRadius = 5.0,
+				ShadowDepth = 0.0,
+				Opacity = 0.8
+			};
+		}
+		return polygon;
+	}
+
+	public static TextBlock Label(string text, double size = 12.0, Brush brush = null, bool bold = false)
+	{
+		return new TextBlock
+		{
+			Text = text,
+			FontFamily = Ui,
+			FontSize = size,
+			Foreground = (brush ?? Text),
+			FontWeight = (bold ? FontWeights.SemiBold : FontWeights.Normal)
+		};
+	}
+
+	public static TextBlock SectionLabel(string text)
+	{
+		return new TextBlock
+		{
+			Text = text,
+			FontFamily = Ui,
+			FontSize = 10.0,
+			FontWeight = FontWeights.Bold,
+			Foreground = Muted,
+			Margin = new Thickness(8.0, 8.0, 8.0, 3.0)
+		};
+	}
+
+	public static Brush Frozen(Color c)
+	{
+		SolidColorBrush solidColorBrush = new SolidColorBrush(c);
+		solidColorBrush.Freeze();
+		return solidColorBrush;
+	}
+}

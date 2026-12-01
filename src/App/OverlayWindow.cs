@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Hearthstone_Deck_Tracker.Utility.Extensions;
+using HS = RolcsysBGHelper.Game.Hearthstone;
+
+namespace Hearthstone_Deck_Tracker.Windows
+{
+	/// <summary>
+	/// A transparent, always-on-top window laid exactly over Hearthstone's game area. Clicks pass through to the
+	/// game, except over elements marked with OverlayExtensions.SetIsOverlayHitTestVisible.
+	/// </summary>
+	public class OverlayWindow : Window
+	{
+		private const int GWL_EXSTYLE = -20;
+
+		private const int WS_EX_TRANSPARENT = 0x20;
+
+		private const int WS_EX_TOOLWINDOW = 0x80;
+
+		private const int WS_EX_LAYERED = 0x80000;
+
+		private const int WS_EX_NOACTIVATE = 0x8000000;
+
+		[DllImport("user32.dll")]
+		private static extern int GetWindowLong(IntPtr hwnd, int index);
+
+		[DllImport("user32.dll")]
+		private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+
+		[DllImport("user32.dll")]
+		private static extern IntPtr GetForegroundWindow();
+
+		[DllImport("user32.dll")]
+		private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+
+		private IntPtr handle;
+
+		private bool clickThrough = true;
+
+		private int lastLeft = int.MinValue, lastTop, lastWidth, lastHeight;
+
+		public Canvas Canvas { get; } = new Canvas { Background = Brushes.Transparent, ClipToBounds = true };
+
+		public OverlayWindow()
+		{
+			Title = "Rolcsy's BG Helper overlay";
+			WindowStyle = WindowStyle.None;
+			AllowsTransparency = true;
+			Background = Brushes.Transparent;
+			ShowInTaskbar = false;
+			Topmost = true;
+			ResizeMode = ResizeMode.NoResize;
+			ShowActivated = false;
+			Content = Canvas;
+			Canvas.Background = null;
+			Left = -10000;
+			Top = -10000;
+			Width = 1280;
+			Height = 720;
+			Canvas.Width = Width;
+			Canvas.Height = Height;
+			SourceInitialized += delegate
+			{
+				handle = new WindowInteropHelper(this).Handle;
+				int style = GetWindowLong(handle, GWL_EXSTYLE);
+				SetWindowLong(handle, GWL_EXSTYLE, style | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE);
+			};
+		}
+
+		public IntPtr Handle => handle;
+
+		/// <summary>Moves the overlay onto Hearthstone and hides it when the game is not in front. Call every tick.</summary>
+		public void Follow()
+		{
+			int left = 0, top = 0, width = 0, height = 0;
+			bool show = HS.IsRunning && !HS.IsMinimized && OurAppOrGameInFront() && HS.ClientArea(out left, out top, out width, out height);
+			if (!show)
+			{
+				if (IsVisible)
+				{
+					Hide();
+				}
+				return;
+			}
+			if (!IsVisible)
+			{
+				Show();
+			}
+			if (left != lastLeft || top != lastTop || width != lastWidth || height != lastHeight)
+			{
+				lastLeft = left;
+				lastTop = top;
+				lastWidth = width;
+				lastHeight = height;
+				double sx = 1.0, sy = 1.0;
+				var source = PresentationSource.FromVisual(this);
+				if (source?.CompositionTarget != null)
+				{
+					sx = source.CompositionTarget.TransformToDevice.M11;
+					sy = source.CompositionTarget.TransformToDevice.M22;
+				}
+				Left = left / sx;
+				Top = top / sy;
+				Width = width / sx;
+				Height = height / sy;
+				Canvas.Width = Width;
+				Canvas.Height = Height;
+			}
+			UpdateClickThrough();
+		}
+
+		private bool OurAppOrGameInFront()
+		{
+			IntPtr fg = GetForegroundWindow();
+			if (fg == IntPtr.Zero)
+			{
+				return false;
+			}
+			if (fg == HS.Window || fg == handle)
+			{
+				return true;
+			}
+			GetWindowThreadProcessId(fg, out uint pid);
+			return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+		}
+
+		/// <summary>The overlay catches the mouse only while it is over one of our clickable elements.</summary>
+		private void UpdateClickThrough()
+		{
+			if (handle == IntPtr.Zero || !HS.GetCursorPos(out var p))
+			{
+				return;
+			}
+			bool overElement = false;
+			try
+			{
+				Point pt = PointFromScreen(new Point(p.X, p.Y));
+				var alive = new List<WeakReference<FrameworkElement>>();
+				lock (OverlayExtensions.Elements)
+				{
+					foreach (var weak in OverlayExtensions.Elements)
+					{
+						if (!weak.TryGetTarget(out var el))
+						{
+							continue;
+						}
+						alive.Add(weak);
+						if (overElement || !el.IsVisible || el.ActualWidth <= 0 || !OverlayExtensions.GetIsOverlayHitTestVisible(el) || !IsAncestorOf(el))
+						{
+							continue;
+						}
+						var bounds = el.TransformToAncestor(this).TransformBounds(new Rect(0, 0, el.ActualWidth, el.ActualHeight));
+						if (bounds.Contains(pt))
+						{
+							overElement = true;
+						}
+					}
+					OverlayExtensions.Elements.Clear();
+					OverlayExtensions.Elements.AddRange(alive);
+				}
+			}
+			catch
+			{
+			}
+			SetClickThrough(!overElement);
+		}
+
+		private void SetClickThrough(bool on)
+		{
+			if (on == clickThrough)
+			{
+				return;
+			}
+			clickThrough = on;
+			int style = GetWindowLong(handle, GWL_EXSTYLE);
+			style = on ? (style | WS_EX_TRANSPARENT) : (style & ~WS_EX_TRANSPARENT);
+			SetWindowLong(handle, GWL_EXSTYLE, style);
+		}
+	}
+}

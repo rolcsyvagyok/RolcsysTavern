@@ -1,0 +1,127 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace BGCompanion;
+
+public static class StatsPage
+{
+	private const string ResourceName = "BGCompanion.StatsPage.html";
+
+	public static string PagePath => Path.Combine(Settings.Folder, "Stats.html");
+
+	public static bool Write()
+	{
+		return Write(null, focusDuos: false);
+	}
+
+	public static bool Write(DateTime? focusStart, bool focusDuos)
+	{
+		try
+		{
+			string text;
+			using (Stream stream = typeof(StatsPage).Assembly.GetManifestResourceStream("BGCompanion.StatsPage.html"))
+			{
+				if (stream == null)
+				{
+					Log.Session.Warn("stats page: resource BGCompanion.StatsPage.html missing");
+					return false;
+				}
+				using StreamReader streamReader = new StreamReader(stream, Encoding.UTF8);
+				text = streamReader.ReadToEnd();
+			}
+			string text2 = "[]";
+			if (File.Exists(SessionData.HistoryPath))
+			{
+				using (FileStream stream2 = new FileStream(SessionData.HistoryPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+				{
+					using StreamReader streamReader2 = new StreamReader(stream2);
+					text2 = streamReader2.ReadToEnd().Trim();
+				}
+				if (text2.Length == 0)
+				{
+					text2 = "[]";
+				}
+			}
+			text2 = text2.Replace("</", "<\\/");
+			string text3 = text.Replace("/*BGC_DATA*/null", text2).Replace("/*BGC_EXTRAS*/null", FillHeroNames(ReadJson(Tier7Data.ExtrasPath, "[]"))).Replace("/*BGC_MINION*/null", MinionView.DataUrisJson())
+				.Replace("/*BGC_UPDATED*/null", "\"" + DateTime.Now.ToString("o") + "\"")
+				.Replace("/*BGC_FOCUS*/null", focusStart.HasValue ? ("{\"start\":" + Json.Str(focusStart.Value.ToString("o")) + ",\"mode\":" + Json.Str(focusDuos ? "duos" : "solo") + "}") : "null");
+			string text4 = PlayerName();
+			string text5 = text3.Replace("/*BGC_PLAYER*/null", (text4 != null && text4.Length > 0) ? Json.Str(text4).Replace("</", "<\\/") : "null");
+			Directory.CreateDirectory(Settings.Folder);
+			string text6 = PagePath + ".tmp";
+			File.WriteAllText(text6, text5, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+			if (File.Exists(PagePath))
+			{
+				File.Delete(PagePath);
+			}
+			File.Move(text6, PagePath);
+			Log.Session.Debug($"stats page written ({text5.Length} chars)");
+			return true;
+		}
+		catch (Exception ex)
+		{
+			Log.Session.Error("could not write Stats.html", ex);
+			return false;
+		}
+	}
+
+	private static string PlayerName()
+	{
+		try
+		{
+			string text = RolcsysBGHelper.Game.HdtLibs.BattleTagName();
+			if (!string.IsNullOrWhiteSpace(text) && text != Settings.Instance.playerName)
+			{
+				Settings.Instance.playerName = text;
+				Settings.Save();
+			}
+		}
+		catch (Exception ex)
+		{
+			Log.Session.Debug("stats page: battle tag not readable (" + ex.Message + ")");
+		}
+		return Settings.Instance.playerName;
+	}
+
+	private static string FillHeroNames(string json)
+	{
+		return Regex.Replace(json, "\"heroId\":\"([^\"]+)\",\"hero\":null", delegate(Match m)
+		{
+			string text = Tier7Data.HeroName(m.Groups[1].Value);
+			return (text != null) ? ("\"heroId\":\"" + m.Groups[1].Value + "\",\"hero\":" + Json.Str(text)) : m.Value;
+		});
+	}
+
+	private static string ReadJson(string path, string fallback)
+	{
+		if (!File.Exists(path))
+		{
+			return fallback;
+		}
+		using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+		using StreamReader streamReader = new StreamReader(stream);
+		string text = streamReader.ReadToEnd().Trim();
+		return (text.Length == 0) ? fallback : text.Replace("</", "<\\/");
+	}
+
+	public static void Open()
+	{
+		Open(null, focusDuos: false);
+	}
+
+	public static void Open(DateTime? focusStart, bool focusDuos)
+	{
+		if (Write(focusStart, focusDuos))
+		{
+			Process.Start(new ProcessStartInfo(PagePath)
+			{
+				UseShellExecute = true
+			});
+			Log.Session.Info("opened stats page " + PagePath);
+		}
+	}
+}

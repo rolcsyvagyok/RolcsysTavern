@@ -1,0 +1,232 @@
+using System;
+using System.IO;
+using Hearthstone_Deck_Tracker;
+
+namespace BGCompanion;
+
+public class Settings
+{
+	public bool enableMmr = true;
+
+	public bool enableDeity = true;
+
+	public bool enableDarkGift = true;
+
+	public bool enableTribes = true;
+
+	public bool enableSession = true;
+
+	public bool enableTier7 = true;
+
+	public bool debugCore;
+
+	public bool debugMmr;
+
+	public bool debugDeity;
+
+	public bool debugDarkGift;
+
+	public bool debugTribes;
+
+	public bool debugSession;
+
+	public bool debugTier7;
+
+	public bool showMenuButton = true;
+
+	public double menuButtonX = 0.935;
+
+	public double menuButtonY = 0.8;
+
+	public bool editOverlays;
+
+	public bool showTeamPanel = true;
+
+	public bool showTribes = true;
+
+	public bool ifLoad;
+
+	public double scaleRatio = 1.0;
+
+	public double positionLeft;
+
+	public double positionTop;
+
+	public bool showTileLabels = true;
+
+	public bool showOwnMmr = true;
+
+	public double leaderboardColumnX = 0.0104;
+
+	public double opponentShiftSolo = 0.023;
+
+	public double opponentShiftDuos = 0.017;
+
+	public double tileLabelOffsetX;
+
+	public double tileLabelOffsetY = 0.8;
+
+	public double tileLabelScale = 1.0;
+
+	public bool showTierBadges = true;
+
+	public double tierBadgeOffsetX = 0.92;
+
+	public double tierBadgeOffsetY = 0.12;
+
+	public double tierIconHeight = 0.42;
+
+	public bool duosSwapTeammates;
+
+	public bool debugTileLabels;
+
+	public bool showDeityIcon = true;
+
+	public double deityIconPlayerY = 0.673;
+
+	public double deityIconOffsetX;
+
+	public double deityIconSize = 0.053;
+
+	public double deityIconZoom = 2.2;
+
+	public double deityIconFocusX = 0.5;
+
+	public double deityIconFocusY = 0.42;
+
+	public bool hideIconOnHover = true;
+
+	public double hoverRowTop = 0.42;
+
+	public double hoverRowBottom = 0.62;
+
+	public double hoverRowLeft = 0.45;
+
+	public double hoverRowRight = 0.12;
+
+	public double hoverLowerHalfWidth = 0.22;
+
+	public string testDeity = "";
+
+	public bool debugMarkers;
+
+	public bool showDarkGiftCounter = true;
+
+	public double darkGiftBadgeX = 0.6;
+
+	public double darkGiftBadgeY = 0.33;
+
+	public double darkGiftLabelScale = 1.0;
+
+	public int darkGiftMaxUses = 3;
+
+	public int darkGiftUsesTag = 3;
+
+	public int darkGiftUnlockTurn = 4;
+
+	public bool showPartnerGifts = true;
+
+	public double partnerGiftsLeft = -1.0;
+
+	public double partnerGiftsTop = -1.0;
+
+	public double partnerGiftsScale = 1.0;
+
+	public double darkGiftHoverX = 0.6;
+
+	public double darkGiftHoverY = 0.28;
+
+	public double darkGiftHoverRadius = 0.06;
+
+	public bool showCompsPanel = true;
+
+	public double compsLeft = -1.0;
+
+	public double compsTop = -1.0;
+
+	public double compsScale = 1.0;
+
+	public bool compsCollapsed;
+
+	public int compsMaxRows = 8;
+
+	public string favouriteTribes = "";
+
+	public double tribesLeft = -1.0;
+
+	public double tribesTop = -1.0;
+
+	public double tribesScale = 1.0;
+
+	public bool sessionWindowOpen = true;
+
+	public double sessionOverlayLeft = -1.0;
+
+	public double sessionOverlayTop = -1.0;
+
+	public double sessionScale = 1.0;
+
+	public string playerName = "";
+
+	// Standalone app
+	public bool showOpponentBoards = true;
+
+	public double opponentBoardScale = 1.0;
+
+	public bool fixMinionDance;
+
+	public string hdtFolder = "";
+
+	public string hearthstoneFolder = "";
+
+	public bool startWithWindows;
+
+	public bool autoUpdate = true;
+
+	private static Settings _settings;
+
+	public static Settings Instance => _settings ?? (_settings = new Settings());
+
+	public static string Folder => Path.Combine(Config.AppDataPath, "BGCompanion");
+
+	private static string FilePath => Path.Combine(Folder, "BGCompanionSettings.xml");
+
+	public static void Load()
+	{
+		if (!File.Exists(FilePath))
+		{
+			Log.Core.Info("No settings file yet, using defaults");
+			return;
+		}
+		try
+		{
+			_settings = XmlManager<Settings>.Load(FilePath);
+			Log.Core.Info("Settings loaded from " + FilePath);
+		}
+		catch (Exception ex)
+		{
+			Log.Core.Error("Failed to load settings, using defaults", ex);
+		}
+	}
+
+	public static void Save()
+	{
+		try
+		{
+			Directory.CreateDirectory(Folder);
+			XmlManager<Settings>.Save(FilePath, (object)Instance);
+			Log.Core.Debug("Settings saved");
+		}
+		catch (Exception ex)
+		{
+			Log.Core.Error("Failed to save settings", ex);
+		}
+	}
+
+	public static void Reset()
+	{
+		_settings = new Settings();
+		Save();
+		Log.Core.Info("Settings reset to defaults");
+	}
+}

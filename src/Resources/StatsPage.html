@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rolcsy's BG Helper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: tavern-board dark panel, HDT session colours; summary strip → MMR chart → hero cards → game log */
+:root{
+  --bg:#1c2022; --panel:#2e3235; --panel-2:#262a2c; --line:#4a5256; --fg:#e8e6e1; --muted:#9aa3a7;
+  --gold:#e8b84a; --win:#6deb6c; --loss:#ec6969; --up:#8bd286; --p2:#7fb6e8; --p3:#c79be0;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --body:"Barlow",system-ui,sans-serif;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#eceae5; --panel:#fbfaf7; --panel-2:#f3f1ec; --line:#cfcbc2; --fg:#23272a; --muted:#646c70;
+  --gold:#a7740c; --win:#2f8f2e; --loss:#c23b3b; --up:#3f8f39; --p2:#2f6fa8; --p3:#8a4fad; color-scheme:light}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--body)}
+/* ===== "Tavern" theme: Hearthstone's wood, parchment and gold ===== */
+:root[data-theme="tavern"]{
+  --bg:#2a1a10; --panel:#efe0bd; --panel-2:#e3cfa3; --line:#a07b45; --fg:#3a2412; --muted:#7a5530;
+  --gold:#b5800f; --win:#2f7d2c; --loss:#b03424; --up:#2f7d2c; --p2:#2f6fa8; --p3:#8a4fad; color-scheme:light}
+:root[data-theme="tavern"] body{
+  background:
+    radial-gradient(ellipse at 50% -10%,#5a3a1e 0,transparent 60%),
+    repeating-linear-gradient(90deg,#2a1a10 0 2px,#311f13 2px 9px,#2c1c11 9px 13px,#33210f 13px 22px),
+    #2a1a10}
+:root[data-theme="tavern"] .top,:root[data-theme="tavern"] .tabs button,:root[data-theme="tavern"] .filters{color:#f3e2b8}
+:root[data-theme="tavern"] .top .sub,:root[data-theme="tavern"] .tabs .tabcount{color:#d7bf8d}
+:root[data-theme="tavern"] .tabs button[aria-selected="true"]{color:#ffd36a;border-bottom-color:#ffd36a}
+:root[data-theme="tavern"] .tabs{border-bottom-color:#6b4a26}
+:root[data-theme="tavern"] .tabs .themebtn{color:#ffd36a;border-color:#8c6a36;background:#3b2716}
+:root[data-theme="tavern"] h1{color:#ffd36a;text-shadow:0 2px 0 #000,0 0 14px #ffb84a66}
+:root[data-theme="tavern"] h2,:root[data-theme="tavern"] .achg{font-family:var(--title);text-transform:none;letter-spacing:.01em;color:#5a3714}
+:root[data-theme="tavern"] .panel,:root[data-theme="tavern"] .stats{
+  background:linear-gradient(#f3e6c6,#e8d5aa);border:2px solid #b8893f;
+  box-shadow:inset 0 0 0 1px #fff4d6,inset 0 0 40px #c9a76a55,0 6px 18px #0008}
+:root[data-theme="tavern"] .seg{background:#3b2716;border-color:#8c6a36}
+:root[data-theme="tavern"] .seg button{color:#e6cf9c}
+:root[data-theme="tavern"] .seg button[aria-pressed="true"]{color:#2a1a10;background:linear-gradient(#ffe08a,#e2a93a)}
+:root[data-theme="tavern"] .wrap > section:not(.panel):not(.stats) h2{color:#ffd36a;text-shadow:0 2px 0 #000}
+:root[data-theme="tavern"] .wrap > section:not(.panel):not(.stats) .sub,:root[data-theme="tavern"] .wrap > section:not(.panel):not(.stats) .tool{color:#d7bf8d}
+:root[data-theme="tavern"] .hero,:root[data-theme="tavern"] .ach{background:#f6ebd0;border-color:#c39a55}
+/* tavern: rounded parchment instead of cut corners (a cut corner can't carry the thick gold border) */
+:root[data-theme="tavern"] .cut,:root[data-theme="tavern"] .panel,:root[data-theme="tavern"] .hero,:root[data-theme="tavern"] .stats,
+:root[data-theme="tavern"] .drop,:root[data-theme="tavern"] .ach,:root[data-theme="tavern"] .fact,:root[data-theme="tavern"] .charttip{clip-path:none!important;border-radius:8px!important}
+:root[data-theme="tavern"] .seg,:root[data-theme="tavern"] .btn,:root[data-theme="tavern"] .chip,:root[data-theme="tavern"] .tool select,
+:root[data-theme="tavern"] .dir,:root[data-theme="tavern"] .custom input{clip-path:none!important;border-radius:5px!important}
+:root[data-theme="tavern"] .ach:not(.on) .ic{background:#5a37141f}
+:root[data-theme="tavern"] .ach .bar{background:#5a371426}
+:root[data-theme="tavern"] .ach.on .ic{background:linear-gradient(160deg,#fff0b0,#e8b23a 45%,#8a5a0c);filter:drop-shadow(0 1px 2px #5a371488)}
+.wrap{max-width:1100px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+h1,h2,.num,.lbl{font-family:var(--display)}
+h1{font-size:30px;font-weight:700;margin:0;letter-spacing:.01em;text-wrap:balance}
+h2{font-size:18px;font-weight:600;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.sub{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.controls{display:flex;flex-wrap:wrap;gap:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel-2)}
+.seg button{font:600 14px var(--display);letter-spacing:.04em;text-transform:uppercase;background:none;border:0;color:var(--muted);padding:7px 13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
+button:focus-visible,textarea:focus-visible,label.file:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stat{background:var(--panel);padding:14px 16px;display:grid;gap:2px;align-content:start}
+.lbl{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.num{font-size:32px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.num small{font-size:15px;color:var(--muted);font-weight:500;margin-left:4px}
+.dist{display:flex;align-items:flex-end;gap:4px;height:42px;margin-top:4px}
+.dist div{flex:1;display:grid;justify-items:center;gap:2px;font:600 11px var(--display);color:var(--muted)}
+.dist span{display:block;width:100%;border-radius:2px 2px 0 0;background:var(--line);min-height:2px}
+.up{color:var(--up)} .down{color:var(--loss)}
+.logseg{margin:0 0 10px;flex-wrap:wrap}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+#chart{width:100%;height:240px;display:block}
+#chart text{font:12px var(--body);fill:var(--muted)}
+.chartbox{position:relative}
+#chart{cursor:crosshair}
+.charttip{position:absolute;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:var(--panel-2);border:1px solid var(--gold);padding:7px 10px 8px;white-space:nowrap;box-shadow:0 6px 18px #0008;z-index:5;text-align:center;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%,0 6px)}
+.charttip .tm{font:600 22px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.charttip .tm small{font-size:14px;margin-left:6px}
+.charttip .ts{font-size:12px;color:var(--muted);margin-top:2px}
+.heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:10px}
+.hero-top{display:flex;gap:10px;align-items:center;min-width:0}
+.badge{flex:none;width:48px;height:48px;overflow:hidden;border-radius:50%;display:grid;place-items:center;font:700 17px var(--display);color:#fff;border:2px solid var(--gold);text-shadow:0 1px 2px #0008}
+.badge img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+.hero-name{font:600 18px var(--display);letter-spacing:.01em;line-height:1.15;min-width:0;overflow-wrap:anywhere}
+.hero-meta{font-size:13px;color:var(--muted)}
+.hero-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.hero-row .num{font-size:21px}
+.hero-row .lbl{font-size:11px}
+.hero{cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s,opacity .15s,transform .15s}
+.hero:hover{border-color:var(--muted)}
+.hero[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px -6px var(--gold)}
+.heroes.picking .hero[aria-pressed="false"]{opacity:.45}
+.heroes.picking .hero[aria-pressed="false"]:hover{opacity:.8}
+.hero:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.filters:not(:has(> :not([hidden]))){display:none}
+.custom{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:600 13px var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.custom input{font:14px var(--body);background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.custom input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--display);letter-spacing:.03em;border:1px solid var(--gold);color:var(--gold);background:var(--panel-2);border-radius:999px;padding:4px 6px 4px 12px;cursor:pointer}
+.chip b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--gold);color:var(--bg);font-size:12px;line-height:1}
+.chip.clear{border-color:var(--line);color:var(--muted);padding:4px 12px}
+.hero-tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.tool{font:600 13px var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+.tool select{font:15px var(--body);text-transform:none;letter-spacing:0;background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.tool select:focus-visible,.dir:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.dir{font:600 13px var(--display);text-transform:uppercase;letter-spacing:.05em;background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+.dir::before{content:"↓ ";color:var(--gold)}.dir.rev::before{content:"↑ "}
+.seg.small button{padding:6px 11px}
+.rank{font:700 13px var(--display);color:var(--gold);margin-right:2px}
+.metric{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 8px;border-radius:6px;background:var(--panel-2);font-size:13px;color:var(--muted)}
+.metric b{font:700 18px var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
+.hero-row .hl .num{color:var(--gold)}
+.log tr.game{cursor:pointer}
+.log tr.game:hover td{background:var(--panel-2)}
+.log tr.game.open td{background:var(--panel-2);border-bottom-color:transparent}
+.log td.caret{width:14px;color:var(--muted);padding-right:0}
+.log tr.open td.caret{color:var(--gold)}
+.lobbycell small{color:var(--muted);margin-left:6px;font-size:12px}
+.detail td{background:var(--panel-2);white-space:normal;padding:4px 12px 14px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.board h4{margin:6px 0 8px;font:600 13px var(--display);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.board h4 b{color:var(--gold);font-weight:600}
+.mins{display:flex;flex-wrap:wrap;align-items:flex-start;--w:76px}
+@media (max-width:520px){.mins{--w:46px}}
+/* a minion on HDT's 256-unit canvas: art in an oval, frame and badges around it */
+.mnn{position:relative;width:var(--w);height:var(--w);margin:calc(var(--w)*.17) calc(var(--w)*.1) calc(var(--w)*.26);flex:none}
+.mnn>*{position:absolute;pointer-events:none;max-width:none}
+.mnn .art{left:0;top:0;width:100%;height:100%;object-fit:cover;clip-path:ellipse(34% 46.9% at 50% 50%);background:var(--line)}
+.mnn .ly{left:-9.375%;top:-14.06%;width:117.19%;height:136.72%}
+.mnn .ds{left:-14.06%;top:-9.375%;width:126.95%;height:121.48%}
+.mnn .tierb{left:33.98%;top:-14.45%;width:31.64%;height:31.64%}
+.mnn .ms{top:68.2%;width:31.25%;height:29.3%;display:grid;place-items:center;font:700 calc(var(--w)*.2)/1 var(--title);color:#fff;-webkit-text-stroke:calc(var(--w)*.03) #000;paint-order:stroke fill}
+/* centred on the gems of HDT's stats picture: attack at (70,212), health at (182,214) of 256 */
+.mnn .ms.atk{left:11.7%}.mnn .ms.hp{left:55.5%;top:69%}
+.mnn .ms.s3{transform:scaleX(.8)}.mnn .ms.s4{transform:scaleX(.64)}  /* same height as 1–2 digits, just narrower */
+.mnn .gift{position:absolute;right:6%;top:18%;width:calc(var(--w)*.2);height:calc(var(--w)*.23);clip-path:var(--hex);background:radial-gradient(circle at 50% 35%,#f0d0ff,#a24ee6 55%,#4b1873);box-shadow:0 0 6px #b04cff;display:grid;place-items:center;font:700 calc(var(--w)*.12)/1 var(--display);color:#fff;z-index:3}
+.mnn .ms.up{color:#2ae02a}.mnn .ms.dn{color:#f04040}
+.mnn.plain .art{border:2px solid #b9b0a3;border-radius:50%;clip-path:none;width:68%;height:94%;left:16%;top:3%}
+.mnn.plain.gold .art{border-color:var(--gold)}
+.mnn.plain .ms{background:#000a;border-radius:50%;width:24%;height:24%;top:72%}
+.mnn.plain .ms.atk{left:8%}.mnn.plain .ms.hp{left:68%}
+.min{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:14px}
+.min .tile{height:26px;border-radius:4px;background:var(--line) right/cover no-repeat;-webkit-mask:linear-gradient(90deg,#000 55%,#0003);mask:linear-gradient(90deg,#000 55%,#0003)}
+.min .mn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.min.gold .mn{color:var(--gold);font-weight:600}
+.min .st{font:600 15px var(--display);font-variant-numeric:tabular-nums}
+.note{color:var(--muted);font-size:13px}
+.pbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--panel-2)}
+.log{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.log th{font:600 12px var(--display);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.log td{padding:7px 8px;border-bottom:1px solid var(--panel-2);white-space:nowrap}
+.log td.r,.log th.r{text-align:right}
+.place{font:700 16px var(--display);display:inline-block;min-width:26px}
+.scroll{overflow-x:auto}
+.import{display:grid;gap:10px}
+summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;list-style:none}summary::-webkit-details-marker{display:none}summary h2::before{content:"▸ ";color:var(--gold)}details[open] summary h2::before{content:"▾ "}details[open] summary{margin-bottom:10px}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:14px;display:grid;gap:10px;background:var(--panel-2)}
+.drop.over{border-color:var(--gold)}
+.drop p{margin:0}
+textarea{width:100%;box-sizing:border-box;min-height:70px;resize:vertical;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px;font:12px ui-monospace,Consolas,monospace}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:600 14px var(--display);letter-spacing:.05em;text-transform:uppercase;padding:8px 14px;border-radius:6px;border:1px solid var(--gold);background:var(--gold);color:#1c1608;cursor:pointer}
+.btn.ghost{background:none;color:var(--gold)}
+.btn:disabled{opacity:.5;cursor:default}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+#status{font-size:13px;color:var(--muted)}
+#status.ok{color:var(--up)} #status.err{color:var(--loss)}
+.empty{color:var(--muted);text-align:center;padding:28px 12px}
+kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--panel-2)}
+.wrap{grid-template-columns:minmax(0,1fr)}
+@media (max-width:520px){.num{font-size:26px}h1{font-size:25px}.seg button{padding:7px 9px;font-size:13px}.controls{width:100%}}
+*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}img{max-width:100%}
+
+/* ===== Rolcsy's BG Helper look: the tribe strip's hexagon as the motif, cut corners on every panel ===== */
+:root{--cut:10px;--hex:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);--title:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+.cut,.panel,.hero,.stats,.drop{border-radius:0!important;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut))}
+.seg,.btn,.chip,.tool select,.dir,.custom input{border-radius:0!important;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+h1,.hexplace b{font-family:var(--title)}
+h1{display:flex;align-items:center;gap:12px;letter-spacing:.02em}
+.emblem{flex:none;width:30px;height:34px;filter:drop-shadow(0 0 6px #f2b33d99)}
+h2{display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:9px;height:10px;background:var(--gold);clip-path:var(--hex);flex:none}
+.panel,.stats{border-top:1px solid var(--gold)!important}
+.hero[aria-pressed="true"]{box-shadow:none;background-image:linear-gradient(var(--gold),var(--gold));background-size:100% 2px;background-repeat:no-repeat}
+/* hero portrait: a hexagon with a gold rim (gold hexagon behind a slightly smaller one) */
+.badge{border:0!important;border-radius:0!important;width:46px;height:53px;clip-path:var(--hex);background:var(--gold)!important;display:grid;place-items:center;overflow:visible}
+.badge .in{width:40px;height:46px;clip-path:var(--hex);display:grid;place-items:center;overflow:hidden}
+.badge .in img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.hexrank{display:inline-grid;place-items:center;width:20px;height:23px;margin-right:6px;background:var(--gold);color:#1c1608;clip-path:var(--hex);font-size:12px;font-weight:700;vertical-align:2px}
+.hexplace{display:inline-grid;place-items:center;width:36px;height:41px;background:#ffffff40;clip-path:var(--hex);vertical-align:middle}
+.hexplace b{display:grid;place-items:center;width:32px;height:37px;clip-path:var(--hex);color:#fff;font-size:12px;font-weight:700;line-height:1;text-shadow:0 1px 2px #000}
+.hexrank{line-height:1}
+.placepill{display:inline-block;padding:1px 8px 2px;color:#fff;text-shadow:0 1px 2px #000;clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,5px 100%,0 50%)}
+.hexplace.first{background:var(--gold);filter:drop-shadow(0 0 4px #f2b33d)}
+.chip b{border-radius:0;clip-path:var(--hex);width:16px;height:18px}
+.mnn{filter:drop-shadow(0 2px 3px #0008)}
+
+/* ===== match history: an opened game as a replay card ===== */
+.detail td{padding:6px 10px 14px}
+.replay{display:grid;gap:12px;white-space:normal}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.fact{display:flex;align-items:baseline;gap:8px;padding:5px 10px;background:var(--panel);border:1px solid var(--line);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+.fact span{font:600 11px var(--display);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.fact b{font:600 16px var(--display);font-variant-numeric:tabular-nums}
+.fact b small{font:600 12px var(--body);margin-left:4px}
+.side{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:center}
+tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);transition:background 1.5s}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 4px}
+.tabs button{font:600 15px var(--display);letter-spacing:.06em;text-transform:uppercase;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 14px 9px;cursor:pointer;margin-bottom:-1px}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected="true"]{color:var(--gold);border-bottom-color:var(--gold)}
+.tabs .themebtn{margin-left:auto;font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:3px;padding:4px 10px;margin-bottom:6px;align-self:center}
+.tabs .themebtn:hover{color:var(--gold);border-color:var(--gold)}
+.tabs .tabcount{font-size:12px;color:var(--muted);margin-left:4px;letter-spacing:0}
+.wrap.tab-ach > :not(header):not(#tabs):not(#achPanel){display:none !important}
+.wrap.tab-ach .controls{visibility:hidden}
+.wrap:not(.tab-ach) #achPanel{display:none !important}
+.credit{margin-top:12px;font-size:11.5px;color:var(--muted)}
+.credit a{color:inherit}
+.achg{grid-column:1/-1;margin:8px 0 -2px;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.achg:first-child{margin-top:0}
+.ach{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line);clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%,0 8px)}
+.ach .ic{width:46px;height:53px;clip-path:var(--hex);display:grid;place-items:center;background:#6b6f72;filter:grayscale(1);opacity:.5}
+.ach .ic .art{width:40px;height:46px;clip-path:var(--hex);display:grid;place-items:center;font-size:20px;background:radial-gradient(circle at 50% 40%,#3a3f43,#1c2022 70%)}
+.ach .ic svg{width:25px;height:25px;fill:#8f979b}
+.ach.on .ic .art{background:radial-gradient(circle at 50% 35%,#4a3416,#1e150a 75%)}
+.ach.on .ic svg{fill:#ffd36a;filter:drop-shadow(0 0 3px #ffb84a99)}
+.ach.on .ic{background:linear-gradient(160deg,#fff0b0,var(--gold) 45%,#8a5a0c);filter:drop-shadow(0 0 5px #f2b33d88);opacity:1}
+.ach .an{font:600 15px var(--display);letter-spacing:.02em;display:flex;gap:8px;align-items:baseline}
+.ach .an .st{color:var(--gold);font-size:12px;letter-spacing:1px}
+.ach .ad{font-size:12.5px;color:var(--muted);margin:1px 0 5px}
+.ach .bar{height:5px;background:#ffffff14;border-radius:3px;overflow:hidden}
+.ach .bar span{display:block;height:100%;background:var(--gold)}
+.ach .ap{font-size:11.5px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.ach.max .bar span{background:var(--win)}
+:root[data-theme="light"] .ach:not(.on) .ic,:root[data-theme="light"] .ach .bar{background:#0000001a}
+.trk{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.trk .tr{position:relative;width:30px;height:30px;border-radius:50%;overflow:hidden;border:2px solid #b8bec4;background:#3a3f43;display:grid;place-items:center;box-shadow:0 1px 3px #0008;cursor:help}
+.trk .tr.greater{border-color:var(--gold);box-shadow:0 0 6px #f2b33d88}
+.trk .tr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.5)}
+.trk .tr i{font:700 13px var(--display);font-style:normal;color:#fff}
+.vsline{display:flex;align-items:center;gap:10px;margin:2px 0 0;font:600 12px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.vsline::before,.vsline::after{content:"";flex:1;height:1px;background:var(--line)}
+.vsline b{color:var(--loss);font-family:var(--title);letter-spacing:0}
+.vsline .odds em{font-style:normal;margin:0 3px}
+.vsline .luck{font-style:normal;margin-left:8px;padding:1px 7px;border-radius:2px;font-size:11px;letter-spacing:.04em}
+.vsline .luck.good{background:color-mix(in srgb,var(--win) 25%,transparent);color:var(--win)}
+.vsline .luck.bad{background:color-mix(in srgb,var(--loss) 25%,transparent);color:var(--loss)}
+.side.foe .felt{box-shadow:inset 3px 0 0 var(--loss)}
+.who{display:grid;justify-items:center;gap:3px;text-align:center;min-width:0}
+.badge.big{width:60px;height:69px}
+.badge.big .in{width:53px;height:61px;font:700 18px var(--display);color:#fff}
+.wn{font:600 14px/1.2 var(--display);overflow-wrap:break-word;word-break:break-word;hyphens:auto;max-width:118px}
+.ws{font-size:12px;color:var(--muted)}
+/* the tavern board: dark wood, minions from the left */
+.felt{--w:100px;min-height:calc(var(--w)*1.35);display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;padding:4px 10px 4px 18px;
+ background:radial-gradient(ellipse at 50% 20%,#6b5238 0%,#47362a 48%,#2a2019 100%);border:1px solid #7a6247;box-shadow:inset 0 0 30px #000b,inset 0 1px 0 #ffffff18;
+ clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
+.felt .mnn{--w:inherit;margin:calc(var(--w)*.17) calc(var(--w)*-.075) calc(var(--w)*.08)}
+.felt .note{color:#d9c9b2;font-size:13px;text-align:center;padding:10px}
+/* the games table scrolls sideways on small screens: keep the replay card on screen */
+@media (max-width:720px){.felt .mnn{margin:calc(var(--w)*.17) calc(var(--w)*-.06) calc(var(--w)*.08)}.replay{position:sticky;left:0;max-width:calc(100vw - max(16px, env(safe-area-inset-left, 0px)) - max(16px, env(safe-area-inset-right, 0px)) - 54px)}.felt{--w:58px;justify-content:flex-start;padding-left:14px}.side{grid-template-columns:1fr}.who{grid-template-columns:auto 1fr;justify-content:start;align-items:end;column-gap:12px;row-gap:2px;text-align:left}.who .wn{max-width:none;align-self:end}.who .wn,.who .ws{text-align:left;justify-self:start}.who .ws{grid-column:2;align-self:start}.badge.big{grid-row:span 2}}
+@media (max-width:420px){.felt{--w:48px;padding:2px 4px 2px 10px}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1><svg class="emblem" viewBox="0 0 30 34" aria-hidden="true"><polygon points="15,1 29,9 29,25 15,33 1,25 1,9" fill="#f2b33d33" stroke="#f2b33d" stroke-width="2" stroke-linejoin="round"/><polygon points="15,10 21,13.5 21,20.5 15,24 9,20.5 9,13.5" fill="#f2b33d"/></svg><span id="who">Rolcsy's BG Helper</span></h1>
+      <div class="sub" id="sub">Waiting for your games…</div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Mode" id="modeSeg">
+        <button type="button" data-mode="duos" aria-pressed="true">Duos</button>
+        <button type="button" data-mode="solo" aria-pressed="false">Solo</button>
+      </div>
+      <div class="seg" role="group" aria-label="Time frame" id="rangeSeg">
+        <button type="button" data-range="24h" aria-pressed="false">24 h</button>
+        <button type="button" data-range="7d" aria-pressed="false">7 days</button>
+        <button type="button" data-range="30d" aria-pressed="false">30 days</button>
+        <button type="button" data-range="all" aria-pressed="true">All</button>
+        <button type="button" data-range="custom" aria-pressed="false">Custom</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="stats" aria-selected="true">Stats</button>
+    <button type="button" role="tab" data-tab="ach" aria-selected="false">Achievements <span class="tabcount" id="achCount"></span></button>
+    <button type="button" class="themebtn" id="themeBtn" title="Switch the look: dark, light, or the Hearthstone tavern"></button>
+  </nav>
+
+  <div class="filters" id="filters">
+    <div class="custom" id="customRow" hidden>
+      <label for="fromDate">From</label><input type="date" id="fromDate">
+      <label for="toDate">to</label><input type="date" id="toDate">
+    </div>
+    <div class="chips" id="chips" hidden></div>
+  </div>
+
+  <section class="stats" id="stats" aria-label="Summary"></section>
+
+  <section class="panel">
+    <div class="chart-head"><h2>MMR over time</h2><span class="sub" id="chartNote"></span></div>
+    <div class="chartbox"><svg id="chart" role="img" aria-label="MMR after each game"></svg><div class="charttip" id="chartTip" hidden></div></div>
+  </section>
+
+  <section style="display:grid;gap:10px">
+    <div class="chart-head"><h2>Hero performance</h2><span class="sub" id="heroNote">Click heroes to filter the page by them</span></div>
+    <div class="hero-tools">
+      <label class="tool" for="heroSort">Sort by
+        <select id="heroSort">
+          <option value="games">Games played</option>
+          <option value="avg">Average placement</option>
+          <option value="net">Net MMR</option>
+          <option value="perGame">MMR per game</option>
+          <option value="firsts">First places</option>
+          <option value="firstRate">First place %</option>
+          <option value="topRate">Top half %</option>
+          <option value="peak">Highest MMR</option>
+          <option value="recent">Last played</option>
+        </select>
+      </label>
+      <button type="button" class="dir" id="heroDir" aria-label="Reverse the order">Best first</button>
+      <span class="tool">Min. games</span>
+      <div class="seg small" role="group" aria-label="Minimum games" id="minSeg">
+        <button type="button" data-min="1" aria-pressed="true">1</button>
+        <button type="button" data-min="2" aria-pressed="false">2</button>
+        <button type="button" data-min="3" aria-pressed="false">3</button>
+        <button type="button" data-min="5" aria-pressed="false">5</button>
+      </div>
+    </div>
+    <div class="heroes" id="heroes"></div>
+  </section>
+
+  <section class="panel">
+    <div class="chart-head"><h2>Games</h2><span class="sub" id="logNote"></span></div>
+    <div class="seg logseg" role="group" aria-label="Which games" id="resultSeg">
+      <button type="button" data-result="all" aria-pressed="true">All</button>
+      <button type="button" data-result="good" aria-pressed="false">Top half</button>
+      <button type="button" data-result="bad" aria-pressed="false">Bottom half</button>
+      <button type="button" data-result="first" aria-pressed="false">1st</button>
+      <button type="button" data-result="lost" aria-pressed="false">MMR lost</button>
+    </div>
+    <div class="scroll"><table class="log"><thead id="logHead"></thead><tbody id="log"></tbody></table></div>
+  </section>
+
+  <section class="panel" id="achPanel">
+    <div class="chart-head"><h2>Achievements</h2><span class="sub" id="achNote"></span></div>
+    <div class="achs" id="achs"></div>
+    <div class="credit">Achievement icons from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> by Lorc, Delapouite and Caro Asercion, under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.</div>
+  </section>
+
+  <details class="panel import" id="importPanel">
+    <summary><h2>Add games</h2><span class="sub" id="source"></span></summary>
+    <div class="drop" id="drop">
+      <p>Rolcsy's BG Helper keeps this page up to date: open it from the <b>⚙ menu</b> in game, or <b>Plugins → Rolcsy's BG Helper → Tools → Open stats page</b>. Viewing it on another computer or a hosted copy? Drop <b>MatchHistory.json</b> anywhere on the page, choose the file, or paste its contents with <kbd>Ctrl</kbd>+<kbd>V</kbd>. Games you add stay in this browser only.</p>
+      <textarea id="paste" placeholder="…or paste MatchHistory.json here"></textarea>
+      <div class="row">
+        <button class="btn" type="button" id="importBtn">Add games</button>
+        <label class="btn ghost file" tabindex="-1">Choose file<input type="file" id="fileIn" accept=".json,application/json"></label>
+        <button class="btn ghost" type="button" id="clearBtn">Forget added games</button>
+        <span id="status" role="status"></span>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>window.BGC_DATA=/*BGC_DATA*/null;window.BGC_UPDATED=/*BGC_UPDATED*/null;window.BGC_EXTRAS=/*BGC_EXTRAS*/null;window.BGC_MINION=/*BGC_MINION*/null;window.BGC_PLAYER=/*BGC_PLAYER*/null;window.BGC_FOCUS=/*BGC_FOCUS*/null;</script>
+<script>
+const HEROES={"BG20_HERO_202":"Master Nguyen","BG20_HERO_242":"Guff Runetotem","BG20_HERO_283":"Galewing","BG21_HERO_000":"Cariel Roame","BG21_HERO_030":"Sneed","BG24_HERO_100":"Sire Denathrius","BG24_HERO_204":"Enhance-o Mechano","BG26_HERO_102":"Inge, the Iron Hymn","BG28_HERO_400":"Snake Eyes","BG31_HERO_005":"Zerek, Master Cloner","BG32_HERO_001":"Forest Lord Cenarius","BG32_HERO_002":"Buttons","TB_BaconShop_HERO_103":"Blackthorn","TB_BaconShop_HERO_12":"The Rat King","TB_BaconShop_HERO_16":"A. F. Kay","TB_BaconShop_HERO_22":"The Lich King","TB_BaconShop_HERO_34":"Patchwerk","TB_BaconShop_HERO_41":"Reno Jackson","TB_BaconShop_HERO_43":"Dinotamer Brann","TB_BaconShop_HERO_58":"Malygos","TB_BaconShop_HERO_67":"Captain Hooktusk","TB_BaconShop_HERO_68":"Skycap'n Kragg"};
+// one colour per place: green for 1st, through yellow and orange, to red for last.
+// Duos (4 places) borrows the matching steps of the same scale.
+const PLACE_COLORS=["#1d9e4a","#4c9a2a","#7c9622","#a8901c","#b8721e","#ad5220","#983424","#7a1f26"];
+function pcol(place,duos=state.mode==="duos"){if(!place)return "#555";const i=duos?[0,2,5,7][place-1]:place-1;return PLACE_COLORS[Math.max(0,Math.min(7,i??7))]}
+const RANGES={"24h":864e5,"7d":7*864e5,"30d":30*864e5,"all":Infinity};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let games=[], state={mode:"duos",range:"all",from:"",to:"",heroes:[],sort:"games",rev:false,min:1,result:"all"}, openGame=null, userPickedMode=false;
+try{const s=JSON.parse(localStorage.getItem("bgc-view")||"{}");if(s.mode)state.mode=s.mode,userPickedMode=true;if(s.range)state.range=s.range;if(s.from)state.from=s.from;if(s.to)state.to=s.to;if(Array.isArray(s.heroes))state.heroes=s.heroes;if(s.sort)state.sort=s.sort;if(s.rev)state.rev=true;if(s.min)state.min=+s.min||1}catch(e){}
+
+const baseId=id=>String(id||"").replace(/_SKIN_.*$/,"");
+const isCode=s=>/^(TB_|BG\d)/.test(s||"");
+function heroName(g){const b=baseId(g.heroId);return HEROES[b]||(!isCode(g.heroName)&&g.heroName)||(!isCode(g.hero)&&g.hero)||b||"Unknown"}
+function docId(g){return (g.mode||"x")+"@"+String(g.start).replace(/[^A-Za-z0-9_\-.~:@+]/g,"")}
+function normalize(g){
+  if(!g||!g.start||!g.mode)return null;
+  const t=Date.parse(g.start);if(!isFinite(t))return null;
+  const num=v=>v===null||v===undefined||v===""?null:Number(v);
+  const out={start:String(g.start),end:g.end?String(g.end):null,mode:g.mode==="solo"?"solo":"duos",heroId:String(g.heroId||""),
+    placement:num(g.placement),ratingBefore:num(g.ratingBefore),ratingAfter:num(g.ratingAfter),friendly:!!g.friendly};
+  out.delta=out.ratingAfter!=null&&out.ratingBefore!=null?out.ratingAfter-out.ratingBefore:null;
+  out.heroName=heroName({heroId:out.heroId,hero:g.hero,heroName:g.heroName});
+  return out;
+}
+function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h}
+function initials(n){return n.replace(/^(The|A\.)\s+/i,"").split(/[\s,'-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()}
+const fmtDur=ms=>{const m=Math.round(ms/6e4);return m<60?m+" min":Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m"};
+const ord=n=>n+(n===1?"st":n===2?"nd":n===3?"rd":"th");
+const signed=n=>(n>0?"+":n<0?"−":"±")+Math.abs(n).toLocaleString();
+
+const dayKey=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+function inRange(t){
+  if(state.range!=="custom")return Date.now()-t<=RANGES[state.range];
+  const lo=state.from?new Date(state.from+"T00:00:00").getTime():-Infinity, hi=state.to?new Date(state.to+"T23:59:59.999").getTime():Infinity;
+  return t>=lo&&t<=hi;
+}
+// every game in the mode + time frame (hero cards and the chart line use this)
+function view(){
+  return games.filter(g=>g.mode===state.mode&&!g.friendly&&inRange(Date.parse(g.start))).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
+}
+const picked=()=>new Set(state.heroes);
+const isPicked=g=>{const h=picked();return !h.size||h.has(g.heroName)};
+const filtering=()=>state.heroes.length>0;
+// the same, narrowed to the chosen heroes (summary and games list use this)
+function heroView(v){return filtering()?v.filter(isPicked):v}
+
+function render(){
+  for(const b of document.querySelectorAll("#modeSeg button"))b.setAttribute("aria-pressed",b.dataset.mode===state.mode);
+  for(const b of document.querySelectorAll("#rangeSeg button"))b.setAttribute("aria-pressed",b.dataset.range===state.range);
+  const v=view(), slots=state.mode==="duos"?4:8;
+  const all=games.filter(g=>!g.friendly);
+  $("sub").textContent=all.length?`${all.length} games saved · last one ${new Date(Math.max(...all.map(g=>Date.parse(g.start)))).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}`:"No games yet. Open this page from Rolcsy's BG Helper, or add MatchHistory.json below.";
+  $("customRow").hidden=state.range!=="custom";
+  if(state.range==="custom"){
+    if(!state.from&&games.length)state.from=dayKey(Math.min(...games.map(g=>Date.parse(g.start))));
+    if(!state.to)state.to=dayKey(Date.now());
+    $("fromDate").value=state.from;$("toDate").value=state.to;$("fromDate").max=state.to;$("toDate").min=state.from;
+  }
+  // drop chosen heroes that have no games in this view
+  const present=new Set(v.map(g=>g.heroName));state.heroes=state.heroes.filter(h=>present.has(h));
+  const n=state.heroes.length;
+  $("chips").hidden=!n;
+  $("chips").innerHTML=state.heroes.map(h=>`<button type="button" class="chip" data-hero="${esc(h)}" aria-label="Stop filtering by ${esc(h)}">${esc(h)}<b aria-hidden="true">×</b></button>`).join("")
+    +(n>1?`<button type="button" class="chip clear" data-clear="1">Clear all</button>`:"");
+  const hv=heroView(v);
+  renderStats(hv,slots);renderChart(v);renderHeroes(v,slots);renderLog(hv);renderAchievements();
+}
+
+// ===== achievements: all your games (both modes, any time frame), some fun goals with 3 levels each =====
+function gameFights(g){
+  // every combat with a known result; the game's last fight is won when you finished 1st, lost otherwise
+  const list=(g.fights||[]).map(f=>({...f}));
+  const won1st=g.placement===1;
+  if(list.length&&!list[list.length-1].result)list[list.length-1].result=won1st?"win":"loss";
+  if(!list.length&&g.lastFight&&g.lastFight.odds)list.push({odds:g.lastFight.odds,result:won1st?"win":"loss"});
+  return list;
+}
+function sessionsOf(gs){
+  const out=[];let cur=null,prevEnd=0;
+  for(const g of [...gs].sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))){
+    const s=Date.parse(g.start);
+    if(!cur||s-prevEnd>2*3600e3||cur.mode!==g.mode){cur={mode:g.mode,games:[]};out.push(cur)}
+    cur.games.push(g);prevEnd=g.end?Date.parse(g.end):s;
+  }
+  return out;
+}
+const ACHIEVEMENTS=[
+  {icon:"🍀",name:"Against All Odds",desc:"Win a fight where you had under 5% to win",tiers:[1,5,20],
+   value:gs=>gs.flatMap(gameFights).filter(f=>f.result==="win"&&f.odds&&f.odds.win!=null&&f.odds.win<.05).length},
+  {icon:"🌠",name:"Miracle",desc:"Win a fight where you had under 1% to win",tiers:[1,3,10],
+   value:gs=>gs.flatMap(gameFights).filter(f=>f.result==="win"&&f.odds&&f.odds.win!=null&&f.odds.win<.01).length},
+  {icon:"🎲",name:"Living Dangerously",desc:"Win fights where you had under 25% to win",tiers:[3,15,50],
+   value:gs=>gs.flatMap(gameFights).filter(f=>f.result==="win"&&f.odds&&f.odds.win!=null&&f.odds.win<.25).length},
+  {icon:"💀",name:"Bob Betrayed Me",desc:"Lose a fight where you had under 5% to lose",tiers:[1,5,20],
+   value:gs=>gs.flatMap(gameFights).filter(f=>f.result==="loss"&&f.odds&&f.odds.loss!=null&&f.odds.loss<.05).length},
+  {icon:"☠️",name:"Cursed",desc:"Lose a fight where you had under 1% to lose",tiers:[1,3,10],
+   value:gs=>gs.flatMap(gameFights).filter(f=>f.result==="loss"&&f.odds&&f.odds.loss!=null&&f.odds.loss<.01).length},
+  {icon:"🪙",name:"Coin Flip",desc:"Win fights that were a coin flip (40–60% to win)",tiers:[5,25,100],
+   value:gs=>gs.flatMap(gameFights).filter(f=>f.result==="win"&&f.odds&&f.odds.win!=null&&f.odds.win>=.4&&f.odds.win<=.6).length},
+  {icon:"🗡️",name:"Giant Slayer",desc:"Win a fight against a player 1,000+ MMR above you",tiers:[1,5,20],
+   value:gs=>gs.flatMap(g=>gameFights(g).filter(f=>f.result==="win"&&f.mmr>0&&f.mmr-(g.myMmr||g.ratingBefore||0)>=1000)).length},
+  {icon:"🧊",name:"Untouchable",desc:"Finish 1st losing at most one fight",tiers:[1,3,10],
+   value:gs=>gs.filter(g=>g.placement===1&&(g.fights||[]).length>=6&&gameFights(g).filter(f=>f.result==="loss").length<=1).length},
+  {icon:"🌊",name:"Comeback Kid",desc:"Finish 1st after losing 3 fights in a row",tiers:[1,3,10],
+   value:gs=>gs.filter(g=>{if(g.placement!==1)return false;let run=0,max=0;for(const f of gameFights(g)){run=f.result==="loss"?run+1:0;max=Math.max(max,run)}return max>=3}).length},
+  {icon:"👑",name:"Champion",desc:"Finish 1st",tiers:[1,10,50],value:gs=>gs.filter(g=>g.placement===1).length},
+  {icon:"🔥",name:"On Fire",desc:"Top-half finishes in a row (top 4, top 2 in Duos)",tiers:[3,5,8],unit:"in a row",
+   value:gs=>{let best=0;for(const m of ["solo","duos"]){let run=0;for(const g of gs.filter(x=>x.mode===m).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))){run=g.placement>0&&g.placement<=(m==="duos"?2:4)?run+1:0;best=Math.max(best,run)}}return best}},
+  {icon:"🥄",name:"Wooden Spoon",desc:"Finish last. It happens to everyone",tiers:[1,10,25],
+   value:gs=>gs.filter(g=>g.placement===(g.mode==="duos"?4:8)).length},
+  {icon:"🥈",name:"So Close",desc:"Finish 2nd in Solo",tiers:[1,10,25],value:gs=>gs.filter(g=>g.mode==="solo"&&g.placement===2).length},
+  {icon:"🐉",name:"Big Numbers",desc:"A minion with this much attack or health on your final board",tiers:[1000,10000,100000],fmt:v=>statText(v),
+   value:gs=>Math.max(0,...gs.flatMap(g=>(g.board||[]).map(m=>Math.max(m.attack||0,m.health||0))))},
+  {icon:"🏔️",name:"Mountain of Stats",desc:"Total attack + health of your final board",tiers:[1000,10000,100000],fmt:v=>statText(v),
+   value:gs=>Math.max(0,...gs.map(g=>(g.board||[]).reduce((t,m)=>t+(m.attack||0)+(m.health||0),0)))},
+  {icon:"✨",name:"Golden Touch",desc:"Golden minions on your final board",tiers:[3,5,7],unit:"golden",
+   value:gs=>Math.max(0,...gs.map(g=>(g.board||[]).filter(m=>m.golden).length))},
+  {icon:"🛡️",name:"Shield Wall",desc:"Divine Shield minions on your final board",tiers:[3,5,7],unit:"shields",
+   value:gs=>Math.max(0,...gs.map(g=>(g.board||[]).filter(m=>m.divineShield).length))},
+  {icon:"🐍",name:"Venomous",desc:"Poisonous or Venomous minions on your final board",tiers:[2,4,6],unit:"minions",
+   value:gs=>Math.max(0,...gs.map(g=>(g.board||[]).filter(m=>m.poisonous||m.venomous).length))},
+  {icon:"🌟",name:"Tier 7 Club",desc:"Tier 7 minions on your final board",tiers:[1,3,5],unit:"minions",
+   value:gs=>Math.max(0,...gs.map(g=>(g.board||[]).filter(m=>m.tier===7).length))},
+  {icon:"🦸",name:"Hero Collector",desc:"Different heroes played",tiers:[10,25,50],unit:"heroes",value:gs=>new Set(gs.map(g=>g.heroName)).size},
+  {icon:"🎯",name:"Specialist",desc:"Games with a single hero",tiers:[10,25,50],unit:"games",
+   value:gs=>{const c={};for(const g of gs)c[g.heroName]=(c[g.heroName]||0)+1;return Math.max(0,...Object.values(c))}},
+  {icon:"🎭",name:"Jack of All Trades",desc:"Different heroes you've won with",tiers:[5,10,25],unit:"heroes",
+   value:gs=>new Set(gs.filter(g=>g.placement===1).map(g=>g.heroName)).size},
+  {icon:"🧾",name:"Grinder",desc:"Games played",tiers:[50,250,1000],unit:"games",value:gs=>gs.length},
+  {icon:"📅",name:"Regular",desc:"Different days you played",tiers:[7,30,100],unit:"days",value:gs=>new Set(gs.map(g=>dayKey(Date.parse(g.start)))).size},
+  {icon:"🌙",name:"Night Owl",desc:"Games started between 2 and 5 AM",tiers:[1,10,25],
+   value:gs=>gs.filter(g=>{const h=new Date(g.start).getHours();return h>=2&&h<5}).length},
+  {icon:"🐢",name:"Slow Burn",desc:"A game lasting 30+ minutes",tiers:[1,5,15],
+   value:gs=>gs.filter(g=>g.end&&Date.parse(g.end)-Date.parse(g.start)>=30*60e3).length},
+  {icon:"⏱️",name:"Marathon",desc:"Games in one session",tiers:[5,10,15],unit:"games",value:gs=>Math.max(0,...sessionsOf(gs).map(s=>s.games.length))},
+  {icon:"📈",name:"Climber",desc:"MMR won in a single session",tiers:[100,250,500],unit:"MMR",
+   value:gs=>Math.max(0,...sessionsOf(gs).map(s=>s.games.reduce((t,g)=>t+(g.delta||0),0)))},
+  {icon:"🏆",name:"Peak",desc:"Highest MMR reached",tiers:[8000,10000,12000],unit:"MMR",
+   value:gs=>Math.max(0,...gs.map(g=>g.ratingAfter||0))},
+  {icon:"🫠",name:"Down Bad",desc:"MMR lost in a single session",tiers:[100,200,400],unit:"MMR",
+   value:gs=>Math.max(0,...sessionsOf(gs).map(s=>-s.games.reduce((t,g)=>t+(g.delta||0),0)))},
+  {icon:"🐺",name:"Underdog",desc:"Win a lobby averaging 500+ MMR above you",tiers:[1,3,10],
+   value:gs=>gs.filter(g=>g.placement===1&&g.lobbyAvg&&g.lobbyAvg-(g.myMmr||g.ratingBefore||0)>=500).length},
+  {icon:"🤝",name:"Dynamic Duo",desc:"Duos wins with the same partner",tiers:[1,3,10],
+   value:gs=>{const c={};for(const g of gs)if(g.mode==="duos"&&g.placement===1&&g.partner&&g.partner.name)c[g.partner.name]=(c[g.partner.name]||0)+1;return Math.max(0,...Object.values(c))}},
+  {icon:"🏃",name:"Quick Exit",desc:"Knocked out within 8 minutes",tiers:[1,5,15],
+   value:gs=>gs.filter(g=>g.end&&g.placement>(g.mode==="duos"?2:4)&&Date.parse(g.end)-Date.parse(g.start)<8*60e3).length},
+  // ---- more fights ----
+  {icon:"🌈",name:"Lucky Streak",desc:"Win 3 fights in a row in one game, each under 30% to win",tiers:[1,3,10],
+   value:gs=>gs.filter(g=>{let run=0,max=0;for(const f of gameFights(g)){run=f.result==="win"&&f.odds&&f.odds.win!=null&&f.odds.win<.3?run+1:0;max=Math.max(max,run)}return max>=3}).length},
+  {icon:"💔",name:"Heartbreaker",desc:"Lose 3 fights in one game where you had over 70% to win",tiers:[1,3,10],
+   value:gs=>gs.filter(g=>gameFights(g).filter(f=>f.result==="loss"&&f.odds&&f.odds.win!=null&&f.odds.win>.7).length>=3).length},
+  {icon:"💎",name:"Flawless",desc:"Finish 1st without losing a single fight",tiers:[1,3,10],
+   value:gs=>gs.filter(g=>g.placement===1&&(g.fights||[]).length>=6&&!gameFights(g).some(f=>f.result==="loss")).length},
+  {icon:"🥊",name:"Brawler",desc:"Fights won",tiers:[50,250,1000],unit:"fights",value:gs=>gs.flatMap(gameFights).filter(f=>f.result==="win").length},
+  // ---- more results ----
+  {icon:"🎩",name:"Hat Trick",desc:"Finish 1st several games in a row",tiers:[2,3,5],unit:"in a row",
+   value:gs=>{let best=0;for(const m of ["solo","duos"]){let run=0;for(const g of gs.filter(x=>x.mode===m).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))){run=g.placement===1?run+1:0;best=Math.max(best,run)}}return best}},
+  {icon:"🔁",name:"Redemption",desc:"Finish 1st right after finishing last",tiers:[1,3,10],
+   value:gs=>{let n=0;for(const m of ["solo","duos"]){const list=gs.filter(x=>x.mode===m).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));for(let i=1;i<list.length;i++)if(list[i].placement===1&&list[i-1].placement===(m==="duos"?4:8))n++}return n}},
+  {icon:"🕳️",name:"Rock Bottom",desc:"Finish last several games in a row",tiers:[2,3,5],unit:"in a row",
+   value:gs=>{let best=0;for(const m of ["solo","duos"]){let run=0;for(const g of gs.filter(x=>x.mode===m).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))){run=g.placement===(m==="duos"?4:8)?run+1:0;best=Math.max(best,run)}}return best}},
+  {icon:"🦈",name:"Shark Tank",desc:"Play a lobby averaging this much MMR",tiers:[8500,9500,11000],unit:"MMR",
+   value:gs=>Math.max(0,...gs.map(g=>g.lobbyAvg||0))},
+  {icon:"💰",name:"Net Worth",desc:"MMR gained overall (all wins minus all losses)",tiers:[250,1000,3000],unit:"MMR",
+   value:gs=>Math.max(0,gs.reduce((t,g)=>t+(g.delta||0),0))},
+  // ---- more boards ----
+  {icon:"🧱",name:"Taunt Wall",desc:"Taunt minions on your final board",tiers:[3,5,7],unit:"taunts",value:gs=>Math.max(0,...gs.map(g=>(g.board||[]).filter(m=>m.taunt).length))},
+  {icon:"🔄",name:"Second Life",desc:"Reborn minions on your final board",tiers:[2,4,6],unit:"minions",value:gs=>Math.max(0,...gs.map(g=>(g.board||[]).filter(m=>m.reborn).length))},
+  {icon:"⚰️",name:"Deathrattle Party",desc:"Deathrattle minions on your final board",tiers:[3,5,7],unit:"minions",value:gs=>Math.max(0,...gs.map(g=>(g.board||[]).filter(m=>m.deathrattle).length))},
+  {icon:"🗿",name:"Quality over Quantity",desc:"Finish 1st with 3 or fewer minions on board",tiers:[1,3,10],
+   value:gs=>gs.filter(g=>g.placement===1&&g.board&&g.board.length>0&&g.board.length<=3).length},
+  {icon:"🌌",name:"Absurd",desc:"A minion with a million attack or health",tiers:[1000000],fmt:v=>statText(v),
+   value:gs=>Math.max(0,...gs.flatMap(g=>(g.board||[]).map(m=>Math.max(m.attack||0,m.health||0))))},
+  // ---- more habits ----
+  {icon:"🛋️",name:"Weekend Warrior",desc:"Games played on Saturdays and Sundays",tiers:[10,50,200],unit:"games",
+   value:gs=>gs.filter(g=>[0,6].includes(new Date(g.start).getDay())).length},
+  {icon:"🌅",name:"Early Bird",desc:"Games started between 5 and 8 AM",tiers:[1,10,25],value:gs=>gs.filter(g=>{const h=new Date(g.start).getHours();return h>=5&&h<8}).length},
+  {icon:"👯",name:"Duo Main",desc:"Duos games played",tiers:[25,100,300],unit:"games",value:gs=>gs.filter(g=>g.mode==="duos").length},
+  {icon:"🧍",name:"Lone Wolf",desc:"Solo games played",tiers:[25,100,300],unit:"games",value:gs=>gs.filter(g=>g.mode==="solo").length},
+  {icon:"🎉",name:"Social Butterfly",desc:"Different Duos partners",tiers:[5,15,40],unit:"partners",
+   value:gs=>new Set(gs.filter(g=>g.mode==="duos"&&g.partner&&g.partner.name).map(g=>g.partner.name)).size}
+];
+
+const ACH_GROUPS={"Fights": ["Against All Odds", "Miracle", "Living Dangerously", "Lucky Streak", "Coin Flip", "Giant Slayer", "Bob Betrayed Me", "Cursed", "Heartbreaker", "Brawler"], "Results": ["Flawless", "Untouchable", "Comeback Kid", "Champion", "Hat Trick", "On Fire", "Redemption", "So Close", "Underdog", "Dynamic Duo", "Shark Tank", "Net Worth", "Wooden Spoon", "Rock Bottom", "Quick Exit"], "Boards": ["Big Numbers", "Absurd", "Mountain of Stats", "Golden Touch", "Shield Wall", "Taunt Wall", "Venomous", "Second Life", "Deathrattle Party", "Tier 7 Club", "Quality over Quantity"], "Heroes & habits": ["Hero Collector", "Specialist", "Jack of All Trades", "Grinder", "Regular", "Duo Main", "Lone Wolf", "Social Butterfly", "Weekend Warrior", "Early Bird", "Night Owl", "Slow Burn", "Marathon", "Climber", "Peak", "Down Bad"]};
+// each achievement's picture: an icon from game-icons.net (CC BY 3.0, by Lorc, Delapouite and Caro Asercion), drawn in the page itself
+const ACH_ICONS={"Against All Odds": "M105.186 26.426c-38.314.06-62.13 26.334-31.37 72.994C6.192 97.785-9.36 188.75 62.29 218.39c54.838 22.684 82.008-6.012 142.985 15.008-64.015-7.88-119.143 21.696-153.814 66.6-38.507 49.87-24.104 120.148 40.41 100.332-9.024 67.12 62.385 100.137 103.907 47.166 35.793-45.66 15.51-103.756 41.842-182.885 7.1 61.706-5.617 108.762 11.573 166.478 21.393 71.83 103.075 75.605 118.537 6.34 55.84 51.31 95.82-9.41 75.754-76.643-17.993-60.285-90.76-98.2-167.65-118.703 72.808-3.032 108.846 44.51 167.78 30.084 72.446-17.734 64.365-108.426-10.823-128.922 45.767-54.918-19.446-110.047-87.18-93.117-57.113 14.275-90.85 71.977-101.928 143.33-5.55-65.618-28.823-120.138-81.03-150.316-19.64-11.353-40.05-16.74-57.466-16.714z", "Miracle": "M92.438 28.97C75.263 47.722 60.826 69.69 49.593 94L167.5 204.656l-12.78 13.625L41.905 112.407c-9.19 24.257-15.377 50.455-18.156 77.844l116.156 58.72-8.437 16.686L22.312 210.47c-.963 24.45.777 49.666 5.437 75.155l100.53 8.313-1.53 18.625-94.97-7.844c.743 3.09 1.515 6.185 2.345 9.28 4.43 16.51 9.94 32.34 16.375 47.438 8.757-1.615 17.808-3.274 27.813-5.157 26.754-5.033 53.093-10.06 53.093-10.06l3.5 18.342s-26.368 5.054-53.156 10.094c-8.012 1.508-15.797 2.97-23.188 4.344 8.65 17.507 18.62 33.887 29.657 49l60.843-34.28L158.22 410l-58.407 32.938c12.202 14.79 25.482 28.186 39.624 40l17.157-20.344c1.38-20.537 4.963-37.725 14.375-51.72 6.338-9.425 15.44-16.826 27.155-21.937C189.86 376.115 183.3 361.62 179 345.594c-14.526-54.15.58-108.49 36.406-138.094L92.436 28.97zm330.843 0L300.314 207.5c35.826 29.604 50.964 83.943 36.437 138.094-4.26 15.877-10.768 30.237-18.938 42.97 12.345 5.384 21.554 13.502 27.5 23.655 7.81 13.333 10.495 29.117 11.407 47.467l19.592 23.25c14.14-11.813 27.423-25.208 39.625-40L357.5 410l9.188-16.28L427.53 428c11.04-15.117 21.006-31.49 29.658-49-7.4-1.374-15.207-2.836-23.22-4.344-26.787-5.04-53.156-10.094-53.156-10.094l3.5-18.343s26.372 5.027 53.125 10.06c9.794 1.844 19.196 3.598 27.813 5.19 6.44-15.105 11.944-30.954 16.375-47.47.83-3.095 1.602-6.19 2.344-9.28L389 312.56l-1.53-18.625L488 285.625c4.66-25.49 6.37-50.705 5.406-75.156L384.25 265.655l-8.438-16.687L492 190.25c-2.783-27.4-8.956-53.61-18.156-77.875L361.03 218.28l-12.81-13.624L466.124 94c-11.236-24.31-25.668-46.277-42.844-65.03zM256.095 290.03c-10.452 0-20.172 5.342-27.78 15.126-7.61 9.784-12.658 23.895-12.658 39.688 0 15.793 5.047 29.903 12.656 39.687 7.61 9.785 17.33 15.158 27.782 15.158 10.452 0 20.14-5.373 27.75-15.157 7.61-9.783 12.656-23.893 12.656-39.686s-5.047-29.904-12.656-39.688c-7.61-9.784-17.298-15.125-27.75-15.125zm39.625 111.19c-10.36 11.14-24.236 18.342-39.626 18.342-14.957 0-28.49-6.798-38.75-17.406-2.662.66-5.147 1.384-7.438 2.188-11.464 4.02-18.388 9.46-23.437 16.97-9.19 13.66-11.542 37.05-11.907 69.248h163.812c-.135-31.55-1.154-55.19-9.188-68.906-4.42-7.55-10.596-12.946-21.562-17.062-3.467-1.302-7.433-2.437-11.906-3.375z", "Living Dangerously": "M138.798 35.342L28.73 114.268l95.777 29.095 111.305-87.09-97.014-20.93zm112.986 31.082l-118.047 89.96 51.07 131.102 8.534-7.455 4.23-15.708a18.338 13.102 76.863 0 1-9.08-20.45 18.338 13.102 76.863 0 1 10.997-13.727 18.338 13.102 76.863 0 1 3.62.53 18.338 13.102 76.863 0 1 3.113 1.544l7.94-29.48a9 9 0 0 1 .353-1.04 9 9 0 0 1 .058-.128 9 9 0 0 1 .32-.685 9 9 0 0 1 .09-.153 9 9 0 0 1 .37-.625 9 9 0 0 1 .534-.723 9 9 0 0 1 .066-.074 9 9 0 0 1 .54-.594 9 9 0 0 1 .65-.593 9 9 0 0 1 .004-.002 9 9 0 0 1 .46-.342 9 9 0 0 1 .266-.197 9 9 0 0 1 .502-.3 9 9 0 0 1 .27-.157 9 9 0 0 1 .44-.208 9 9 0 0 1 .38-.178 9 9 0 0 1 .437-.152 9 9 0 0 1 .41-.143 9 9 0 0 1 .404-.1 9 9 0 0 1 .47-.114 9 9 0 0 1 .51-.07 9 9 0 0 1 .37-.05 9 9 0 0 1 .01 0 9 9 0 0 1 .01-.003l33.624-2.873a18.338 13.102 76.863 0 1 10.326-9.777 18.338 13.102 76.863 0 1 3.622.53 18.338 13.102 76.863 0 1 8.527 7.327l13.043-1.113-39.442-123.783zM137.25 74.03a9.8 19.77 77.916 0 1 12.798 8.734 9.8 19.77 77.916 0 1-21.938 11.998 9.8 19.77 77.916 0 1-16.57-8.602 9.8 19.77 77.916 0 1 21.938-12 9.8 19.77 77.916 0 1 3.77-.13zm100.228 23.517a18.338 13.102 76.863 0 1 .002 0 18.338 13.102 76.863 0 1 3.62.53 18.338 13.102 76.863 0 1 12.112 21.94 18.338 13.102 76.863 0 1-14.617 13.196 18.338 13.102 76.863 0 1-12.114-21.94 18.338 13.102 76.863 0 1 10.998-13.726zM24.22 131.71l46.992 114.124 94.236 40.38-45.988-125.57-95.24-28.935zm147.886 17.43a18.338 13.102 76.863 0 1 3.622.528 18.338 13.102 76.863 0 1 12.11 21.94 18.338 13.102 76.863 0 1-14.616 13.197 18.338 13.102 76.863 0 1-12.112-21.94 18.338 13.102 76.863 0 1 10.996-13.726zm-75.123 13.016a19.454 9.134 59.254 0 1 16.955 15.078 19.454 9.134 59.254 0 1-.425 19.485A19.454 9.134 59.254 0 1 95.6 181.78a19.454 9.134 59.254 0 1 .424-19.48 19.454 9.134 59.254 0 1 .96-.144zm263.393 40.21l-112.102 9.577 113.762 79.926 113.598-16.956-115.258-72.55zM70.82 212.022A19.454 9.134 59.254 0 1 87.777 227.1a19.454 9.134 59.254 0 1-.425 19.484 19.454 9.134 59.254 0 1-17.913-14.938 19.454 9.134 59.254 0 1 .425-19.482 19.454 9.134 59.254 0 1 .96-.14zm157.378 7.813L186.66 374.023l115.616 99.454 47.147-168.47-121.225-85.17zm126.987 11.168a21.76 8.898 15.267 0 1 19.693 4.783 21.76 8.898 15.267 0 1 7.607 14.244 21.76 8.898 15.267 0 1-28.886-3.182 21.76 8.898 15.267 0 1-7.61-14.244 21.76 8.898 15.267 0 1 9.195-1.6zM487.78 291.3L366.9 309.343l-46.823 167.316 116.297-31.77L487.78 291.3zm-181.808 10.8a25.834 15.573 84.277 0 1 4.238.943 25.834 15.573 84.277 0 1 12.873 31.72 25.834 15.573 84.277 0 1-18.105 17.893 25.834 15.573 84.277 0 1-12.874-31.72 25.834 15.573 84.277 0 1 13.868-18.836zm154.086 11.636a13.237 21.96 28.62 0 1 7.673 4.13 13.237 21.96 28.62 0 1-6.176 28.435 13.237 21.96 28.62 0 1-21.287 3.878 13.237 21.96 28.62 0 1 6.175-28.434 13.237 21.96 28.62 0 1 13.616-8.008zM391.362 324.4a13.237 21.96 28.62 0 1 7.672 4.13 13.237 21.96 28.62 0 1-6.176 28.435 13.237 21.96 28.62 0 1-21.287 3.877 13.237 21.96 28.62 0 1 6.177-28.434 13.237 21.96 28.62 0 1 13.615-8.008zm-173.996 13.305a25.834 15.573 84.277 0 1 4.24.945 25.834 15.573 84.277 0 1 12.872 31.72 25.834 15.573 84.277 0 1-18.106 17.894 25.834 15.573 84.277 0 1-12.873-31.72 25.834 15.573 84.277 0 1 13.866-18.84zm212.278 60.87a13.237 21.96 28.62 0 1 7.67 4.13 13.237 21.96 28.62 0 1-6.174 28.434 13.237 21.96 28.62 0 1-21.287 3.876 13.237 21.96 28.62 0 1 6.175-28.434 13.237 21.96 28.62 0 1 13.616-8.008zm-70.332 19.488a13.237 21.96 28.62 0 1 7.67 4.132 13.237 21.96 28.62 0 1-6.174 28.434 13.237 21.96 28.62 0 1-21.287 3.874 13.237 21.96 28.62 0 1 6.176-28.434 13.237 21.96 28.62 0 1 13.616-8.007z", "Lucky Streak": "M16.12 18.41v29.22c9.3-1.06 18.65-1.71 28.01-1.91 1.93 0 3.85-.1 5.78-.1C167.6 45.28 286.3 111.5 340.5 222.5l37.6-33.4c-29.8-71.1-79-129.97-139.7-170.69zm33.76 45.97c-11.29 0-22.57.7-33.76 2.06V136c15.87-2.7 31.86-4 47.85-4 2.73 0 5.48 0 8.22.1 83.41 2.5 165.61 41.4 223.51 111.4l15.7 5 14.6-13.1C280.6 132.6 147.6 66.28 49.88 64.38zm14.46 86.32c-16.12-.1-32.26 1.4-48.22 4.3v81c22.84-7.4 46.09-11.2 69.13-11.5h4.56c44.59.3 88.29 13.4 126.09 37.2l-14-31.9-8.3-18.9 19.7 6.3 46.5 14.8c-46.3-52.6-132.1-80.2-195.46-81.3zm320.96 57L319.8 266l-4 3.5-5-1.6-83.5-26.6 35.2 80.2 2.2 4.9-3.2 4.3-51 71.1 87.1-8.6 5.3-.5 3.2 4.3 51.8 70.5 18.7-85.5 1.2-5.3 5-1.6 83.2-27.5-75.7-44.3-4.5-2.7-.1-5.3-.4-87.6zM86.72 243.1c-23.55.2-47.34 4.3-70.6 12.7v93.4c66.75-35.7 144.18-32.8 207.78 1.8l19.4-26.9-12.7-28.9c-40.7-33.9-91.6-52.5-143.88-52.1z", "Coin Flip": "M256 43.68c-22.5.19-50.5 3.69-84.6 11.62l4.6 11.07c159.9-38.38 179.1 51.23 72.2 73.53-51 10.6-59.9-30.2-4.6-37 20.5-2.6 40-1.3 56.2 3.5 3.2-3.4 5.8-7.6 6.9-12.93-19.1-5.19-41-6.82-62.3-4.28-92.4 10.91-80.2 81.41 11.5 64.61 85.1-15.6 121.8-111.13.1-110.12zM123.2 55.59c-10.1.16-23.49 3.92-36.99 11.01-23.94 12.7-39.07 31.1-33.77 41.1.29.6.64 1.1 1.05 1.6.17-.5.36-1 .57-1.4 15.18-25.78 56.04-49.92 85.24-45.8 0-.1-.1-.2-.1-.2-2.3-4.37-8.2-6.43-16-6.31zM63.28 126.1C86.23 148.9 163.9 102.7 150 80.2c-15.5-25.15-104.17 28.5-86.72 45.9zm274.32-19c-1.9 4.2-4.4 8.5-7.4 12.6-.6.7-1.2 1.5-1.8 2.2 19.4 18.4 20.9 48.5-11.1 88.5 57.1-46 51.3-82.5 20.3-103.3zm21 125.4c-29.3 34.7 21.8 70.4 21.8 70.4l-3.7 33.5-52.8-30.3s19.3 68.6 14 116.9c-1.1 10-6.6 18-14.7 23-8.2 5-18.3 6-27.4 3-10.7-4-20.3-6.9-20.4-7l-1.6-9.3 9.6 1.6c6 .9 12.3-.6 17.3-4.3 5.1-3.6 8.5-9.1 9.5-15.3.4-2.7.8-5.9-.7-8-1.1-1.5-2.6-2.5-4.4-2.7-18.9-3.1-72.2-11.5-72.2-11.5l9.9 56.3-.9.2 69.6 25 47.6-7 26.7 24h105.4v-63l-43.7-28 3.5-58.8-22.9-52.9zm-107.2 9.9-26.3 30.1 83.8 9.8s.9-7.9 1.9-15.9c.5-4.5-.8-9.1-3.7-12.7-2.9-3.6-7-6-11.7-6.5-18.1-1.9-44-4.8-44-4.8zm-16.7 50-6.5 33.8 79.5 15.4s1.6-7.9 3.2-16c1.8-9.2-4.2-18.2-13.5-20.2-23.3-4.8-62.7-13-62.7-13zm-2.9 49.6-7 32.5 76.4 16.5s1.6-7.7 3.3-15.7c2-9.3-3.9-18.5-13.2-20.5-22.5-4.9-59.5-12.8-59.5-12.8z", "Giant Slayer": "M357.796 17.533a64.331 64.331 0 0 0-2.058.003c-2.574.046-5.301.247-8.203.621-4.663 3.477-4.538 13.246-8.952 18.954-9.888-2.176-17.187 5.81-16.779 13.777l13.6 8.93c-13.526 22.345-33.82 39.466-39.022 63-16.566-2.885-38.03-4.903-54.232-3.256-.317.713-.632 1.426-.967 2.137-7.961 16.865-19.716 30.123-33.039 38.064-13.323 7.941-28.946 10.586-42.514 4.098-12.117-5.795-19.646-17.476-22.757-30.885-28.118-3.618-60.113 34.404-89.708 60.709-19.094 27.134 4.077 80.52-2.126 98.36-3.741 10.756 4.885 33.1 20.544 36.263 15.336 3.098 26.122-9.397 33.727-21.799 2.006-3.27-25.782-19.36-27.326-28.098-1.844-10.43-.717-41.722 2.525-60.271 18.983-1.913 35.11-17.272 44.768-25.108 8.071 36.793 14.738 80.07 29.758 117.065-8.645 51.14-18.984 98.52-16.819 150.85l-44.894 7.75c-4.62 7.753-6.843 16.91-.02 25.365 0 0 74.398.412 77.207.412 1.673-.32 2.503-20.515 1.455-30.611 2.354-31.588 22.146-69.96 38.055-102.399 27.546-37.452 63.778-46.092 93.254-86.709 29.25 22.461 46.953 45.293 59.545 77.008 28.265-35.233 33.557-36.365 63.638-55.832-1.861-8.516-2.47-17.504-14.537-22.193-20.54 7.464-11.65 1.68-39.459 18.836-14.72-21.902-29.08-50.748-57.85-62.114-3.86-.917-45.101 11.195-76.636 38.158 4.707-23.282 9.712-56.212 11.414-87.923 20.94-4.93 45.912-20.178 65.79-28.711 36.293-29.313 30.23-54.157 42.88-83.47l7.45-1.99c8.9-14.321 14.563-28.469 16.894-42.79-6.779-3.49-14.48-6.059-24.606-6.201zM209.613 50.449c-5.176-.044-10.926 1.668-16.985 5.279-9.693 5.778-19.438 16.398-26.007 30.314-6.57 13.916-8.595 28.229-6.922 39.442 1.672 11.213 6.592 18.74 13.615 22.1 7.023 3.358 15.93 2.441 25.623-3.337 9.693-5.778 19.439-16.398 26.008-30.314 6.569-13.916 8.594-28.229 6.922-39.442-1.673-11.213-6.595-18.739-13.618-22.097-2.633-1.26-5.531-1.92-8.636-1.945zm240.683 286.748c-3.779.138-7.868 1.97-11.93 5.83-4.022 3.899-7.021 9.026-9.044 15.04-2.023 6.015-3.23 12.023-1.899 17.495 3.899 16.016-2.949 1.262-3.861-5.362-.577-4.372-.545-9.899-1.203-17.808l-17.938 1.492c.386 4.632.489 8.563.73 12.451l-16.394 1.125c5.088 21.17 3.951 49.462 33.041 47.12-7.946 22.393-21.154 45.923-36.644 71.36l15.373 9.362c8.272-13.583 16.136-26.867 22.998-40.012 4.99 14.721 13.158 27.42 19.707 39.594l15.851-8.527c-8.94-16.62-18.234-31.036-21.162-47.25 5.111-16.052 10.005-32.737 11.55-49.875 7.515-3.86 12.499-12.384 14.83-19.149 2.022-6.014 2.736-11.925 1.898-17.494-2.602-9.75-8.688-15.657-15.903-15.392z", "Bob Betrayed Me": "M119.436 36c-16.126 0-29.2 17.237-29.2 38.5v363c0 21.263 13.074 38.5 29.2 38.5h275.298c16.126 0 29.198-17.237 29.198-38.5v-363c0-21.263-13.072-38.5-29.198-38.5zm26.369 10.951l11.002 32.856 34.648.312-27.848 20.617 10.41 33.05-28.212-20.114-28.215 20.113L128 100.736 100.152 80.12l34.649-.312zM363.979 161.84c7.127 9.459 12.739 20.689 16.832 32.04 3.8 10.544 6.197 21.211 6.668 31.02-.163 19.015-3.915 23.274-14.557 36.934l-6.703-11.48c-10.85-13.106-30.779-48.4-47.383-43.672-6.521 6.11-8.996 13.37-10.313 20.802 2.898 8.8 4.477 18.43 4.477 28.516 0 15.293-3.615 29.54-9.996 41.416 22.643 4.537 57.927 19.332 57.973 39.223-.27 3.783-1.835 7.68-4.362 10.42-10.743 12.528-36.958 4.125-45.2 10.072.796 6.947 4.112 14.118 4.355 20.174.136 4.36-1.768 10.58-6.508 13.996-5.67 4.087-12.968 4.551-18.52 3.045C279.94 392.226 272 379.649 256 377c-13.544 3.491-22.412 13.87-34.742 17.346-5.552 1.506-12.85 1.042-18.52-3.045-4.74-3.417-6.644-9.636-6.508-13.996-.058-7.142 4.107-13.794 4.356-20.174-15.741-7.788-33.816 1.97-45.201-10.072-2.527-2.74-4.093-6.637-4.362-10.42 6.146-27.341 35.374-34.684 57.973-39.223C202.615 285.54 199 271.293 199 256c0-11.489 2.047-22.385 5.764-32.135-2.357-7.923-3.441-15.988-9.438-22.441-8.758-.925-14.079 6.897-17.842 12.63-11.683 19.5-18.718 30.606-32.88 46.192-16.604-23.4-19.314-49.29-13.157-70.988 6.065-20.331 19.17-38.798 37.926-47.924 21.216-9.766 39.872-10.03 58.885.203 5.163-13.053 10.4-25.65 18.035-36.209 9.625-13.31 23.8-25.631 43.707-25.295 38.8.656 73.993 51.156 73.979 81.807zm-72.22-63.893c-35.759 2.409-44.771 44.746-55.189 71.29l-9.447-7.087c-18.428-12.31-31.076-13.732-49.875-4.63-12.924 6.288-23.701 20.62-28.553 36.882-3.38 11.329-3.765 23.225-.949 33.645 9.45-13.549 15.806-30.08 28.317-39.178 7.486-7.975 26.27-8.498 35.45 3.897 4.838 7.02 7.437 14.54 9.5 22.234h72.165c.592-1.944 1.067-3.762 2.017-6.033 2.956-7.064 7.765-16.266 18.395-19.504 18.09-3.862 32.494 7.106 43.498 18.514 4.517 4.717 8.492 9.696 12.098 14.517-.69-6.798-2.477-14.651-5.31-22.508-13.127-36.707-37.889-51.031-70.386-32.011 2.556-16.423 16.87-35.72 46.25-26.962-9.094-17.135-30.355-42.471-47.98-43.066zM220.644 233c-2.31 6.965-3.643 14.753-3.643 23 0 15.85 4.892 30.032 12.26 39.855C236.628 305.68 245.988 311 256 311c10.012 0 19.372-5.32 26.74-15.145C290.108 286.032 295 271.85 295 256c0-8.247-1.334-16.035-3.643-23zM232 280h48s-8 14-24 14-24-14-24-14zm-11.14 33.566c-13.86 3.34-50.369 8.9-51.842 21.42 9.621 1.947 20.446.838 28.998 2.235 5.993 1.018 12.82 3.323 17.285 9.517 3.375 4.683 3.577 10.103 3.037 14.21-.543 5.89-3.317 10.557-3.975 16.32 15.955-2.59 28.264-17.532 41.637-18.268 16-.702 29.313 17.402 41.637 18.268-.893-5.59-3.262-11.158-3.975-16.32-.54-4.107-.338-9.527 3.037-14.21 4.465-6.194 11.292-8.5 17.285-9.517 9.742-2.229 19.975.396 28.998-2.235-5.77-13.125-39.813-19.454-51.841-21.42C281.665 323.01 269.45 329 256 329c-13.452 0-25.665-5.991-35.14-15.434zm117.122 64.649l28.213 20.113 28.215-20.113L384 411.264l27.848 20.617-34.649.312-11.004 32.856-11.002-32.856-34.648-.312 27.848-20.617z", "Cursed": "M246.53 21.03c-62.334.34-123.514 15.678-165 39.44l-6.155 2.06c19.528 58.267 48.163 98.687 80.938 132.376l-1.72 67.47 64.5 30.437c-19 58.985-34.515 128.892-50.405 197.656h191.125c-10.308-47.13-20.516-94.494-32.157-138.72 23.774 28.113 46.51 61.63 67.063 104.313l16.842-8.094c-22.568-46.87-47.938-83.34-74.312-113.626l31.125-24.28-47.47-104.377 48.22-33.75c-18.963-35.457-37.446-71.306-72.28-92.656-32.51 19.993-52 56.712-72.22 92.5l-29.22 34.69c-28.89-25.67-54.975-53.34-76.093-90.532C192.195 60.42 315.858 47.172 419.656 72.56 373.43 35.602 309.392 20.69 246.53 21.032z", "Heartbreaker": "M373.47 25.5c-33.475-.064-67.614 13.444-94.44 43.156l37.22 145.156-33.437.032 35.343 132.093-116.718-188.375 50.03 5.375L202.5 47.312C120.437-1.43 4.756 40.396 8.5 158.156c4.402 138.44 191.196 184.6 247.406 331.625 59.376-147.035 251.26-184.33 246.656-331.624-2.564-82.042-64.6-132.532-129.093-132.656z", "Brawler": "M141.977 56.943c-.635.004-1.27.02-1.905.053-2.903.145-5.805.58-8.7 1.326-28.33 7.294-56.425 29.248-77.058 57.844-20.632 28.596-33.67 63.593-33.554 95.455.06 16.533 6.94 27.84 18.886 36.927 7.29 5.544 16.59 9.97 27.032 13.23-1.023-14.32-.482-29.776 3.957-42.71l16.844 5.783c-15.886 57.862 18.713 102.134 69.65 142.007-2.305-28.866 2.355-59.986 15.7-91.345-1.265-7.76-1.14-16.392.57-25.664 4.65-25.21 20.01-56.115 49.88-93.414l14.59 11.68c-28.65 35.777-42.302 64.575-46.09 85.122-3.79 20.548 1.342 31.848 10.048 38.176 8.706 6.328 23.24 8.047 40.315 2.526 17.073-5.522 36.13-18.136 52.42-38.405 40.154-49.957 56.8-91.026 58.064-120.484 1.265-29.46-11.115-47.414-32.752-56.937C276.602 59.067 191.21 80.82 119.7 162.938l-14.095-12.272c26.81-30.786 55.632-54.11 84.143-70.29-15.18-14.578-31.464-23.538-47.77-23.433zm230.76 85.89c-.65-.005-1.303.005-1.956.01-3.553 34.283-22.66 75.888-61.65 124.397-18.358 22.844-40.163 37.666-61.237 44.48-21.075 6.816-41.974 5.77-57.053-5.19-2.737-1.99-5.203-4.298-7.387-6.887-20.753 63.805-2.12 122.793 34.906 158.587 25.613 24.76 60.005 38.354 97.472 34.727 37.467-3.627 78.5-24.527 116.943-70.998 84.462-102.102 71.214-199.61 19.823-247.646-21.08-19.702-48.703-31.302-79.862-31.482z", "Flawless": "M48.906 19.656v10.782c0 103.173 10.53 206.07 41.313 289.53 30.78 83.463 82.763 148.094 164.53 170.563l2.188.626 2.25-.5c89.686-19.12 142.322-84.028 171.187-168.344 28.865-84.315 35.406-188.656 35.406-291.875v-10.78l-10.655 1.53C323.26 39.954 191.452 40 59.595 21.188l-10.69-1.53zM67.75 41.03c63.242 8.536 126.495 12.792 189.75 12.782v184.532h174.78c-4.905 27.572-11.31 53.747-19.592 77.937-27.348 79.884-73.757 137.33-155.157 155.564-.008-.003-.02.003-.03 0v-233.5H86.53c-12.87-60.99-18.277-128.81-18.78-197.313z", "Untouchable": "M259.303 23.195C191.17 23.188 122.745 33.57 54.896 54.732l-6.12 2.825-.303 6.52c0 95.313 9.696 178.568 40.297 249.96 30.6 71.392 82.32 130.185 165.277 174.62l4.672 2.337 4.087-2.336C343.87 445.236 396.29 386.753 427.5 315.205c31.21-71.547 41.465-155.484 41.465-251.13V57.07l-6.424-2.336c-67.16-21.138-135.104-31.53-203.237-31.537zm0 18.69c63.658.006 127.43 10.16 190.388 29.2-.554 91.083-10.827 170.314-39.71 236.528-29.03 66.545-76.342 120.412-151.26 161.772-77.04-42.382-124.524-95.885-153.015-162.356-28.282-65.985-37.458-145.078-37.96-235.944 63.81-19.192 127.7-29.208 191.558-29.2zm2.385 38.52l-55.875 32.44 30.125 52.218c-5.717 2.35-11.042 5.44-15.844 9.187l-30.125-52.188-55.782 32.376v63.812h60.53c-.418 3.04-.655 6.156-.655 9.313 0 3.177.232 6.305.656 9.375h-60.532V301.5l55.718 32.344 30.313-52.5c4.787 3.774 10.088 6.905 15.78 9.28l-30.25 52.438 55.938 32.47 55.906-32.376-30.344-52.53c5.696-2.38 10.99-5.534 15.78-9.313L333.44 334l55.25-32v-65.063H328.5c.424-3.07.656-6.197.656-9.375 0-3.156-.237-6.27-.656-9.312h60.188v-64.344l-55.313-32-30.22 52.375c-4.803-3.75-10.123-6.864-15.842-9.218l30.218-52.343-55.842-32.314zm-.094 97.97c27.22 0 49.22 21.964 49.22 49.188-.002 27.224-21.996 49.187-49.22 49.187s-49.188-21.966-49.188-49.188c0-27.22 21.967-49.187 49.188-49.187z", "Comeback Kid": "M319.406 75.156c-50.542.49-104.39 20.876-150.094 72.844-10.232 9.65-19.88 19.59-29.187 29.313-20.516 21.433-39.694 41.877-60.22 56.468-18.484 13.142-37.73 21.617-61 22.75v89.876c53.93-32.793 59.934-67.832 115.595-136.312 6.38-6.524 12.727-13.19 19.125-19.875 9.96-10.407 20.016-20.803 30.563-30.657 46.422-36.83 92.022-27.93 107.218 2.5 4.6-49.27 57.958-30.564 66.813 18.875 6.91-33.696 20.327-44.354 34.03-31.625-28.136 49.585-26.61 110.87-8.406 164.937 20.51 60.915 61.743 114.13 110.344 133.75v-20.563c-38.34-19.194-74.662-65.71-92.657-119.156-15.937-47.336-17.777-99.07 2.75-141.655 8.492 16.92 16.342 43.406 21.94 79.53 17.992-84.587 54.762-72.463 56.624-10.593 42.998-66.287-52.197-161.48-163.438-160.406zm-35.656 95.78C194.225 181.69 66.158 359.648 43.625 494.97h91.25c1.02-133.954 71.114-282.045 148.875-324.033zm32.406 13.69c-76.76 49.056-114.574 208.732-109.812 310.343h78.437c-41.213-80.74-23.207-252.666 31.376-310.345zm21.875 26.218c-34.686 82.23-25.705 191.077 25.158 284.125h78c-75.605-53.774-120.09-190.455-103.157-284.126z", "Champion": "M256 77.527c-28.554 59.928-54.586 129.729-55.912 171.23 8.106 8.904 15.512 20.237 21.314 31.84 6.48 12.959 11.159 25.504 11.159 36.714v7.162l-6.946 1.736c-66.268 16.567-117.525 16.69-168.181-.195l-6.272-2.092v-6.611c0-15.216-1.409-46.505 15.164-67.383a30.878 30.878 0 0 0-4.385-6.205c-4.186-4.627-10.398-9.935-17.129-14.743-6.73-4.807-14.012-9.164-20.302-12.193-1.295-.623-2.295-.892-3.51-1.38.946 26.658 4.726 70.82 11.693 112.624 2.773 16.637 6.043 32.722 9.715 46.89 151.612 14.462 275.572 14.462 427.184 0 3.672-14.168 6.942-30.253 9.715-46.89 6.967-41.803 10.747-85.966 11.693-112.625-1.215.489-2.215.758-3.51 1.381-6.29 3.029-13.572 7.386-20.303 12.193-6.73 4.808-12.942 10.116-17.128 14.743a31.68 31.68 0 0 0-4.32 6.088c17.421 20.991 15.099 52.656 15.099 67.5v6.61l-6.272 2.093c-50.656 16.885-101.913 16.762-168.181.195l-6.946-1.736v-7.162c0-11.21 4.68-23.755 11.159-36.713 5.802-11.604 13.208-22.937 21.314-31.84-1.326-41.502-27.358-111.303-55.912-171.23zm0 31.963l42.541 127.623L256 300.926l-42.541-63.813 34.002-102.008L256 109.49zm0 56.922l-22.682 68.043 7.621 11.43c5.09-24.4 12.37-47.622 22.932-55.86L256 166.412zM47.852 393.508c5.502 16.226 12.645 26.698 15.904 29.09 128.174 15.834 256.314 15.834 384.488 0 3.259-2.392 10.402-12.865 15.904-29.09-146.943 13.646-269.353 13.646-416.296 0z", "Hat Trick": "M203.594 58.188c-1.933-.01-3.824-.006-5.688.03-22.398.437-39.932 4.19-51.812 9.688-15.84 7.33-20.987 15.728-19.78 25.625 1.434 11.79 13.465 23.993 37.405 33.532 23.94 9.54 58.333 15.71 98.78 16.813 39.643 1.082 78.206-.902 103.563-7.625 12.678-3.362 21.815-8.05 26.062-12.5 4.247-4.45 5.273-7.606 2.47-15.22-2.138-5.8-9.053-12.543-20.626-18.56-11.575-6.02-27.22-11.233-44.564-15.47-34.675-8.47-76.14-13.155-107.5-15.563h-.03c-6.378-.482-12.485-.72-18.282-.75zm-72.313 72.718c5.676 41.283 10.312 83.897 5.94 129.03.064 6.285 2.516 11.206 7.81 16.345 5.873 5.7 15.5 10.996 27.72 15.158 24.44 8.323 58.864 12.14 92.938 11.75 34.073-.39 67.996-4.942 91.406-12.22 11.704-3.638 20.75-8.09 25.47-12.03 2.653-2.217 3.885-3.58 4.31-4.813-6.956-41.256-4.108-83.612 2.407-126.22-5.526 2.566-11.706 4.63-18.405 6.407-28.88 7.658-68.327 9.357-108.875 8.25-42.035-1.147-78.177-7.392-105.188-18.156-9.615-3.83-18.264-8.317-25.53-13.5zM117.657 266.78c-10.383 3.2-20.108 6.752-29.062 10.658-42.218 18.415-66.15 43.515-67.938 68.812-1.084 15.323 3.8 28.18 14.344 40.125 10.543 11.944 27.054 22.592 48.406 31.094 42.706 17.003 104.308 25.326 172.97 23.03 67.127-2.244 127.832-10.5 170.718-25.28 21.443-7.392 38.36-16.458 49.375-26.5 11.014-10.045 16.25-20.462 16.25-32.94 0-12.476-5.55-24.876-16.845-37.155-11.296-12.28-28.275-24.05-49.688-34.156-6.29-2.97-12.96-5.805-19.968-8.47 2.088 11.05 4.905 21.955 8.655 32.688 4.382 12.54.81 25.65-7.438 35.03-8.248 9.383-20.406 16.283-35.03 21.938-29.25 11.31-68.99 17.358-108.97 18.22-39.978.86-79.94-3.45-109.718-14.376-14.89-5.463-27.414-12.538-35.907-22.563-8.494-10.024-12.13-23.69-8.407-37.593 3.867-14.44 6.522-28.603 8.25-42.563zm15.22 23.69c-1.485 7.823-3.268 15.727-5.407 23.717-2.33 8.702-.7 14.412 4.593 20.657 5.29 6.245 15.052 12.34 28.093 17.125 26.083 9.57 64.56 14.043 102.875 13.217 38.315-.825 76.716-6.937 102.658-16.968 12.97-5.017 22.683-11.086 27.718-16.814 5.036-5.728 6.182-9.87 3.844-16.562-2.223-6.363-4.15-12.76-5.813-19.188-7.61 5.452-17.37 9.6-28.812 13.156-26.114 8.118-61.16 12.657-96.72 13.063-35.557.406-71.418-3.262-99.186-12.72-13.456-4.58-25.092-10.516-33.845-18.686z", "On Fire": "M18 18v84l53.61 85.3 47.99-47.8L155 281.3l108.8-120.9 8.8 93.6c-3.3 7.7-5.6 15.8-6.6 24 22 54.2 0 150.6-32 32-32 32-35.3 94.7-16 128 9.8 25.7 39.4 40.8 75.7 48.9-25.8-17.5-41.1-43.1-43.7-74.9 9.7 10 39.4 36.4 57.8 26 28.1-15.8 16.6-61.8 11.9-96 41.7 26.7 55.8 58.2 66 90.5 2.5-34.8 20.1-33.3 33.3-42.5-19.5 47.8 21.3 72.7 13.3 100.4 9.4-1.3 18.1-2.7 25.7-4.4 41-13.3 37.2-54.2 32-96-6.8 13.7-27.3 22.9-48 32 32.1-48.1 42.6-85.4 32-112-9.8-16.8-30.1-23.2-48-32 0 0 28.3 36.4 16 48-70.1 62.4-142.6-136.6-32-160-46.7.1-100.2 34.3-123.4 64l3.1-138.59L175.2 205.7 151.6 66.56 87.61 114.6 73.34 18z", "Redemption": "M257.65 19.033l-47.552 85.598c-51.53 16.016-91.8 57.678-105.877 110.026L33.407 252.25l69.276 38.486c5.942 26.33 18.456 50.18 35.722 69.737 5.63-7.952 12.438-15.05 20.547-21.162-19.19-22.513-30.794-51.682-30.794-83.51 0-71.074 57.838-128.488 128.912-128.488 71.077 0 128.49 57.412 128.49 128.49 0 30.006-10.234 57.65-27.408 79.583 8.525 5.88 15.612 12.795 21.413 20.592 15.176-18.532 26.235-40.563 31.77-64.692l70.263-39.035-71.826-38.13c-14.312-52.475-54.968-94.123-106.856-109.825L257.65 19.033zm.266 150.33c-17.56 0-33.686 9.02-45.902 24.647-12.217 15.626-20.09 37.754-20.09 62.373 0 26.12 9.218 49.343 22.846 65.148l10.14 11.76-15.14 3.452c-38.027 8.67-55.962 26.396-66.48 54.268-9.788 25.934-11.75 61.67-11.99 104.236h254.473c-.047-42.74-.66-79.348-9.683-105.814-9.693-28.432-27.11-46.38-67.99-54.38l-15.272-2.99 9.817-12.076c12.778-15.718 21.267-38.404 21.267-63.603 0-24.62-7.875-46.747-20.092-62.373-12.216-15.626-28.343-24.647-45.902-24.647h-.002z", "So Close": "M90.139 122.533c-11.594 0-23 12.8-23 31s11.406 31 23 31c11.593 0 23-12.8 23-31s-11.407-31-23-31zm103.95 2.975c-19.909 29.9-44.89 49.149-71.333 57.77-7.307 11.535-18.868 19.255-32.617 19.255-13.75 0-25.311-7.72-32.618-19.256-18.893 4.527-28.056 67.85-34.212 102.391l17.382 4.664 13.928-51.893 11.854 154.094h14.666v-103h18v103h14.666L128 208c30.818-17.632 67.095-44.257 82.188-74.441l-16.098-8.051zM169 313v96H25v78h462v-30H343V313H169z", "Underdog": "M179.3 38.94C154.7 77.7 142.7 139.7 168.4 185.9l-16.3 9.2c-6.7-11.9-11.2-24.4-13.9-37.2-34.5-6.3-69.42-7.5-104.98-2.1 34.07 10.1 52.77 23.7 76.68 46.7-26.82 9.7-60.25 30.2-92.93 70.2 35.47-8.8 64.83-11.5 89.43-6.3-36.94 22.5-64.06 56.1-88.34 114.1 35.9-17.2 64.89-18.8 102.94-18.8-23.07 32.7-35.27 77.2-36.31 112.8 24.51-26 57.61-60.2 87.21-79 3 29.9 15 58.3 35.9 85.3-.2-43.9 10.3-88.3 31.6-133.4-18.8 9-32.4 18.1-49.9 29.3 6.2-27.9 12.4-55.8 18.7-83.7-23.3 2.4-39 10-60.5 18.5 16.3-33.1 32.7-66.1 49.1-99.2l16.8 8.3-28.4 57.4c18.4-4.4 28.7-4.1 45.7-1.3-4.5 20.4-9 40.7-13.6 61 65.3-36.2 148.3-45.9 226.7-50 7.6-12.9 13.8-24.2 18.8-34.8l-6.3-24.4-24.4 30.8-7.8-27.5-22.5 29.2-7.5-26.1-23.9 31.5-7.7-28.2-23.8 31.4 1.2-41.1 22.6-42.7 7.6 28.3 23.9-31.5 7.6 28.2 23.5-30 6.5 26.9 24.5-30.8 7.8 27.5 24.6-32c2.3-10.8 4.6-22.4 7.4-35.7-55.5-3.7-106.3 4.8-154 9.8-38-20.8-80.8-26.8-121.9-18.5-13.6-29.69-27.2-59.38-40.9-89.06zM325.5 158.3c-4.5 14.2-13 18.3-24.7 20.6-16.1-4.4-28.3-15.5-34.4-30.2 20.4-3.8 42.4 3.4 59.1 9.6z", "Dynamic Duo": "M494 61.363l-82.58 77.934 78.994 132.96 3.586-4.458V61.362zM18 62.5v225.893c4.48.582 9.863.903 15.295.96 11.87.125 21.654-.65 27.15-1.144L113.1 154.974 18 62.5zm389.154 104.86l-7.04 4.556c-.15.097-5.362 3.336-6.893 4.29l-10.605 6.42.15.09c-4.914 3.057-6.28 3.917-11.857 7.38-2.83 1.757-2.9 1.798-5.584 3.465-20.29-10.907-42.306-19.29-67.998-25.882-32.312 9.762-66.542 23.888-100.722 37.142 14.19 17.087 29.96 22.651 45.845 22.85 18.42.23 37.25-7.78 50.218-16.754l7.4-5.12 7.426 10.73 115.453 83.33 45.112-29.987-60.906-102.51zM126.477 170.1L81.11 284.887 97.76 297.69l30.795-34.905 2.467-2.795 3.72-.232c1.5-.094 2.98-.138 4.44-.13 10.212.066 19.342 2.716 26.19 8.76 5.072 4.472 8.444 10.426 10.4 17.32l2.28-.142c11.995-.75 22.802 1.725 30.63 8.63 7.827 6.907 11.63 17.323 12.38 29.32l.07 1.08c6.44 1.216 12.205 3.752 16.893 7.888 7.828 6.906 11.63 17.32 12.38 29.317l.197 3.12c.642.202 1.275.424 1.9.658l2.033-2.853 5.47-7.678 2.813-3.95 7.33 5.223 59.428 42.336c6.464-1.594 10.317-4.075 12.46-7.086 2.147-3.012 3.233-7.47 2.624-14.107l-71.258-51.03-7.318-5.24 5.19-7.246 6.67-9.365 7.33 5.223 80.335 57.226c6.464-1.593 10.32-4.074 12.463-7.085 2.144-3.01 3.23-7.457 2.625-14.082l-92.398-65.55-7.34-5.21 10.414-14.68 7.343 5.208 92.414 65.565c6.47-1.594 10.327-4.075 12.473-7.088 2.148-3.015 3.233-7.476 2.62-14.125l-110.44-79.71c-14.655 8.688-33.402 15.648-53.557 15.396-23.587-.295-48.817-11.566-67.377-40.05a9 9 0 0 1 4.343-13.327c13.014-4.945 26.163-10.17 39.343-15.354l-92.056-6.834zm12.902 107.62l-47.564 53.91c.927 6.746 3.04 10.942 5.887 13.454 2.847 2.512 7.275 4.085 14.084 4.164l47.563-53.908c-.927-6.747-3.04-10.945-5.887-13.457-2.847-2.512-7.274-4.084-14.084-4.162zm43.308 25.81l-53.713 60.88c.926 6.747 3.04 10.945 5.886 13.457 2.85 2.51 7.275 4.083 14.085 4.16l53.713-60.878c-.926-6.748-3.04-10.944-5.887-13.457-2.846-2.512-7.273-4.085-14.083-4.164zm29.34 38.286l-47.56 53.91c.927 6.746 3.04 10.943 5.887 13.456 2.848 2.512 7.275 4.083 14.084 4.162L232 359.44c-.927-6.75-3.04-10.947-5.887-13.46-2.847-2.512-7.274-4.083-14.084-4.162zm24.702 39.137l-38.794 44.28c.925 6.76 3.038 10.962 5.888 13.476 2.845 2.51 7.267 4.082 14.067 4.163l38.796-44.28c-.926-6.758-3.04-10.96-5.89-13.476-2.844-2.51-7.266-4.08-14.066-4.162zm35.342 4.79c1.694 4.62 2.673 9.74 3.014 15.192l.232 3.704-8.277 9.448 26.724 19.037c6.464-1.594 10.316-4.075 12.46-7.086 2.145-3.01 3.233-7.464 2.628-14.093l-36.78-26.2z", "Shark Tank": "M349.603 42.768c-31.36-1.053-234.946 205.685-280.595 309.828 26.998-7.923 58.257-15.23 82.4-13.004 22.594 2.083 40.82 15.274 57.844 26.603 17.023 11.33 32.575 20.703 48.654 20.416 16.378-.29 32.196-11.74 49.502-24.862 17.306-13.122 36.175-27.944 60.272-27.812 6.093.033 12.397.946 18.79 2.505-56.174-100.224-21.42-289.766-36.062-293.598-.255-.04-.523-.065-.805-.074zm21.586 312.37c-24.097-.13-42.966 14.69-60.272 27.813-17.306 13.123-33.124 24.573-49.502 24.864-16.08.287-31.63-9.086-48.654-20.416-17.023-11.33-35.25-24.52-57.844-26.603-25.39-2.34-58.66 5.86-86.557 14.234-27.895 8.372-50.07 17.28-50.07 17.28l6.706 16.702s21.492-8.624 48.54-16.743c27.047-8.12 60-15.37 79.73-13.55 16.277 1.5 32.278 12.186 49.523 23.663 17.244 11.476 36 23.838 58.946 23.43 24.043-.43 42.793-15.428 60.057-28.518 17.264-13.09 32.97-24.245 49.3-24.156 17.393.094 46.024 13.347 68.952 27.23 22.928 13.882 40.662 27.745 40.662 27.745l11.09-14.176s-18.476-14.464-42.43-28.967c-23.954-14.504-52.877-29.696-78.178-29.834zm1.91 41.12c-24.097-.132-42.966 14.69-60.272 27.812-17.306 13.122-33.124 24.572-49.502 24.864-16.08.286-31.63-9.087-48.654-20.416-17.023-11.33-35.25-24.52-57.844-26.604-25.39-2.34-58.66 5.86-86.557 14.234-27.895 8.374-50.07 17.28-50.07 17.28l6.708 16.703s21.49-8.623 48.537-16.74c27.048-8.12 60.002-15.37 79.73-13.552 16.28 1.5 32.28 12.187 49.524 23.664 17.244 11.477 36 23.84 58.946 23.43 24.044-.43 42.795-15.427 60.06-28.518 17.263-13.09 32.966-24.245 49.296-24.156 17.394.095 46.025 13.348 68.953 27.23 22.928 13.883 40.662 27.748 40.662 27.748l11.092-14.177s-18.476-14.464-42.43-28.968c-23.955-14.504-52.88-29.696-78.18-29.834z", "Net Worth": "M431.1 23.53c-9.5 17.34-25.4 23.34-49.6 14.15 17.9 10.24 28.5 24.99 24.6 48.64 12.4-21.29 29.2-24.49 49.4-14.11-18.3-11.28-33.4-24.22-24.4-48.68zM206 45.39c-3.4 27.17-10.8 51.2-46.9 52.1 27.4 3.11 44.3 19.11 46.9 52.21 2.3-26.1 14.6-45.7 46.8-52.21-34.1-4.65-48-23.18-46.8-52.1zM85.7 101.2c-5.5 22-19 32.5-43.2 27.8 20.4 12.6 24.5 30.3 20.4 50.6 9-24.3 24-32.3 43.4-28-24.4-9.4-24.2-29.2-20.6-50.4zm310.4.8c3.6 21.2 3.8 41-20.5 50.4 19.3-4.3 34.3 3.7 43.3 28-4.1-20.2 0-38 20.4-50.6-24.2 4.7-37.7-5.8-43.2-27.8zm-139.4 52c-9.6 0-18.1 2.4-23.7 5.8-5.5 3.4-7.3 6.7-7.3 9.3 0 2.6 1.8 5.9 7.3 9.3 5.6 3.3 14.1 5.7 23.7 5.7 3.9 0 7.7-.4 11.1-1.1 5.5-6.1 12.5-10.2 19.7-12.6.6-4.9-4.7-9.1-7.1-10.6-5.6-3.4-14.1-5.8-23.7-5.8zm-45.1 28.2c-6.2.9-9.1 3.1-10.2 5.4-1.9 12.5 13 22.2 22.1 26.5 8.7 3.9 17.5 5.2 23.9 4.5 6.4-.7 9.4-3.1 10.5-5.4 1.1-2.4.8-6.1-2.6-11.1-12-.2-22.8-3.1-31.5-8.3-4.9-3-9.3-6.9-12.2-11.6zm98.6 2.6c-9.6 0-18.1 2.4-23.7 5.7-5.5 3.4-7.3 6.7-7.3 9.3 0 2.6 1.8 5.9 7.3 9.3 5.6 3.3 14.1 5.7 23.7 5.7s18.1-2.4 23.7-5.7c5.5-3.4 7.3-6.7 7.3-9.3 0-2.6-1.8-5.9-7.3-9.3-5.6-3.3-14.1-5.7-23.7-5.7zm48.8 12.3c5.1 10.4-10.3 23.8-17.6 28.4 1.4.7 3.2 1.3 5.5 1.8 6.4 1.2 15.2.6 24.2-2.7 7.7-2.8 14.1-7 18.4-11.3.4-5.7 1.2-11 4.7-15-10.5-6.9-24.8-5.1-35.2-1.2zm-202-1.5c-9.6 0-18.1 2.4-23.7 5.7 4.6 6.3 5.7 13.2 4.5 20.8 5.2 2.1 11.9 3.5 19.2 3.5 9.6 0 18.1-2.4 23.7-5.7 5.5-3.4 7.3-6.7 7.3-9.3 0-2.6-1.8-5.9-7.3-9.3-5.6-3.3-14.1-5.7-23.7-5.7zm251.1 14.2c-2.7 12.2 11.8 23 20.5 27.7 8.5 4.4 17.1 6.2 23.6 5.9 6.4-.4 9.6-2.5 10.8-4.8 1.2-2.3 1.2-6.1-2.2-11.6-3.4-5.5-9.8-11.6-18.3-16.1-6.5-3.1-28.9-11.1-34.4-1.1zm-302.5-.9c-5.9-.1-13.1 1.2-20.3 4.2-8.8 3.7-15.7 9.2-19.5 14.4-3.8 5.3-4.2 9-3.2 11.4 1 2.4 4 4.8 10.4 5.8 6.3.9 15.1-.2 24-4 8.9-3.7 15.8-9.2 19.6-14.4 3.8-5.3 4.2-9 3.2-11.4-4.3-4.9-8.5-6-14.2-6zm168 13.1c-3.1 5.8-8.3 9.8-14.4 12.1 6.4 3.9 11.5 9.7 13.1 17.2 2.2 10.5-3 20.4-10.7 27.5-7.7 7.2-18.2 12.4-30.5 14.9-12.2 2.6-24 2.1-33.9-1.3-9.9-3.4-18.6-10.4-20.8-20.8-2.2-10.5 2.9-20.4 10.6-27.5 7.1-6.6 16.7-11.6 27.7-14.3-4.4-2-8.4-4.4-12-7.1-2.9 5.2-7.5 9.4-12.8 12.6-9 5.4-20.4 8.3-32.9 8.3-9.9 0-19.1-1.8-27-5.3-6.1 7.9-15.2 14.5-26 19-10.5 4.4-21 6.3-30.6 5.5-3.8 7.5-11.4 12.4-19.6 15-10.1 3.1-21.9 3.2-34 .2-.3-.1-.6-.1-.8-.2V324c2.8-1.5 5.9-2.6 9-3.3 3.4-.8 7-1.2 10.7-1.3v-.2c-2.9-10.3 1.7-20.5 8.9-28.1 7.2-7.6 17.4-13.5 29.5-16.8 11.56-3 23.1-3.7 33.9-.8 10.1 2.8 19.3 9.2 22.1 19.5 2.9 10.3-1.6 20.5-8.9 28.1-7.2 7.6-17.4 13.4-29.5 16.8-1.8.5-3.7.9-5.6 1.3 7.46 8.4 11.8 21.7 9.3 30.2-3.3 10.1-12.7 16.1-22.9 18.5-10.3 2.4-22 1.6-33.9-2.2-8.7-2.8-16.4-6.9-22.6-12.1v113.9h77.2c-4-10.7 3.9-11.4-7.2-16.1-11.6-4.7-21-11.8-27.3-20.2-6.3-8.4-9.5-19.1-5.5-29 4.1-9.8 13.9-15.1 24.3-16.7 10.4-1.5 22.1.1 33.6 4.9 11.6 4.7 21 11.8 27.3 20.2 2.3 3.1 4.2 6.4 5.5 9.9 8.4-.6 16.4.4 23.5 2.8 9.9 3.4 18.6 10.4 20.8 20.8 1.8 8.6-1.3 16.8-6.7 23.4h256.1c-6.3-7.3-10-16.6-7.4-26.2 2.8-10.3 11.9-16.7 22-19.6 10.1-2.9 21.9-2.7 33.9.6 1.7.5 3.3 1 4.9 1.6V342.7c-11 1.8-21.6 1.1-30.6-2-9.9-3.4-18.6-10.4-20.8-20.8-2.2-10.5 2.9-20.4 10.6-27.5 13.2-10.1 25.8-15.4 40.8-16.3V275c-15 .2-35.9-5.5-44.9-13.6-9.3-.2-19.2-2.9-28.9-8-10.7-5.6-19.1-13.1-24.6-21.7-5.3 4-11.5 7.3-18.3 9.8-11.8 4.3-23.5 5.5-33.8 3.5-8.6-1.7-16.7-5.9-21.3-13.1-3.8.6-7.9.9-12 .9-12.5 0-23.9-2.9-32.9-8.3-1.3-.8-2.5-1.6-3.7-2.5zm207 5.9c1.9 11.1.3 19.9-8 26.7 7.8 2.2 14.2 2.9 21.4 2.4v-29.6c-4.5-.3-9.3-.2-13.4.5zM18 229.7v28.9c9.44 3.2 21.18 4.7 30.4 2 3.3-1 5.5-2.2 7-3.6-7.21-5.3-11.24-12.3-11.3-20.7-3.7-2-8-3.7-12.8-4.9-4.6-1.1-9.2-1.7-13.3-1.7zm203.2 17.1c-9.4 2-17.2 6.1-22 10.4-4.7 4.5-5.7 8.1-5.2 10.7.5 2.5 3 5.4 9.1 7.5 6.1 2.1 14.9 2.7 24.3.7s17.2-6.1 22-10.4c4.7-4.5 5.8-8.1 5.3-10.6-.6-2.6-3-5.4-9.1-7.6-8.3-2.4-16.6-2.4-24.4-.7zM81.9 291.6c-9.3 2.6-16.9 7.2-21.3 11.8-4.4 4.8-5.3 8.4-4.6 11 .7 2.5 3.3 5.1 9.6 7 6.1 1.7 15 1.7 24.3-.9 9.2-2.5 16.9-7.1 21.3-11.8 4.4-4.7 5.3-8.4 4.6-10.9-.7-2.5-3.4-5.2-9.6-7-7.91-2-16.83-1.3-24.3.8zm261 .1c6.5.1 12.6 1.1 18.2 3 10 3.5 18.7 10.4 20.9 20.9 1 4.9.4 9.8-1.4 14.3 9.9 3.4 18.3 8.6 24.6 15 7.2 7.6 11.8 17.8 9 28.1-2.8 10.3-11.9 16.8-22 19.6-10.1 2.9-21.8 2.7-33.9-.6-12.1-3.2-22.3-9-29.6-16.6-4.4-4.6-7.9-10.1-9.2-16.1-4.4-.4-8.7-1.3-12.6-2.7-9.9-3.4-18.6-10.3-20.8-20.8-2.2-10.5 3-20.3 10.7-27.5 7.6-7.1 18.2-12.3 30.4-14.9 5.4-1.1 10.6-1.7 15.7-1.7zm151.1 2.4c-2.2.2-4.4.5-6.6 1-9.4 2-17.2 6.1-22 10.4-4.7 4.5-5.7 8.1-5.2 10.7.5 2.5 3 5.4 9 7.5 6.2 2.1 15 2.7 24.4.7.1 0 .3-.1.4-.1zM330.9 311c-9.3 2-17.2 6.1-22 10.5-4.6 4.4-5.7 8-5.2 10.6.5 2.5 3 5.4 9.1 7.6 6.1 2.1 14.9 2.7 24.3.7s17.3-6.1 22-10.5c4.7-4.5 5.8-8.1 5.3-10.6-.6-2.5-3-5.4-9.1-7.6-8.3-2.4-16.6-2.4-24.4-.7zm-133.4 5.7c12.2 2.6 22.7 7.9 30.4 15.1 7.6 7.2 12.8 17.1 10.5 27.5-2.3 10.5-11 17.4-21 20.8-9.9 3.3-21.7 3.8-33.9 1.1-12.2-2.6-22.7-7.9-30.4-15-7.6-7.2-12.8-17.1-10.5-27.6 2.3-10.5 11-17.4 21-20.7 11.5-3.6 23-3.4 33.9-1.2zm-28.2 18.2c-6.1 2.1-8.6 5-9.1 7.5-.6 2.6.5 6.2 5.2 10.6 4.7 4.5 12.5 8.6 21.9 10.6 9.4 2.1 18.2 1.5 24.4-.5 6.1-2.2 8.5-5 9.1-7.6.5-2.5-.5-6.1-5.2-10.6-4.8-4.4-12.6-8.6-21.9-10.6-8-1.5-16.7-1.8-24.4.6zM32 338.2c-6.2 1.5-9 4.1-9.8 6.6-.8 2.5-.1 6.1 4.1 11.1 4.3 4.8 11.7 9.7 20.8 12.7 9.2 2.9 18 3.3 24.3 1.8 6.3-1.5 9-4.1 9.8-6.6.8-2.4.1-6.1-4.1-11.1-4.3-4.8-11.6-9.7-20.8-12.7-8.27-2.3-16.36-3.4-24.3-1.8zm336.9 7c-10.3 6.9-20.1 11.5-30.6 13.3 5.3 8.5 16.8 14 24.7 16.2 9.3 2.5 18.1 2.4 24.4.7 6.2-1.9 8.8-4.6 9.5-7.1.6-2.5-.2-6.2-4.7-10.9-7.7-6.2-15.2-10.4-23.3-12.2zm-53.7 34.9c9.9 3.4 18.6 10.3 20.8 20.8 2.2 10.5-3 20.4-10.7 27.5-7.6 7.1-18.2 12.3-30.4 14.9-12.3 2.6-24 2.1-33.9-1.3-10-3.5-18.7-10.4-20.9-20.9-2.2-10.4 3-20.3 10.7-27.5 7.7-7.1 18.2-12.3 30.4-14.9 11.1-2.3 23.6-2.2 34 1.4zM285 396.3c-9.4 2-17.3 6.1-22 10.5-4.7 4.5-5.8 8.1-5.3 10.6.6 2.6 3 5.4 9.1 7.6 6.1 2.1 15 2.7 24.4.7 9.3-2 17.2-6.1 22-10.5 4.6-4.4 5.7-8 5.2-10.6-.5-2.5-3-5.4-9.1-7.6-8.1-2.3-16.3-2.3-24.3-.7zm-201.8 27c-6.4 1-9.3 3.4-10.3 5.8s-.6 6.1 3.2 11.4c3.9 5.2 10.9 10.6 19.7 14.3 9 3.6 17.7 4.6 24.2 3.7 6.3-1 9.3-3.4 10.3-5.8.9-2.4.5-6.1-3.3-11.4-3.9-5.2-10.8-10.6-19.7-14.3-8.15-2.8-16.13-4.7-24.1-3.7zm387.9 34.5c-6.5.1-18.5 1-20.5 8.2-.1 12.5 16 19.8 25.6 22.5H494v-25.3c-7.3-3.4-15.2-5.2-22.9-5.4zm-323.8.8c-4.3 9.9-16.3 16.3-24.7 17.7-3 .4-6.1.6-9.3.5-1.9 6.1 5.6 10.3 9.7 11.7h25.2c8.6-2 15.7-6 20.1-10 4.7-4.5 5.9-8.1 5.3-10.6-.5-2.6-3-5.4-9.1-7.6-6.2-1.6-11.4-2.4-17.2-1.7z", "Wooden Spoon": "M67 20.31c-42.25.41-79.45 58.42-19.84 72.19C151 116.5 232 178.6 295.1 275.6c8.2 16.3 14.4 32.5 11.3 48.8-4.4 15.9-5.3 32-3.2 45.9 4.1 25 16.5 52.2 37.8 75.4 21.2 23.2 46.9 37.8 71.4 44 24.5 6.1 49 4.3 65.4-10.7 16.5-15.1 18.6-38.2 12.9-61.7-5.7-23.5-20-48.8-41-71.7-21-23-44.9-39.5-67.8-47.3-8.2-2.8-16.5-4.6-24.4-5-13.6-5.5-23.6-17.1-32.6-30.5C269.3 154.7 186.7 84.04 90.4 26.66c-7.62-3.79-16.14-6.35-23.4-6.35zM322.2 335.8c24.6 61.8 73.3 110.8 127.6 137.5-8.4 1.5-18.9 1.1-30.3-1.7-21-5.3-44.5-18.3-63.8-39.3-19.3-21.1-30.7-46.4-34.2-67.9-1-9.7-1.3-20.1.7-28.6z", "Rock Bottom": "M256 151c-62.9 0-119.9 10.8-161.94 28.8-21.03 9.1-38.38 19.9-50.86 32.5C30.71 225 23 239.9 23 256s7.71 31 20.2 43.7c12.48 12.6 29.83 23.4 50.86 32.5C136.1 350.2 193.1 361 256 361c62.9 0 119.9-10.8 161.9-28.8 21.1-9.1 38.4-19.9 50.9-32.5C481.3 287 489 272.1 489 256s-7.7-31-20.2-43.7c-12.5-12.6-29.8-23.4-50.9-32.5-42-18-99-28.8-161.9-28.8zm0 43c82.7 0 165.5 21.2 215 63.6-.5 9.9-5.3 19.6-15 29.4-10.2 10.4-25.6 20.2-45.2 28.6-39 16.7-94 27.4-154.8 27.4-60.8 0-115.8-10.7-154.8-27.4-19.55-8.4-35.01-18.2-45.19-28.6-9.65-9.8-14.48-19.5-14.96-29.4C90.54 215.2 173.3 194 256 194z", "Quick Exit": "M169.53 16.344L259.345 88 337 92.28l-1.03 18.657-161.376-8.906-118.78-4.905 227.28 68.03-197.72 246.75-14.53-17.655-49.22 96.625 248.69-202.78 51.81 11.592-38.78 40.594L270.5 329.5l-57.28 84.125L444.843 273.47 328 241.06l100.22-81.718c1.132.46 2.3.898 3.5 1.22 23.324 6.248 49.764-16.835 59.06-51.533 9.298-34.695-2.08-67.874-25.405-74.124-23.325-6.25-49.765 16.802-59.063 51.5-1.467 5.476-2.403 10.918-2.875 16.22L169.53 16.343z", "Big Numbers": "M188.8 20.38c-5.3 26.85 4.6 55.74 34.1 86.52 11.2-7.29 31.6-10.94 50-8.16-46-22.31-66.5-47.13-84.1-78.36zM29.19 26.62C43.56 73.08 81.09 128.8 129.6 168.3 93.51 166 49.93 153.1 18.76 143c24.96 35.2 64.17 52.9 103.34 66.3C97.13 227 66.99 245 18.66 248c54.64 19.2 107.54 8.9 131.34.7-17.9 34.9-100.72 66.2-122.31 77 53.26 4.2 121.71-11 167.01-32.9 10 24.6-1.6 53.2-10.1 77.8-1.9 4.5-3.8 8.9-5.7 13.3 5.1-3.5 10.1-7 14.9-10.6 23.6-16.2 47.8-31.9 59.5-58.8 26.1 31.2 62.7 62.1 107 85.4 17.4 22.1 28.3 49 34.2 73.8 8.3-19.1 13.8-40.2 9.7-60.3 24.5-3.6 35.6-29.7 35.5-54.4-12.6 6.2-15.1 6.3-31.2 8.2 0-10.1.6-12.5-3-28.7-10.3 8.4-21 11.2-30.8 11.8 2.1-7.6 3-19.5 3.7-27.3-13 7.1-19.2 9.7-30.1 10.8-.4-10.9-.1-20-4.1-30.4-29.6 19-48.6 1.5-68-21.3 19.8-17 96.4-21.8 95.1 7.1 14-7.3 18.8-11.2 23.6-15.9 9.1 8.5 13.4 20.9 15.1 31.4 9.3-9.4 10.3-10.5 17.1-23.8 5.7 10.1 8.8 17 10.7 30.6 8.5-6.2 15.4-13.1 19.8-21.4 7.5 15.5 8.3 16 12.4 33 17.8-13.1 21.8-31.2 22.8-47.6 2-33-.3-108.2-31-142.9 1.7 36.3-13.1 70-33.8 80.7-12.6 4.9-96.5-74.6-137.6-93.3-23.5-10.2-48.1 7.1-67.8 9.3C147 106.2 83.57 70.94 29.19 26.62zM296.1 152.8c13.3 20.9 32.2 36.9 60.1 55-19.4 2.9-65.8-6.7-77.7-24-5.5-7.9 7.1-21.3 17.6-31zM180.6 319.1c-14.4 6.2-29.2 10.9-43.8 14.3-2.4 3.6-4.6 7.1-6.7 10.5 14.8 5.3 31.5 7 44.1 2.8 3.3-9.8 5.5-19.3 6.4-27.6zm-68 19.1l-10.2 1.5c-31.81 36.6-61.9 103.2-48.24 151.9h36.13c-11.12-37.7-16.53-87.1 22.31-153.4zm8.5 21.5c-5.9 11.4-10.4 22.1-13.8 32.1 12.9 6.7 29.1 8.9 44.8 8.2 4.6-10.5 9.8-21.8 14.6-33.3-15.4 1.8-31.4-1.4-45.6-7zm111.4 6.6c-12 10.5-25.2 20.3-38.9 29.6 7 34 33.4 63.4 73.9 95.7h83.3c-57.2-31.8-94.6-73.3-118.3-125.3zm-130 43.2c-2.5 11.8-3.3 22.7-3 32.9 37.3 14.2 62.5 13.5 97.5 4.1-7.2-10.3-13-21-16.9-32.3-32.7 9.4-55.4 5.7-77.6-4.7zm106.6 52.4c-38.1 10.9-68.8 13.2-107.5.3 1.8 10.4 4.5 20.1 7.5 29.4h130.1c-11.3-9.8-21.4-19.6-30.1-29.7z", "Absurd": "M342.5 17.9c-3.1 11.63-2.2 21.56-23.8 25.11 20.3-2.7 22.3 9.58 24.8 21.49-2.8 1.94-5.5 4.11-8.1 6.49-21.9 20.84-33 41.11-49 61.61-6.3 1.2 5.3-53.52 31.1-79.87C225.1 40.92 207.6 268.4 236.4 275c-51.7 18.4-72.6-98.3-59.4-157.3-37.1 3.9-62 39.8-67.9 60 2.8 27.1 6.1 55.1 38.7 80.9-32.1 3.6-42-27.8-55.31-54C13.9 309.5 198.4 311.4 228.5 299.1c-93 70.5-149.62 52.3-196.77 39-40.48 85.1 61.46 56 107.57 35.7-18.4 30.7-72.25 37.6-88.92 41 61.62 51.3 174.42-67 200.02-106.5 2.5 65.7-74.3 134.4-122.8 171.7 43.6 2.2 83.2-17.9 102.4-55.5 0 10.1-4.1 22.6-9.6 35.8 15-2.1 39.6-6.2 48.8-24.2 25-54.1 37.8-93.1 15.3-138.2 29.9 33.5 63.6 65.3 58.4 114.5 26.9-15.6 48.8-33.6 24.7-60.1 14.1 1.4 23.6 7.7 32.8 13.7 13.9-2.8 34.4-19.9 33.7-33-31.6-29.8-83.4-43.7-133.8-55.9 72.1-19.8 136.9-10.1 175.6 5.6 5-11.7 9.4-29.6 5.9-41.9-16.4-9.7-62.7-7.8-83.3-5.6 17.7-15.7 56.8-21.1 81.3-21.2-2-67.7-162.6 27.8-182.2 42.8 32.7-59.1 123.2-112.7 178.7-121.1-13.2-31.1-37.2-34-64.3-22.4 2.4-9.5 6.7-17.49 23.4-15.29-21.6-3.51-20.7-13.44-23.8-25.07-2.4 13.55-4.1 17.11-19.4 26.67 14.3-2.17 16.4 6.69 17.4 14.69-53.5 24.4-117.8 102.8-135.1 132.5-22.1-24 51-121.5 107.7-187.46-3.1-9.48-21.8-6.31-38.2 4.81 1.1-8.63.7-22.16 17.9-19.54-15.3-9.6-17-13.16-19.4-26.71zm-166.3.3c5.4 10.73 12.7 17.53-1 34.56 13.8-16.07 23.7-7.13 33.9.22-4.6-7.19-16.3-17.67-.7-27.86-17.8 3.09-21.4 1.57-32.2-6.92zM47.71 26.61c-3.08 11.63-2.13 21.56-23.76 25.05 21.02-2.74 22.39 10.55 25.06 22.81 1.43-8.43-.28-23.97 18.14-21.16-15.27-9.59-16.98-13.15-19.44-26.7zm419.39 5.5c1.6 10.83 1.3 13.93-7.8 25.07 13.1-6.8 15.9 5.39 19.1 11.38-1.2-9.97-3.4-20.36 13.1-23.64-17.2 2.87-19.1-4.85-24.4-12.81zM125.3 84.28c-.6 18.02-12 17.32-22.7 17.92 7 2.4 20.3 3 15.3 18.2 10.2-11.6 13.3-12.5 25.2-12.6-9.4-4.3-17.8-4.9-17.8-23.52zM71.21 153.9c-8.61 8.5-12.85 17.5-33.24 9.6 19.47 8.3 13.98 20.4 10.08 32.4 5.46-6.6 11.9-20.9 26.35-9.1-8.38-16-8.02-19.9-3.19-32.9zM453.9 282.7c-2.4 8.9-1.7 16.5-18.2 19.2 16-2.1 17.1 8.1 19.2 17.5 1.1-6.5-.2-18.4 13.8-16.3-11.7-7.3-13-10-14.8-20.4zM69.25 293.8c-12.82 12.7-16.72 13.5-30.41 12.7 10.55 5.7 20.39 7.1 18.72 29 2.3-21.1 15.46-19.4 28.05-19.1-7.83-3.3-23.4-5.3-16.36-22.6zm394.55 50.7c3.1 11.6 8.9 19.7-8 33.6 16.8-12.9 24.6-2.2 33.2 7.1-3.1-8-12.4-20.6 4.9-27.4-18-.5-21.3-2.8-30.1-13.3zm-139.2 72.1c-2.7 12.3-4.1 25.5-25.1 22.8 21.6 3.5 20.7 13.4 23.8 25 2.4-13.5 4.1-17.1 19.4-26.6-18.4 2.8-16.7-12.8-18.1-21.2zM83.9 438.2c-2.83 16-4.84 20.2-22.86 31.5 21.68-3.3 19.67 15.1 21.33 25 3.19-14.5 4.84-30.1 29.63-26.9-25.5-4.2-24.43-15.9-28.1-29.6zm366.2 11.4c-7.3 9.6-10.2 19.1-31.5 14.2 20.4 5.4 16.8 18.1 14.6 30.6 4.5-7.3 8.8-22.4 24.8-12.8-10.6-14.6-10.8-18.6-7.9-32z", "Mountain of Stats": "M256.22 18.375c-132.32 0-239.783 107.43-239.783 239.75S123.9 497.905 256.22 497.905 496 390.446 496 258.126 388.54 18.375 256.22 18.375zm0 17.875c102.773 0 189.092 69.664 214.374 164.406l-79.313-81.47-6.967-7.155-6.688 7.47-77.22 86.438c-11.493-10.268-22.98-20.284-34.467-30.063l-6.563-5.625-6.125 6.156c-18.41 18.527-36.937 37.61-55.438 57.094l-76.437-83.375-6.875-7.5-6.875 7.5-71.188 77.313C51.364 119.34 143.983 36.25 256.22 36.25zm102.25 147.28l-3.845 35.376 21.563-32 10.75 16.688 9.968-8.47 27.188 26.814L417 187.344l19.5 5.062 39.188 40.25.843-.812c1.016 8.618 1.564 17.388 1.564 26.28 0 37.033-9.06 71.917-25.063 102.595-46.25-53.48-92.512-100.116-138.75-142.283l11-12.312 33.19-22.594zM138.31 206.28l26.438 18.782 20.22 22.032c-39.47 42.024-78.63 85.836-115.94 130.344-21.98-34.443-34.718-75.38-34.718-119.313v-.78l16.25-17.658 37.25-20.187-17.187 54.063 41.813-51.22 27.312 32.72-1.438-48.782zm141.375 61.657l53.157 60.938-7.688-54.563L386.312 315c18.918 19.863 37.83 40.733 56.75 62.78l.188-.186C403.853 439.216 334.868 480.03 256.22 480.03c-71.76 0-135.483-33.992-176.033-86.75 19.135-22.91 38.775-45.645 58.72-68.06l56.155-33.814-29.312 76.75 61.53-73.375 6.25 32.19 19.532-36.783 47.844 69.5-21.22-91.75z", "Golden Touch": "M237.4 20.73c-6.1 42.1-26.8 64.2-63.9 64 31.6 4.5 63.8 8 63.9 64.07-.6-46.1 24.5-63.07 64.1-64.07-38-1.5-64.9-16.3-64.1-64zm127.8 11.58c-9.1 14.25-20.8 21.29-38.9 10.28 14.9 11.79 18.6 24.76 10.2 38.97 8.9-11.18 17.5-22.73 39-10.27-17.8-10.06-18.8-23.57-10.3-38.98zM59.68 41.69c-2.7 18.8-12 28.6-28.5 28.5 14.1 2 28.4 3.6 28.5 28.52-.3-20.5 10.9-28.12 28.5-28.52-16.9-.7-28.9-7.3-28.5-28.5zM431 66.28c-2.7 18.8-12 28.6-28.5 28.5 14.1 2 28.4 3.6 28.5 28.52-.3-20.5 10.9-28.12 28.5-28.52-16.9-.7-28.9-7.3-28.5-28.5zM120.3 116.4c-15.8 53.7-47.76 48-79.35 43.4C76.6 170 90.3 197.1 84.28 239.2c12.66-46 42.62-52.6 79.42-43.4-37.6-12.1-56.9-35.4-43.4-79.4zm187 5c-8.8 61.6-39.3 94-93.6 93.7 46.2 6.5 93.6 11.7 93.6 93.7-.8-67.3 35.9-92.2 93.8-93.7-55.5-2.2-94.9-23.9-93.8-93.7zm136.8 38.3c-13.1 21.6-29.5 28.8-49.7 20.1 16.3 9.7 33 19.1 20.1 49.6 10.3-25.2 27.9-28.7 49.7-20-20.3-9.7-31.6-23.9-20.1-49.7zM50.7 243.2c9.16 16.7 7.63 30.1-5.61 40 12.46-6.9 24.85-14.3 39.91 5.6-12.57-16.2-8.2-29 5.61-40-13.92 9.7-27.47 11.6-39.91-5.6zm137.2.3c11.4 26.8-.5 41.3-21.7 50.9 22.7-8.5 40.8-4.5 50.9 21.7-12.7-31.8 4.8-41.2 21.7-50.9-21 8.5-37.8.9-50.9-21.7zm228 12.6c-26.6 64.7-68.7 91.7-127.8 76.4 48.6 19.8 98.8 38.5 76.4 127.9 17.5-73.7 64.4-90.7 127.9-76.5-59.9-17.5-96.9-52-76.5-127.8zM99.94 295.5c15.66 57.8.86 98.1-47.32 118.5 43.46-11.8 87.38-25.2 118.68 47.4-26.4-59.3-3.4-95.4 47.3-118.8-50 19.2-93.1 15-118.66-47.1zm169.36 61c-21.8 20.6-43 23.6-63.2 7.3 15.5 16.3 31.6 32.4 7.2 63.3 19.8-25.6 41.2-24.1 63.3-7.3-20.2-17.4-28.6-37.5-7.3-63.3zM443.2 404c-2.7 18.8-12 28.6-28.5 28.5 14.1 2 28.4 3.6 28.5 28.5-.3-20.5 10.9-28.1 28.5-28.5-16.9-.7-28.9-7.3-28.5-28.5zm-169.7 36c-2.7 18.8-12 28.6-28.5 28.5 14.1 2 28.4 3.6 28.5 28.5-.3-20.5 10.9-28.1 28.5-28.5-16.9-.7-28.9-7.3-28.5-28.5z", "Shield Wall": "M19.36 19.457l-.38 27.84 267.127 154.75-58.703 19.916 57.602 19.36L142.12 383.546l-19.214-19.213-51.47 114.324 123.125-43.482-17.492-18.95 151.868-151.87 12.433 43.078 22.976-68.5 56.675-16.565-57.475-15.492-22.934-79.828-14.145 48.266-268.65-155.41-38.454-.446zM370.614 81.94c-4.53.02-9.035.12-13.51.302-3.275.134-6.528.32-9.76.547l31.25 108.786 104.05 28.045c6.204-39.085 8.902-80.275 9.18-120.075C456.37 88.82 415.098 82.257 375.15 81.95c-1.514-.012-3.027-.015-4.537-.01zm-36.87 2.1c-31.99 3.653-61.013 12.153-83.014 25.87l64.493 37.31 18.52-63.18zm148.18 139.997L378.958 254.13l-38.93 116.054-20.268-70.225-39.07 39.067c18.814 35.364 46.1 62.287 86.175 77.604 47.473-17.834 78.566-62.795 98.014-121.6 7.323-22.14 12.905-46.11 17.042-70.993z", "Taunt Wall": "M494 18.02l-101 .103V119h101zm-119 .12l-238 .247V119h238zm-256 .266L18 18.51V119h101zM18 137v110h229V137zm247 0v110h229V137zM18 265v110h101V265zm119 0v110h238V265zm256 0v110h101V265zM18 393v100.98l229-.236V393zm247 0v100.727l229-.237V393z", "Venomous": "M181.78 33v51.53h149.407V33H181.78zm14.19 70.22c-.66 2.9-1.554 5.263-2.75 6.936-2.684 3.75-7.033 6.594-19.5 6.594-21.54 0-40.804 5.862-55.157 16.094-14.353 10.232-23.907 25.398-23.907 42.5V426.75c0 32.34 26.255 58.625 58.594 58.625h213.47c32.338 0 58.592-26.286 58.592-58.625V175.344c0-17.102-9.527-32.2-23.593-42.438-14.067-10.237-32.83-16.156-53.44-16.156-16.69 0-23.62-3.488-26.874-7.188-1.41-1.604-2.43-3.698-3.156-6.343h-19.125c1.073 6.658 3.37 13.137 8.25 18.686 8.11 9.223 21.523 13.53 40.906 13.53 16.978 0 32.056 5.008 42.44 12.564 10.38 7.556 15.905 17.1 15.905 27.344V426.75c0 22.355-17.55 39.938-39.906 39.938H153.25c-22.355 0-39.906-17.583-39.906-39.938V175.344c0-10.245 5.455-19.72 16.062-27.28 10.607-7.563 26.22-12.626 44.313-12.626 15.962 0 28.056-5.142 34.686-14.407 3.904-5.455 5.733-11.545 6.625-17.81h-19.06zm66.093 45.405c-30.545 0-50.062 12.865-63.282 32.313-12.295 18.09-18.387 42.315-19.186 66.062 25.033 12.795 39.555 27.632 43.844 44.97.734 2.967 1.173 5.942 1.312 8.905 9.01 5.134 23.22 8.44 37.813 8.438 12.935-.002 26.08-2.538 36.093-6.875.152-3.325.617-6.662 1.47-10 4.486-17.583 19.028-33.2 44.405-45.563-.838-22.46-6.793-46.595-19-64.938-13.2-19.84-32.745-33.312-63.467-33.312zM232.188 223.5c9.157 0 16.593 7.405 16.593 16.563 0 9.157-7.435 16.593-16.593 16.593-9.157 0-16.562-7.436-16.562-16.594 0-9.157 7.405-16.562 16.563-16.562zm55.437 0c9.158 0 16.594 7.405 16.594 16.563 0 9.157-7.438 16.593-16.595 16.593-9.158 0-16.563-7.436-16.563-16.594 0-9.157 7.405-16.562 16.563-16.562zm-28.844 33.594c6.275 13.248 11.25 26.503 13.72 39.75-9.148-3.022-18.29-3.426-27.438 0 3.34-13.25 7.352-26.504 13.72-39.75zm-37.03 63.47c-2.136 6.42-5.285 12.778-9.188 19.03 11.93 7.99 31.58 12.81 50.875 12.594 18.97-.214 36.878-5.57 46.22-12.407-3.55-5.764-6.412-11.8-8.344-18-11.947 4.416-25.424 6.375-38.75 6.376-14.447.002-28.77-2.222-40.813-7.594zm-70.656 17.06c-8.9 11.268-12.694 22.493-10.03 36.313 68.925 5.54 164.194 31.92 226.686 60.75 9.16-11.166 12.518-22.67 9.97-36.78-67.77-6.867-164.135-28.736-226.626-60.282zm216.594 0c-20.79 10.496-45.326 19.907-71.313 28.063 20.298 4.434 40.253 8.04 58.72 10.688 7.782-1.026 15.357-1.853 22.624-2.438 2.66-13.82-1.133-25.045-10.033-36.312zm-203.75 57.532c-7.904 1.084-15.56 2.01-22.875 2.75-2.55 14.11.81 25.615 9.968 36.78 21.375-9.86 46.575-19.447 73.25-27.998-20.87-4.912-41.385-8.868-60.343-11.532z", "Second Life": "M79.625 22.03c-16.694.274-31.01 5.33-41.22 15.658C5.743 70.735 27.53 145.313 87.22 204.313c39.992 39.53 91.568 45.025 125.03 56.593-38.19 35.214-80.874 67.594-130.438 99.28l61.594 60.876c33.267-53.395 68.052-99.412 106.406-140.593 66.466 44.55 113.05 126.476 157.594 206.967l85.5-86.5c-82.206-44.252-164.58-88.96-209.25-154.687 41.214-39.214 86.72-74.14 138.656-107.344L360.72 78.03c-30.47 48.903-61.926 91.685-96.845 130.564-11.704-33.438-18.262-84.475-58.28-124.032C164.556 44 116.35 21.43 79.624 22.032zm16.97 47.064c20.94.415 50.89 16.01 77.436 42.25 36.934 36.505 53.305 79.782 36.595 96.687-16.71 16.907-60.194 1.037-97.125-35.468C76.57 136.06 60.165 92.75 76.875 75.844c4.7-4.755 11.525-6.913 19.72-6.75z", "Deathrattle Party": "M312.094 21.97l59.094 119.686h52.093L362.595 22l-50.5-.03zM173 22.687l-63.594 127.218 65.844 345.75 114.688.094L354.467 150 291.626 22.75 173 22.687zm16.063 76.28h88.78v18.688h-88.78V98.97zm0 36.22h88.78v18.687h-88.78v-18.688zm182.5 25.156L309 495.438l47.25.03 68.313-335.124h-53z", "Tier 7 Club": "M256 22.017l-69.427 102.007-123.038-9.32L100 232.584l-84 90.384 114.898 44.987 18.292 122.028L256 428.2l106.81 61.783 18.292-122.028L496 322.968l-84-90.385 36.465-117.88-123.038 9.32z", "Quality over Quantity": "M158.3 20.57c-8.7.16-16.5 1.99-21.4 5.02-5.1 3.04-7.8 6.53-8.4 13.55-5.6 53.23-5.8 112.96.1 165.46 1.4 12.8 3.3 25.2 5.5 36.9 3.6 6.4 10.6 11.1 17.4 12.3 4.7.9 8.4.1 10.3-1.2 1.8-1.4 3.4-3.2 2.8-9.6-2.7-38.2-7.4-67.8-10.4-151.14l18.6-.62c3 82.76 7.4 111.56 10.4 150.26.9 11.1-3.3 20.9-10.6 26.1-7.2 5.3-16.3 6-24.6 4.5-2.6-.5-5-1.3-7.6-2.2 6.4 23.8 14.4 43.3 24 56.2 31.4 42.2 78.1 71 121.9 83.2 40.9 11.3 78.3 7.7 98.5-9-6.4-18.1-15.4-29-41.1-45.6l-6.1-3.9 9.6-28.6-47.1-1.8 33.4-32.9-39.5-22.9 20.7-6c30.4-9 56.3-17.3 73-28-49.9-21.6-79.3-37.3-116-78.3l-7.6-8.5 9.7-5.8c11.8-6.9 15-13.9 16.6-22.9.9-5.6.8-12 .8-18.57-9.8 2.7-21.1 6.87-31.7 11.87-21.6 10-42.4 23.9-47.1 29.3l-13.9-12.4c9.8-11 30.1-23 53-33.73 8.7-4.03 17.5-7.85 26.1-10.87-16.7-11.21-47.9-32.25-70-47.19-10-6.71-31.6-13.27-49.3-12.94zm3.9 332.33c-14.2 55.3-29.6 98.6-34.5 112.1 14.8 9.2 46.7 17.9 83.7 22.4 38.4 4.4 82.2 5.1 120.7 2.5-3-19.3-.7-36.4 4.7-55.3-17.5.5-36.4-2.2-55.5-7.4-42.2-11.8-86-37-119.1-74.3z", "Hero Collector": "M411.37 124.355c3.16 13.036 3.345 25.696 1.355 37.852-19.596 15.54-40.52 28.885-59.733 38.029l-1.36-.457c24.217-19.204 45.7-42.1 59.737-75.424zm-310.74 0c14.039 33.324 35.521 56.22 59.737 75.424-.455.154-.908.305-1.36.457-19.212-9.144-40.136-22.488-59.732-38.03-1.99-12.155-1.805-24.815 1.356-37.85zm367.022 11.137c-2.128 12.273-5.158 25.783-8.697 38.996C435.647 198.164 409.74 207.91 384 207.91c-1.774 0-3.725-.191-5.824-.53 31.882-17.768 64.556-43.5 89.476-71.888zm-423.304 0c24.92 28.389 57.594 54.12 89.476 71.889-2.099.338-4.05.529-5.824.529-25.74 0-51.647-9.745-74.955-33.422-3.539-13.213-6.57-26.723-8.697-38.996zm453.25 17.885c-7.066 35.468-21.193 73.969-43.196 106.25C421.706 307.597 372.623 373.844 304 368c-16 0-32-64-48-64s-32 64-48 64c-68.623 5.844-117.706-60.404-150.402-108.373-22.003-32.281-36.13-70.782-43.196-106.25C45.948 203.484 86.801 225.91 128 225.91c21.913 0 39.477-12.627 61.64-18.28 11.082-2.825 21.409-3.978 30.04-2.163 8.01 1.683 20.862 5.71 36.32 14.517 15.458-8.806 28.31-12.834 36.32-14.517 8.631-1.815 18.958-.662 30.04 2.164 22.163 5.652 39.727 18.279 61.64 18.279 41.2 0 82.052-22.426 113.598-72.533zm-147.244 95.535c-28.264-.086-62.951 5.168-62.346 12.435 5.812 69.834 97.853 16 97.976-3.693.039-6.125-16.292-8.683-35.63-8.742zm-188.708 0c-19.338.059-35.669 2.617-35.63 8.742.123 19.694 92.164 73.527 97.976 3.693.605-7.267-34.082-12.521-62.346-12.435zm251.292 107.597a256.804 256.804 0 0 0 14.63 6.62c16.182 6.737 35.272 12.676 56.069 16.693-5.14 1.657-10.72 3.207-17.07 4.342-19.914 3.559-44.712 4.621-69.042 2.095-12.442-1.291-24.758-3.542-36.261-6.787 18.97-4.771 36.193-12.712 51.673-22.963zm-313.875 0c15.48 10.251 32.702 18.192 51.673 22.963-11.503 3.245-23.82 5.496-36.261 6.787-24.33 2.526-49.128 1.464-69.041-2.095-6.352-1.135-11.93-2.685-17.07-4.342 20.796-4.017 39.886-9.956 56.068-16.693a256.8 256.8 0 0 0 14.63-6.62z", "Specialist": "M172.7 19.27l-25.4 25.46L256 153.5 364.7 44.73l-25.4-25.46L256 102.5l-83.3-83.23zM44.73 147.3l-25.46 25.4L102.5 256l-83.23 83.3 25.46 25.4L153.5 256 44.73 147.3zm422.47 0L358.6 256l108.6 108.7 25.4-25.4-83.2-83.3 83.2-83.3-25.4-25.4zM256 358.5L147.3 467.3l25.4 25.4 83.3-83.2 83.3 83.2 25.4-25.4L256 358.5z", "Jack of All Trades": "M418.813 30.625c-21.178 26.27-49.712 50.982-84.125 70.844-36.778 21.225-75.064 33.62-110.313 38.06 2.048 6.063 4.316 12.15 6.813 18.25 16.01.277 29.366-.434 36.406-1.5l9.47-1.53 8.436-1.28.22 10.186c-.17 6.172-.535 12.41-1.095 18.72l56.625 8.843c.86-.095 1.713-.15 2.563-.157 11.188-.114 21.44 7.29 24.468 18.593.657 2.448.922 4.903.845 7.313 5.972-2.075 11.753-4.305 17.28-6.72l9.595-4.188 2.313 10.22c3.483 15.308 6.028 31.385 7.375 48.062C438.29 247.836 468.438 225.71 493 197.5c-3.22-36.73-16.154-78.04-39.125-117.813-.735-1.272-1.47-2.526-2.22-3.78l-27.56 71.374c5.154.762 10.123 3.158 14.092 7.126 9.81 9.807 9.813 25.69 0 35.5-9.812 9.81-25.722 9.807-35.53 0-8.86-8.858-9.69-22.68-2.532-32.5l38.938-100.844c-6.45-9.18-13.215-17.83-20.25-25.937zM51.842 118.72c-8.46 17.373-15.76 36.198-21.187 56.436-14.108 52.617-13.96 103.682-2.812 143.438 13.3-2.605 26.442-3.96 39.312-4.03 1.855-.012 3.688.02 5.53.06 20.857.48 40.98 4.332 59.97 11.5-1.08-11.156-1.656-22.574-1.656-34.218 0-27.8 3.135-54.377 9-78.937l2.47-10.407 9.655 4.562c29.467 13.98 66.194 23.424 106.28 25.22 5.136-20.05 8.19-39.78 9.408-58.75-35.198 4.83-75.387 2.766-116.407-8.22-38.363-10.272-72.314-26.78-99.562-46.656zm230.594 82.218c-1.535 10.452-3.615 21.03-6.218 31.687 15.873-.193 31.286-1.594 46-3.97-1.056-1.84-1.895-3.822-2.47-5.968-1.455-5.432-1-10.925.938-15.78l-38.25-5.97zM105 201.375l4.156 18.22-21.594 4.905c8.75 5.174 13.353 15.703 10.594 26-3.32 12.394-16.045 19.758-28.437 16.438-12.394-3.32-19.76-16.075-16.44-28.47.676-2.517 1.756-4.82 3.126-6.874l-21.062 4.78-4.125-18.218 73.78-16.78zm388.594 22.813c-25.53 25.46-55.306 45.445-86.906 60.5.05 2.397.093 4.8.093 7.218 0 9.188-.354 18.232-1.03 27.125 16.635 1.33 32.045-1.7 45.344-9.374 25.925-14.962 40.608-45.694 42.5-85.47zm-338.844 3c-4.03 19.993-6.33 41.31-6.406 63.593l.125-.342c30.568 10.174 62.622 17.572 95.25 21.375l7.5.875.718 7.5 5.687 60.125-18.625 1.75-2.53-26.75c-4.547 1.875-9.726 2.34-14.845.968-12.393-3.32-19.76-16.042-16.438-28.436.285-1.06.647-2.08 1.063-3.063-19.535-3.727-38.736-8.592-57.406-14.53 2.69 49.62 16.154 94.04 36.094 126.656 22.366 36.588 52.13 57.78 83.968 57.78 31.838.003 61.602-21.19 83.97-57.78 19.536-31.96 32.846-75.244 35.905-123.656-15.773 4.657-31.894 8.552-48.25 11.656 1.914 4.57 2.415 9.78 1.033 14.938-3.322 12.394-16.045 19.758-28.438 16.437-.732-.195-1.43-.427-2.125-.686l-2.5 26.47-18.594-1.752 5.688-60.125.72-7.5 7.498-.875c29.245-3.407 57.995-9.717 85.657-18.312v-1.594c0-21.573-2.27-42.23-6.064-61.75C351.132 242.653 313.092 250 272.312 250c-43.59 0-83.986-8.658-117.562-22.813zm-87.5 105.968c-10.87.102-21.995 1.22-33.375 3.313 12.695 31.62 33.117 53.07 59 60 16.9 4.523 34.896 2.536 52.813-5.25-4.382-13.89-7.874-28.606-10.344-43.97-21.115-9.623-43.934-14.32-68.094-14.094zm137.5 80.22h130.813c-40.082 44.594-92.623 42.844-130.813 0z", "Grinder": "M413.375 69.906L336.937 191.47l-8.25-32.69-30.218 88.97 62.655-29.375.22 29.438 127.03-50.938-70.813-1.97 47.782-68.686-73.47 39.25 21.5-95.564zM210.22 102.094l-32 14.406 16.874 55.656-177.813 80.03 12.564 27.876L207.656 200l30.406 49.47 49.313-22.19-21.344-70.343-55.81-54.843zM197.593 266.78v20.345h-88.906c15.994 38.807 51.225 65.43 88.906 74.28v32.97h58.562c-12.118 30.528-33.505 55.684-58.47 77.594H172.22v18.686H456.56V471.97h-27.406c-28.734-21.895-50.055-47.018-61.625-77.595h63.658v-29.188c19.748-6.995 39.5-19.51 59.25-36.687-19.812-17.523-39.23-27.25-59.25-31.938v-29.78H197.594z", "Regular": "M119 31v66h18V31h-18zm256 0v66h18V31h-18zM73 89v30h366V89h-28v26h-54V89H155v26h-54V89H73zm0 48v302h366V137H73zm110 14h18v32h46v-32h18v32h46v-32h18v32h46v-32h18v32h32v18h-32v46h32v18h-32v46h32v18h-32v46h32v18H265v32h-18v-32h-46v32h-18v-32h-46v32h-18v-32H87v-18h32v-46H87v-18h32v-46H87v-18h32v-46H87v-18h96v-32zm-46 50v46h46v-46h-46zm64 0v46h46v-46h-46zm64 0v46h46v-46h-46zm64 0v46h46v-46h-46zm-192 64v46h46v-46h-46zm64 0v46h46v-46h-46zm64 0v13.27c2.545-5.936 7.334-10.725 13.27-13.27H265zm32.73 0c5.936 2.545 10.725 7.334 13.27 13.27V265h-13.27zm31.27 0v46h46v-46h-46zm-41 16c-3.973 0-7 3.027-7 7s3.027 7 7 7 7-3.027 7-7-3.027-7-7-7zm-23 16.73V311h13.27c-5.936-2.545-10.725-7.334-13.27-13.27zm46 0c-2.545 5.936-7.334 10.725-13.27 13.27H311v-13.27zM137 329v46h46v-46h-46zm64 0v46h46v-46h-46zm64 0v46h46v-46h-46zm64 0v46h46v-46h-46z", "Duo Main": "M250.322 18.494c-25.06 3.26-47.158 32.267-47.158 69.346 0 20.453 7.06 38.57 17.502 51.166l10.123 12.213-15.59 2.932c-13.676 2.574-23.794 9.896-32.272 21.547-8.48 11.65-14.86 27.7-19.326 46.095-8.23 33.9-9.916 75.216-10.143 111.275h44.007l11.883 159.512h96.37l10.514-159.512h41.88c-.013-36.448-.353-78.316-7.81-112.48-4.042-18.524-10.176-34.575-18.777-46.12-8.6-11.543-19.21-18.81-34.482-21.18l-15.912-2.468 10.037-12.59c9.99-12.533 16.7-30.436 16.7-50.392 0-39.537-24.776-69.268-52.352-69.268-2.915 0-4.754-.135-5.196-.078zm178.608 1.078c-31.872-.534-61.166 26.473-71.084 63.49-4.575 17.073-4.83 35.29-.817 51.108-10.96 1.307-20.99 5.173-29.772 10.996 5.563 3.58 10.537 7.906 14.906 12.814 7.998-4.296 16.716-6.28 27.084-5.492l15.816 1.2-6.615-14.415c-5.86-12.764-7.33-33.55-2.554-51.377 8.122-30.308 31.484-49.75 52.75-49.61 1.416.008 2.825.104 4.22.29l.01.002c.263.037 1.817.567 4.44 1.27 23.73 6.36 38.404 37.853 29.168 72.324-4.66 17.392-15.965 34.567-27.02 42.73l-12.954 9.565 14.73 6.502c13.063 5.765 20.835 13.86 25.885 24.348 5.05 10.487 7.12 23.674 6.846 38.674-.5 27.368-8.862 60.148-17.2 91.362l-36.864-9.88-51.232 153.712-42.69.11-1.23 18.69 57.402-.146 49.914-149.758 37.946 10.166 2.42-9.025c9.022-33.677 19.603-71.135 20.22-104.89.31-16.876-1.89-32.994-8.693-47.124-5.016-10.417-12.696-19.57-23.065-26.622 10.814-11.607 19.228-27.125 23.637-43.58 11.288-42.13-6.228-85.52-42.38-95.21l-.003-.003c-1.106-.296-3.297-1.274-6.81-1.744h-.008l-2.838-.38-.295.146c-1.09-.082-2.185-.226-3.27-.244zm-349.32.46c-4.49.056-9.02.665-13.538 1.876-.095.026-.327.068-.44.094l-.575-.574-5.76 2.377h-.002C27.32 36.99 13.11 77.635 23.69 117.12c4.574 17.073 13.46 32.977 24.845 44.67-9.328 6.978-16.34 15.908-21.053 25.99-6.507 13.924-8.973 29.83-9.11 46.6-.27 33.543 8.753 71.01 17.82 104.845l2.42 9.027 40.02-10.727 51.11 149.454 60.46.153-1.39-18.694-45.7-.116-52.446-153.37-38.73 10.378c-8.028-30.892-15.098-63.467-14.875-90.8.122-14.997 2.417-28.276 7.354-38.84 4.937-10.56 12.24-18.566 23.865-24.15l14.298-6.87-12.94-9.176c-11.456-8.122-23.12-25.39-27.896-43.215-8.66-32.315 3.867-62.596 24.653-71.188l.025-.01c.244-.1 1.86-.42 4.486-1.12h.002l.002-.003c2.966-.796 6.005-1.18 9.072-1.175 21.47.027 44.263 19.06 52.344 49.223 4.66 17.392 3.46 37.92-2.035 50.517l-6.436 14.76 16.01-1.734c13.355-1.447 23.684 1.234 32.868 7.016 4.285-4.866 9.108-9.17 14.46-12.742-.73-.536-1.464-1.062-2.212-1.572-9.55-6.512-20.777-10.598-33.283-11.522 3.562-15.46 3.09-33.105-1.318-49.56-9.878-36.864-39.338-63.538-70.77-63.14z", "Lone Wolf": "M250.882 22.802c-23.366 3.035-44.553 30.444-44.553 65.935 0 19.558 6.771 36.856 16.695 48.815l11.84 14.263-18.217 3.424c-12.9 2.425-22.358 9.24-30.443 20.336-8.085 11.097-14.266 26.558-18.598 44.375-7.843 32.28-9.568 71.693-9.842 106.436h42.868l11.771 157.836c29.894 6.748 61.811 6.51 90.602.025l10.414-157.86h40.816c-.027-35.169-.477-75.126-7.584-107.65-3.918-17.934-9.858-33.372-18.04-44.343-8.185-10.97-18.08-17.745-32.563-19.989l-18.592-2.88 11.736-14.704c9.495-11.897 15.932-28.997 15.932-48.082 0-37.838-23.655-65.844-49.399-65.844z", "Social Butterfly": "M122.7 23.32l1.7 21.87-16.7 14.25 21.4 5.17 8.4 20.25L149 66.18l21.8-1.75-14.2-16.71 5.1-21.32-20.3 8.35-18.7-11.43zM464 32a16 16 0 0 0-16 16 16 16 0 0 0 16 16 16 16 0 0 0 16-16 16 16 0 0 0-16-16zM239.8 42.5a16 16 0 0 0-16 16 16 16 0 0 0 16 16 16 16 0 0 0 16-16 16 16 0 0 0-16-16zm183.9 6.84c-9.2 1.74-17.7 7.18-25.9 14.28-7.6 6.53-14.7 14.66-20.7 23.45-18.8 3.01-37.6 10.67-50.2 21.13-16.1 13.2-30.4 35.8-38.2 59.1-7.4 3.1-14.4 6.8-20.1 10.8-15.5 10.9-23.5 31.8-29.4 50-5.9 18.3-8.8 34.3-8.8 34.3l17.8 3.2s2.7-15 8.1-31.9c5.5-16.9 14.8-35.3 22.7-40.8 1.3-.9 3-1.9 4.5-2.8-.6 5.7-.6 11.4.3 16.8 1.8 11.4 8 22.3 19 28.2 7.8 4.2 16.6 3.2 24 .2 7.4-3.1 14-8.2 19.7-14.2 5.7-6 10.4-13.1 13.2-20.6 2.8-7.5 3.8-16 .2-23.9h-.1c-3.9-8.4-11.4-13.8-19.4-16.1-8-2.3-16.6-2.2-25.2-.9-1.5.2-2.9.7-4.4 1 7.4-15.8 18-30.7 27.5-38.6 6.2-5.1 16.6-10 27.7-13.6-1.4 3.8-2.5 7.6-3 11.5-1.6 10.5.7 21.9 9.1 29.7 6.1 5.6 14.3 6.5 21.5 5.3 7.1-1.2 14-4.4 20.2-8.5 6.2-4.2 11.7-9.4 15.6-15.5 3.9-6.1 6.5-13.9 4-21.7v-.1c-3.3-10.07-11.5-16.99-20.6-20.27-3.9-1.4-8-2.19-12.2-2.66 2.9-3.26 5.9-6.31 8.9-8.92 6.8-5.84 13.7-9.5 17.6-10.23l-3.4-17.68zM174.8 84.39l-15.2 9.56 34.5 55.25-56.4 2.9 26.5 57.8 16.4-7.6-15.5-33.6 60.6-3.1-50.9-81.21zm216.4 19.31c6.1-.1 11.5.6 15.5 2.1 5.4 1.9 8.1 4.3 9.5 8.8.4 1.1.2 3.3-1.9 6.6-2.2 3.4-6.1 7.2-10.5 10.2-4.5 3-9.5 5.1-13.2 5.7-3.8.7-5.5 0-6.3-.7-3.5-3.2-4.5-7.2-3.5-13.9.8-5.4 3.3-11.9 7-18.6 1.2 0 2.3-.2 3.4-.2zM94.99 123a16 16 0 0 0-16 16 16 16 0 0 0 16 16A16 16 0 0 0 111 139a16 16 0 0 0-16.01-16zm356.11 37.2l-14.4 16.6-21.8-1.8 11.4 18.8-8.5 20.2 21.4-5 16.6 14.3 1.9-21.9 18.7-11.4-20.2-8.5-5.1-21.3zm-123.5 16.5c2.9.1 5.6.5 7.7 1.1 4.3 1.2 6.6 3 8.2 6.4.9 1.9 1 5.4-.7 10-1.7 4.7-5.2 10.1-9.4 14.6s-9.3 8.1-13.5 9.8c-4.2 1.7-6.8 1.6-8.5.7h-.1c-5.8-3.2-8.6-7.8-9.7-15.2-1-6.3-.3-14.3 1.8-22.9 4.9-1.7 9.8-3.1 14.5-3.8 3.5-.5 6.7-.7 9.7-.7zm-202.4 51.9c-7.2-.2-11.7 1.5-14.5 4.3-2.8 2.8-4.5 7.3-4.3 14.5.2 7.3 2.6 16.9 7.2 27.6 9.2 21.5 27.3 47.4 51.6 71.8 24.3 24.3 50.3 42.3 71.8 51.5 10.6 4.6 20.2 7 27.5 7.2 7.3.3 11.7-1.5 14.5-4.3 2.8-2.8 4.6-7.2 4.3-14.5-.2-7.3-2.6-16.9-7.2-27.6-9.2-21.4-27.2-47.4-51.5-71.7-24.3-24.4-50.3-42.4-71.8-51.6-10.7-4.6-20.3-7-27.6-7.2zm232 31.3l-33 54-29.1-27.9-12.4 13 45.1 43.3 33.8-55.2 38.7 32.3 89.3-38.2-7-16.6-79.3 34-46.1-38.7zM93.43 272.6l-17.64 57.9c41.41 49.1 89.71 76.7 142.11 94.7l21.6-6.6c-3.1-1.1-6.4-2.4-9.7-3.8-24.4-10.4-51.7-29.6-77.3-55.3-25.7-25.7-44.9-53-55.34-77.4-1.41-3.2-2.65-6.4-3.73-9.5zm-23.82 78.2l-14.01 46c28.89 27 59 39.2 90.6 50.2l43.4-13.2c-43.2-17.6-84-43.3-119.99-83zM368 352a16 16 0 0 0-16 16 16 16 0 0 0 16 16 16 16 0 0 0 16-16 16 16 0 0 0-16-16zM49.81 415.9l-20.29 66.6 88.28-26.9c-22.77-9.1-45.78-20.7-67.99-39.7z", "Weekend Warrior": "M112 73c-13.75 0-24.214 4.87-33.047 13.271-8.832 8.402-15.755 20.6-20.414 34.575-5.887 17.661-7.953 38.064-6.887 56.111a57.246 57.246 0 0 1 2.461-.187c8.38-.405 16.317 1.094 23.494 4.234 14.355 6.28 25.436 18.27 34.057 32.28 15.104 24.543 23.187 55.746 24.96 80.585 114.097-14.223 124.655-14.223 238.753 0 1.772-24.84 9.855-56.042 24.959-80.586 8.62-14.009 19.702-25.999 34.057-32.28 7.875-3.444 16.67-4.898 25.955-4.046 1.066-18.047-1-38.45-6.887-56.111-4.659-13.976-11.582-26.173-20.414-34.575C424.214 77.87 413.75 73 400 73zM56.969 194.502c-.686-.008-1.38.006-2.082.04-5.621.284-11.8 1.978-18.862 5.509-23.413 11.707-26.349 65.687 14.82 79.41l4.505 1.502L86.79 391h338.42l31.44-110.037 4.504-1.502c41.17-13.723 38.234-67.703 14.82-79.41-14.121-7.061-24.722-6.775-34.367-2.555-9.645 4.22-18.564 13.23-25.943 25.22C400.906 246.7 393 282 393 304v10.195l-10.117-1.265c-128-16-125.766-16-253.766 0L119 314.195V304c0-22-7.906-57.3-22.664-81.283-7.38-11.991-16.298-21.001-25.943-25.22-4.22-1.847-8.624-2.94-13.424-2.995zM83.727 409l-23.272 23.271c11.994 3.239 33.75 3.763 42.545-1.666 3.272-4.695 6.903-14.536 10.438-21.605zm314.836 0c1.494 6.017 6.952 19.12 10.437 21.605 13.2 5.463 29.904 5.774 42.545 1.666L428.273 409z", "Early Bird": "M419.1 21.18c-5.5 13.76-17.6 26.38-26.6 30.87l-29.9-13.97c-5.5 14.92-3.3 24.37 3.5 32.96-9.4 4.87-20.5 5.17-32.7 2.27-1.5 15.76 10.9 29.39 26.2 29.39 6-7.82 15.2-16.68 27.2-22.75 14.7-7.42 34.5-9.25 53.6 2.76 24.1-1.56 31.4-27.47 31.4-44.17-20.3 8.09-25.9 15.21-46.3 17.73 10.5-10.22 2.7-26.56-6.4-35.09zM68.76 89.2c26.79 16.4 52.74 27.7 58.64 50.1-35.13-11.3-66.12 7.7-87.19 41 27.57-9.3 45.01-15.7 74.59-12.9-26.81 11.7-54.33 25.1-52.48 47.1 19.05-11 23.5-17.7 52.68-17.6-28.21 16.9-43.69 28.1-37.58 66.5 9.55-16.1 33.08-31.6 50.28-34.4-24.8 30-29.27 48.6-18.8 78.9 8.9-13.6 18-37.1 36.1-47.2-9.2 20-5.5 49.6 3.2 63.6 9.4-17.4 16.4-35.8 35-50.2 20.4 33.1 35.7 67.3 85.7 94.6 7.8 8.4 12.4 18.4 13.2 32.4H337l17.5-32.2c52.1-20 81.4-51.1 96.5-87.5-8.3-4.5-13.4-12.4-16.9-19.9-13.3 13.2-20.8 25.8-29.7 41.4-8.7-12.5-15.5-27.6-17.1-41.3-11.7 9.7-18.7 19.6-27.4 31.7-6.7-14.4-12.2-31.2-12.4-44.9-19 6.5-24.4 14.7-37 29.2-6.3-21.3-12.7-47.2-6.6-62.6-75.9 3.8-67-92.4-98.4-118.06.6 14.46-8.2 40.16-13.1 42.06-20-46.54-89-49.79-123.64-49.8zm343.04 1.27c-6.2 0-11.8 1.88-17.4 4.65-11.3 6.58-20.6 15.78-27.2 26.88-1.8 14.9.6 29.7.1 44.5-.6 20.5-16.8 42-34.9 45.4-2.1.3-4.1.7-6.1 1-10.8 8-8.2 19.6-5.7 29.9 15.3-10.2 29.4-12.4 46.3-15.2-2.1 10.3-2.8 21.7-1.2 31.1 12.7-12.8 24-20.4 38.4-30.8-.7 13.4-1.2 28.7 1.8 40.3 11.2-15 20.9-23.3 35.1-33.5 4.4 9.1 10 25.8 15.8 30.5 2.6-8.5 4.4-17.3 5.8-26.2 1.9-13.9-3.9-27-10.4-40.3-12.9-.4-25.6-7.6-35.1-17.8-12.2-12.9-19.3-33.1-10.2-52.5l2.3-5c10.9.3 22.8.7 32.1 3.5 12.5 1.7 24.4 12 29.3 10.2-3.2-13.1-12.5-34.6-34.6-31.1 1.1-10.04-17.3-15.29-24.2-15.53zm-1.7 7.12c4.1 0 7.4 3.21 7.4 7.21s-3.3 7.2-7.4 7.2c-4.1 0-7.5-3.2-7.5-7.2s3.4-7.26 7.5-7.21zm10.4 43.31c-2.7 10.5 1.5 20.5 8.9 28.4 6.6 7 15.5 11.1 22.5 12.1-.2-16.6-1.9-26.9-5.5-31.9-6.7-7.6-17.2-8.1-25.9-8.6zM286.1 418.2l3.3 18.4c-10.3 2.4-21.2 3.7-35.9 1.8l-2.2 16.8c13.1 1.8 24.2 1.2 34.1-.4l-18.6 18.5.9 17.2 27.5-21.7 3.6 22 16.8-2.9-5.7-34.7 13.6-.8 8.5 37.2 16.6-3.7-3.7-16.1c18 8.6 36.4 10.4 51.8 12.7l-15.1-17.9c-20.3-3.1-23.1-3.9-41-17.3l-5.5-29.1h-17.2l3.2 17.3-14.4.8-3.3-18.1z", "Night Owl": "M253.125 18.563c-131.53 0-238.375 106.813-238.375 238.343 0 131.53 106.846 238.344 238.375 238.344 131.53 0 238.344-106.815 238.344-238.344 0-131.528-106.816-238.344-238.345-238.344zm-23.938 52.093c40.517 0 77.988 12.904 108.532 34.813-5.597-.624-11.302-.97-17.064-.97-84.157 0-152.375 68.25-152.375 152.406 0 84.157 68.22 152.375 152.376 152.375 5.762 0 11.467-.313 17.063-.936-30.545 21.91-68.016 34.812-108.533 34.812-102.98 0-186.28-83.272-186.28-186.25 0-102.977 83.3-186.25 186.28-186.25z", "Slow Burn": "M92.656 19.188v41.5h331.72v-41.5H92.655zM119.5 79.374V433.53h22.28V79.376H119.5zm46.594 0c3.212 43.324 13.312 82.022 27.78 110.906 17.685 35.304 40.845 54.75 64.064 54.75 23.218 0 46.346-19.446 64.03-54.75 14.47-28.883 24.57-67.58 27.782-110.905H166.094zm209.156 0V433.53h22.28V79.376h-22.28zm-117.313 185.22c-23.218 0-46.378 19.415-64.062 54.717-14.835 29.614-25.098 69.562-28.03 114.22H350c-2.933-44.658-13.197-84.606-28.03-114.22-17.686-35.302-40.814-54.718-64.033-54.718zM92.657 452.218v41.467h331.718V452.22H92.655z", "Marathon": "M179.594 20.688v41.406h143.25V20.687h-143.25zM256.03 82C143.04 82 51.25 173.727 51.25 286.656c0 112.93 91.788 204.656 204.78 204.656 112.994 0 204.75-91.728 204.75-204.656C460.78 173.73 369.025 82 256.03 82zm0 35.625c93.42 0 169.126 75.665 169.126 169.03 0 93.368-75.706 169.564-169.125 169.564-93.417 0-169.155-76.197-169.155-169.564 0-93.366 75.736-169.03 169.156-169.03zm76.19 20.28l-72.47 107.5c10.67 1.036 20.516 6.045 27.625 13.814l44.844-121.314zm-85.533 1.064v45.31c3.077-.275 6.196-.405 9.344-.405 3.155 0 6.263.13 9.345.406v-45.31h-18.688zm-88.53 36.655l-13.22 13.22L177 220.874c3.992-4.784 8.432-9.198 13.22-13.188l-32.064-32.062zm195.75 0l-32.063 32.063c4.786 3.99 9.196 8.403 13.187 13.187l32.064-32.03-13.188-13.22zm-98.344 81.22c-2.08.01-4.195.243-6.313.686-16.948 3.544-27.7 20.005-24.156 36.94 3.544 16.932 20.02 27.698 36.97 24.155 16.946-3.543 27.7-20.004 24.155-36.938-3.102-14.816-16.104-24.925-30.658-24.843zM108.28 277.31V296h45.314c-.278-3.08-.406-6.192-.406-9.344 0-3.146.13-6.27.406-9.344H108.28zm250.157 0c.277 3.075.438 6.197.438 9.344 0 3.153-.16 6.264-.438 9.344h45.344v-18.688H358.44zm-60.062 6.72c.993 10.522-1.968 20.742-7.813 28.937l124 19.092-116.187-48.03zM176.97 352.405l-32.032 32.03 13.218 13.22 32.063-32.03c-4.798-4-9.253-8.424-13.25-13.22zm158.093 0c-4 4.796-8.423 9.22-13.22 13.22l32.063 32.03 13.188-13.22-32.03-32.03zM246.688 389v45.313h18.687V389c-3.082.278-6.19.438-9.344.438-3.147 0-6.266-.16-9.342-.438z", "Climber": "m90.67 25 96.83 144.3-1.5-24.6L105.7 25zM131 25l156.2 123.1-5-41.8 121.5 129.5L435 487h51.7V25zm70.5 98.2 3.6 61.8c-5 7.4-24.1 32.5-56.9 36.8-4.1.5-7.2 4-7.2 8.2 0 0-.8 37.2 45.7 83.1l34.7-55.7c-7-7.3-14-16.5-21.5-28.7l27.6-30.1c1.8-1.9 2.5-4.4 2.1-7L218 121.4c-2.7-11.2-16.9-7.5-16.5 1.8zm-69.8 27c-9.2 0-16.9 3.8-20.8 10.3-7.1 11.8-.1 29.1 15.8 38.6s34.5 7.4 41.5-4.5-.1-29.1-15.9-38.5c-6.5-3.8-13.7-5.9-20.6-5.9zm155.5 76.2-42.6 32.7-12.1 80.1c12.4 3.1 25.4 4 38.3 2.2l22.5-3.1 45.9 50.4c1.9 2 4.6 3 7.3 2.6l29-4c11.2-3.3 7.2-16.5-1.4-16.6l-21.4.7-30.6-66.1c-1.1-2.2-3-3.8-5.3-4.5l-38.7-11.2 22.6-19.4L353 289c4.7 1.5 9.3-1.1 10.8-5.3l10.5-34c1.7-11.3-11.7-13.6-15.5-6l-8.1 17.1-53.9-34.8c-3.2-1.8-6.8-1.5-9.6.4zM223.9 285l-24.3 38.9c5.3 3.8 11 7.1 16.9 9.7zm19 74.3L274.4 487h12.8l-31.4-127.4c-4.3.1-8.6 0-12.9-.3z", "Peak": "M253.813 14.47c-132.537 0-240.188 107.65-240.188 240.186 0 132.537 107.65 240.156 240.188 240.156C386.349 494.813 494 387.192 494 254.656S386.35 14.47 253.812 14.47zm0 18.686c122.436 0 221.5 99.064 221.5 221.5 0 17.96-2.133 35.412-6.157 52.125l-44.906-8.686-20.53-71.594-1.376-4.844-4.844-1.5-58.063-17.937-66.906-128.626-4.75-9.156-8.655 5.624-91.094 59.25-2.936 1.907-.97 3.374L116.19 301.97l-70.22 29.436c-8.82-23.91-13.656-49.753-13.656-76.75 0-122.436 99.064-221.5 221.5-221.5zm.812 62.125l-52.53 104.595 16.218 134.438 90.125-61.938v62.97l-23.563 6.25L305.72 470.03c-16.646 3.988-34.03 6.095-51.908 6.095-88.813 0-165.33-52.117-200.656-127.47l74.406-31.217 4.126-1.72 1.25-4.312 48.187-168.28 73.5-47.845z", "Down Bad": "M283.195 35.116c24.564.196 57.187 6.155 86.344 17.69 13.42 5.31 24.168 9.772 30.624 14.062 6.456 4.29 8.202 6.845 8.266 11.725.052 3.996-.285 6.73-2.256 9.89-1.972 3.162-6.117 7.236-15.42 11.72l-26.506 12.78 29.12 4.235c28.602 4.157 33.414 21.214 33.6 23.85.69 9.877-2.582 16.77-15.882 22.27l-23.953 9.91 24.94 7.068c14.348 4.065 24.492 16.475 24.49 24.726 0 7.6-7.05 18.704-24.22 24.037l-27.63 8.583 27.625 8.606c10.35 3.222 18.282 5.945 22.32 8.792 4.038 2.847 5.318 4.47 5.107 11.64-.297 10.136-5.695 15.012-15.656 19.5-9.962 4.49-23.656 6.725-34.927 8.305-35.802 5.02-71.025 6.965-105.87.084l-20.33-4.015 10.947 17.598c25.885 41.614 54.194 90.91 59.11 130.426l.044.352.072.348c5.128 24.97-6.35 36.185-16.972 37.46-5.31.64-11.003-1.04-16.315-6.722-5.313-5.68-10.128-15.727-11.436-31.537l-.12-1.448-.57-1.336c-7.724-18.123-25.866-39.642-46.338-61.158-20.097-21.123-42.306-41.512-58.814-55.33-35.53-49.788-45.97-71.5-53.832-85.07-3.957-6.827-7.77-12.2-13.52-16.87-5.75-4.67-12.805-8.494-24.096-14.304l-.02-.01-.02-.01c-3.508-1.783-10.932-13.615-14.72-31.09-3.786-17.476-5.158-39.717-3.44-60.715 1.72-21 6.696-40.814 14.187-53.263 3.746-6.224 7.978-10.502 12.393-12.85 4.243-2.255 8.787-3.025 14.914-1.767 10.302 4.843 19.693 9.668 30.178 12.615 10.865 3.054 22.944 3.76 36.7.153l.583-.153.56-.23c28.5-11.733 71.544-20.78 100.737-20.55z"};
+function renderAchievements(){
+  const gs=games.filter(g=>!g.friendly&&g.placement);
+  let unlocked=0,total=0;
+  const byName={};
+  const cards=ACHIEVEMENTS.map(a=>{
+    let v=0;try{v=a.value(gs)||0}catch(e){v=0}
+    const level=a.tiers.filter(t=>v>=t).length;total+=a.tiers.length;unlocked+=level;
+    const next=a.tiers[level], prev=level?a.tiers[level-1]:0;
+    const pct=next==null?100:Math.max(0,Math.min(100,(v-prev)/(next-prev)*100));
+    const f=a.fmt||(x=>x.toLocaleString());
+    const stars="★".repeat(level)+"☆".repeat(a.tiers.length-level);
+    const prog=next==null?`Maxed out · ${f(v)}${a.unit?" "+a.unit:""}`:`${f(v)} / ${f(next)}${a.unit?" "+a.unit:""}`;
+    return byName[a.name]=`<div class="ach${level?" on":""}${next==null?" max":""}"><div class="ic" aria-hidden="true"><div class="art">${ACH_ICONS[a.name]?`<svg viewBox="0 0 512 512"><path d="${ACH_ICONS[a.name]}"/></svg>`:a.icon}</div></div><div style="min-width:0"><div class="an">${esc(a.name)}<span class="st" title="${level} of ${a.tiers.length} levels">${stars}</span></div><div class="ad">${esc(a.desc)}</div><div class="bar"><span style="width:${pct}%"></span></div><div class="ap">${prog}</div></div></div>`;
+  });
+  // in groups, unlocked first within each
+  const listed=new Set();
+  $("achs").innerHTML=Object.entries(ACH_GROUPS).map(([title,names])=>{
+    names.forEach(n=>listed.add(n));
+    const items=names.filter(n=>byName[n]).sort((x,y)=>(byName[y].includes('class="ach on')?1:0)-(byName[x].includes('class="ach on')?1:0));
+    return `<h3 class="achg">${esc(title)}</h3>`+items.map(n=>byName[n]).join("");
+  }).join("")+ACHIEVEMENTS.filter(a=>!listed.has(a.name)).map(a=>byName[a.name]).join("");
+  $("achNote").textContent=`${unlocked} of ${total} levels · all your games, both modes`;
+  $("achCount").textContent=`${unlocked}/${total}`;
+}
+
+function filterLabel(){
+  const h=state.heroes;
+  return h.length>1?h.length+" heroes":h[0]||"";
+}
+function lobbyTile(v){
+  const ls=v.filter(g=>g.lobbyAvg>0);
+  if(!ls.length)return "";
+  const avg=Math.round(ls.reduce((s,g)=>s+g.lobbyAvg,0)/ls.length);
+  const diff=Math.round(ls.reduce((s,g)=>s+((g.myMmr||g.ratingBefore||0)-g.lobbyAvg),0)/ls.length);
+  return `<div class="stat"><span class="lbl">Lobby MMR</span><span class="num">${avg.toLocaleString()}</span><span class="sub ${diff>0?"up":diff<0?"down":""}" title="Your MMR compared with the lobby average, over ${ls.length} game${ls.length>1?"s":""}">you ${signed(diff)}</span></div>`;
+}
+function renderStats(v,slots){
+  if(!v.length){$("stats").innerHTML=`<div class="stat" style="grid-column:1/-1"><div class="empty">No ${state.mode==="duos"?"Duos":"Solo"} games ${filtering()?"with "+esc(filterLabel())+" ":""}in this time frame.</div></div>`;return}
+  const rated=v.filter(g=>g.ratingAfter!=null);
+  const ratings=v.flatMap(g=>[g.ratingBefore,g.ratingAfter]).filter(r=>r!=null);
+  const high=ratings.length?Math.max(...ratings):null;
+  const placed=v.filter(g=>g.placement);
+  const avg=placed.reduce((s,g)=>s+g.placement,0)/(placed.length||1);
+  const net=rated.reduce((s,g)=>s+g.delta,0);
+  const time=v.reduce((s,g)=>s+(g.end?Math.max(0,Date.parse(g.end)-Date.parse(g.start)):0),0);
+  const top=state.mode==="duos"?1:4, wins=placed.filter(g=>g.placement<=(state.mode==="duos"?2:4)).length;
+  const counts=Array.from({length:slots},(_,i)=>placed.filter(g=>g.placement===i+1).length), mx=Math.max(1,...counts);
+  const cur=rated.length?rated[rated.length-1].ratingAfter:(v[v.length-1].ratingBefore);
+  $("stats").innerHTML=`
+   ${filtering()?`<div class="stat"><span class="lbl">Net MMR</span><span class="num ${net>0?"up":net<0?"down":""}">${signed(net)}</span><span class="sub">with ${esc(filterLabel())}</span></div>`
+     :`<div class="stat"><span class="lbl">Current MMR</span><span class="num">${cur!=null?cur.toLocaleString():"–"}</span><span class="sub ${net>0?"up":net<0?"down":""}" title="MMR gained in this time frame">${signed(net)} MMR</span></div>`}
+   <div class="stat"><span class="lbl">Highest MMR</span><span class="num">${high!=null?high.toLocaleString():"–"}</span></div>
+   <div class="stat"><span class="lbl">Avg placement</span><span class="num">${avg.toFixed(2)}</span><span class="sub">${Math.round(wins/placed.length*100)}% ${state.mode==="duos"?"top 2":"top 4"}</span></div>
+   <div class="stat"><span class="lbl">Total games</span><span class="num">${v.length}</span><span class="sub">${counts[0]} first place</span></div>
+   ${lobbyTile(v)}
+   <div class="stat"><span class="lbl">Time played</span><span class="num">${fmtDur(time).replace(/(\d+)(h|m| min)/g,"$1<small>$2</small>")}</span></div>
+   <div class="stat"><span class="lbl">Placements</span><div class="dist" aria-label="Placement counts">${counts.map((c,i)=>`<div title="${ord(i+1)}: ${c}"><span style="height:${Math.round(c/mx*28)+2}px;background:${pcol(i+1)}"></span>${i+1}</div>`).join("")}</div></div>`;
+}
+
+// hovering the chart: the nearest game's MMR in a tooltip
+let chartState=null;
+function chartHover(e){
+  const svg=$("chart"),tip=$("chartTip"),st=chartState;
+  if(!st||!st.n){return}
+  const rect=svg.getBoundingClientRect(), mx=(e.clientX-rect.left)*st.W/rect.width;
+  let i=0,best=Infinity;for(let k=0;k<st.n;k++){const d=Math.abs(st.x(k)-mx);if(d<best){best=d;i=k}}
+  const cx=st.x(i),cy=st.y(st.series[i]);
+  $("chartHover").style.display="";$("chHL").setAttribute("x1",cx);$("chHL").setAttribute("x2",cx);$("chHC").setAttribute("cx",cx);$("chHC").setAttribute("cy",cy);
+  const g=i>0?st.pts[i-1]:null, d=g&&g.delta;
+  tip.innerHTML=`<div class="tm">${st.series[i].toLocaleString()}${g&&d!=null?`<small class="${d>0?"up":d<0?"down":""}">${signed(d)}</small>`:""}</div>`+
+    (g?`<div class="ts">${esc(g.heroName)} · ${g.placement?ord(g.placement):"–"}</div><div class="ts">${new Date(g.start).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</div>`:`<div class="ts">Start</div>`);
+  tip.hidden=false;
+  const sx=rect.width/st.W;
+  tip.style.left=Math.min(Math.max(cx*sx,70),rect.width-70)+"px";
+  tip.style.top=(cy*rect.height/240)+"px";
+}
+function chartLeave(){const h=$("chartHover");if(h)h.style.display="none";$("chartTip").hidden=true}
+function renderChart(v){
+  const svg=$("chart"), pts=v.filter(g=>g.ratingAfter!=null);
+  const W=Math.max(300,svg.clientWidth||800), H=240, L=54, R=14, T=14, B=26;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  if(pts.length<1){chartState=null;svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">No rated games in this time frame</text>`;$("chartNote").textContent="";return}
+  const series=[pts[0].ratingBefore??pts[0].ratingAfter,...pts.map(g=>g.ratingAfter)];
+  let lo=Math.min(...series),hi=Math.max(...series);const pad=Math.max(20,(hi-lo)*.12);lo-=pad;hi+=pad;
+  const step=[10,20,25,50,100,200,250,500,1000].find(s=>(hi-lo)/s<=5)||1000;
+  const x=i=>L+(series.length===1?0:i*(W-L-R)/(series.length-1)), y=r=>T+(hi-r)*(H-T-B)/(hi-lo);
+  let g="";
+  for(let t=Math.ceil(lo/step)*step;t<=hi;t+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end">${t.toLocaleString()}</text>`;
+  const n=series.length, every=Math.max(1,Math.ceil(n/10));
+  for(let i=0;i<n;i+=every)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${i}</text>`;
+  const line=series.map((r,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(r).toFixed(1)}`).join("");
+  g+=`<path d="${line}L${x(n-1)},${H-B}L${x(0)},${H-B}Z" fill="var(--gold)" fill-opacity=".1" stroke="none"/>`;
+  g+=`<path d="${line}" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const any=filtering();
+  // chosen heroes' games: a gold ring and a drop line; the rest fade back
+  pts.forEach((p,i)=>{const on=isPicked(p),cx=x(i+1),cy=y(p.ratingAfter),col=p.delta>0?"var(--win)":p.delta<0?"var(--loss)":"var(--muted)";
+    if(any&&on)g+=`<line x1="${cx}" x2="${cx}" y1="${cy}" y2="${H-B}" stroke="var(--gold)" stroke-opacity=".35" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="9" fill="none" stroke="var(--gold)" stroke-width="2"/>`;
+    g+=`<circle cx="${cx}" cy="${cy}" r="${any?(on?5.5:2.5):(i===pts.length-1?5:3)}" fill="${col}" fill-opacity="${any&&!on?.35:1}" stroke="var(--panel)" stroke-width="1.5"/>`});
+  g+=`<g id="chartHover" style="display:none"><line id="chHL" y1="${T}" y2="${H-B}" stroke="var(--gold)" stroke-opacity=".5" stroke-dasharray="3 3"/><circle id="chHC" r="6.5" fill="var(--gold)" stroke="var(--panel)" stroke-width="2"/></g>`;
+  svg.innerHTML=g;
+  chartState={series,pts,x,y,W,n};
+  const hp=pts.filter(isPicked);
+  $("chartNote").textContent=any?`${hp.length} of ${pts.length} games highlighted · ${signed(hp.reduce((s,p)=>s+p.delta,0))} MMR`:`${series[0].toLocaleString()} → ${series[n-1].toLocaleString()} over ${pts.length} rated games`;
+}
+
+// hero card sorting: value per hero, label, how it's shown, and whether higher is better
+const SORTS={
+  games:{label:"Games",fmt:v=>v,hi:true},
+  avg:{label:"Avg place",fmt:v=>v.toFixed(2),hi:false},
+  net:{label:"Net MMR",fmt:signed,hi:true},
+  perGame:{label:"MMR per game",fmt:v=>signed(Math.round(v)),hi:true},
+  firsts:{label:"First places",fmt:v=>v,hi:true},
+  firstRate:{label:"First place",fmt:v=>Math.round(v)+"%",hi:true},
+  topRate:{label:"Top half",fmt:v=>Math.round(v)+"%",hi:true},
+  peak:{label:"Highest MMR",fmt:v=>v?v.toLocaleString():"–",hi:true},
+  recent:{label:"Last played",fmt:v=>new Date(v).toLocaleDateString([],{month:"short",day:"numeric"}),hi:true}
+};
+function heroRows(v,slots){
+  const by=new Map();for(const g of v){const k=g.heroName;if(!by.has(k))by.set(k,[]);by.get(k).push(g)}
+  const half=state.mode==="duos"?2:4;
+  return [...by].map(([name,gs])=>{
+    const pl=gs.filter(g=>g.placement), rated=gs.filter(g=>g.delta!=null);
+    const r={name,gs,counts:Array.from({length:slots},(_,i)=>pl.filter(g=>g.placement===i+1).length)};
+    r.games=gs.length;
+    r.avg=pl.reduce((s,g)=>s+g.placement,0)/(pl.length||1);
+    r.net=rated.reduce((s,g)=>s+g.delta,0);
+    r.perGame=rated.length?r.net/rated.length:0;
+    r.firsts=r.counts[0];
+    r.firstRate=pl.length?r.firsts/pl.length*100:0;
+    r.topRate=pl.length?pl.filter(g=>g.placement<=half).length/pl.length*100:0;
+    r.peak=Math.max(0,...gs.map(g=>g.ratingAfter||0));
+    r.recent=Math.max(...gs.map(g=>Date.parse(g.start)));
+    return r;
+  });
+}
+function renderHeroes(v,slots){
+  for(const b of document.querySelectorAll("#minSeg button"))b.setAttribute("aria-pressed",+b.dataset.min===state.min);
+  if(!SORTS[state.sort])state.sort="games";
+  $("heroSort").value=state.sort;
+  const S=SORTS[state.sort], better=(S.hi!==state.rev);
+  $("heroDir").textContent=state.rev?"Worst first":"Best first";$("heroDir").classList.toggle("rev",state.rev);
+  if(!v.length){$("heroes").innerHTML=`<div class="empty">Hero cards appear once you have games here.</div>`;$("heroNote").textContent="";return}
+  const all=heroRows(v,slots), rows=all.filter(r=>r.games>=state.min);
+  rows.sort((a,b)=>(better?b[state.sort]-a[state.sort]:a[state.sort]-b[state.sort])||b.games-a.games||a.avg-b.avg);
+  const hidden=all.length-rows.length;
+  $("heroNote").textContent=`${rows.length} hero${rows.length===1?"":"es"}${hidden?` · ${hidden} with fewer than ${state.min} games hidden`:""} · click to filter`;
+  if(!rows.length){$("heroes").innerHTML=`<div class="empty">No hero has ${state.min} or more games in this time frame.</div>`;return}
+  const sel=picked();$("heroes").classList.toggle("picking",sel.size>0);
+  const shownInRow={avg:1,net:1,firsts:1};
+  $("heroes").innerHTML=rows.map((r,i)=>{
+    const c=r.counts;
+    return `<button type="button" class="hero" data-hero="${esc(r.name)}" aria-pressed="${sel.has(r.name)}"><div class="hero-top"><div class="badge"><div class="in" style="background:hsl(${hue(r.name)} 38% 34%)" data-i="${esc(initials(r.name))}"><img alt="" loading="lazy" src="https://art.hearthstonejson.com/v1/256x/${esc(baseId(r.gs[0].heroId))}.jpg" onerror="this.parentNode.textContent=this.parentNode.dataset.i"></div></div>
+      <div style="min-width:0"><div class="hero-name">${esc(r.name)}</div><div class="hero-meta">${r.games} game${r.games>1?"s":""} · pick rate ${Math.round(r.games/v.length*100)}%</div></div></div>
+      <div class="pbar" title="${c.map((n,i)=>ord(i+1)+": "+n).join(", ")}">${c.map((n,i)=>n?`<span style="flex:${n};background:${pcol(i+1)}"></span>`:"").join("")}</div>
+      ${shownInRow[state.sort]||state.sort==="games"?"":`<div class="metric"><span>${S.label}</span><b>${S.fmt(r[state.sort])}</b></div>`}
+      <div class="hero-row"><div class="${state.sort==="avg"?"hl":""}"><div class="num">${r.avg.toFixed(2)}</div><div class="lbl">Avg place</div></div>
+      <div class="${state.sort==="net"?"hl":""}"><div class="num ${r.net>0?"up":r.net<0?"down":""}">${signed(r.net)}</div><div class="lbl">Net MMR</div></div>
+      <div class="${state.sort==="firsts"?"hl":""}"><div class="num">${c[0]}</div><div class="lbl">Firsts</div></div></div></button>`}).join("");
+}
+
+const tileUrl=id=>id?`https://art.hearthstonejson.com/v1/tiles/${encodeURIComponent(id)}.png`:"";
+const MINION=window.BGC_MINION&&window.BGC_MINION.border?window.BGC_MINION:null;
+// HDT's Hearthstone-style title font (Chunkfive), embedded by the plugin like the minion frames
+if(window.BGC_PLAYER){$("who").textContent=window.BGC_PLAYER;document.title=window.BGC_PLAYER+" · Battlegrounds stats"}
+if(window.BGC_MINION&&window.BGC_MINION.font){const st=document.createElement("style");st.textContent=`@font-face{font-family:"BGH Title";src:url(${window.BGC_MINION.font}) format("opentype");font-display:swap;ascent-override:85%;descent-override:15%;line-gap-override:0%}:root{--title:"BGH Title","Barlow Condensed","Arial Narrow",system-ui,sans-serif}`;document.head.appendChild(st)}
+// a minion drawn like Hearthstone (HDT's own frame pictures, embedded by BGCompanion); a plain oval without them
+// big Battlegrounds stats: 1.2k, 15k, 1.3M, so they fit on the gem
+function statText(n){
+  const a=Math.abs(n);
+  if(a<1000)return String(n);
+  if(a<10000)return (n/1000).toFixed(1).replace(/\.0$/,"")+"k";
+  if(a<1e6)return Math.round(n/1000)+"k";
+  return (n/1e6).toFixed(1).replace(/\.0$/,"")+"M";
+}
+function statSpan(cls,v,b){const t=statText(v);return `<span class="ms ${cls}${t.length>=4?" s4":t.length===3?" s3":""}${b}">${t}</span>`}
+function minionHtml(m){
+  const img=(k,c="ly")=>MINION&&MINION[k]?`<img class="${c}" alt="" src="${MINION[k]}">`:"";
+  const g=m.golden, cls=(v,b)=>b>0&&v>b?" up":b>0&&v<b?" dn":"";
+  const art=`<img class="art" alt="" loading="lazy" src="https://art.hearthstonejson.com/v1/256x/${encodeURIComponent(m.normalId||m.id)}.jpg">`;
+  const layers=MINION?[
+    m.taunt?img(g?"tauntGold":"taunt"):"", art, img(g?"borderGold":"border"),
+    m.reborn?img("reborn"):"", m.deathrattle?img("deathrattle"):"", m.rally?img("rally"):"",
+    m.poisonous?img("poisonous"):"", m.venomous?img("venomous"):"", img(g?"statsGold":"stats"),
+    m.divineShield?img(m.divineShield>1?"divineEmpowered":"divine","ds"):""
+  ].join(""):art;
+  const tier=m.tier>=1&&m.tier<=7&&MINION?img("tier"+m.tier,"tierb"):"";
+  // Dark Gifts on it: a violet gem, the gifts in the tooltip
+  const gifts=Array.isArray(m.gifts)?m.gifts:[];
+  const gem=gifts.length?`<span class="gift" aria-hidden="true">${gifts.length>1?gifts.length:""}</span>`:"";
+  const giftText=gifts.map(g=>"\nDark Gift: "+(g.name||"?")+(g.text?" ("+g.text+")":"")).join("");
+  return `<div class="mnn${MINION?"":" plain"}${g?" gold":""}" title="${esc((g?"Golden ":"")+m.name+"  "+m.attack+"/"+m.health+giftText)}">${layers}${gem}${statSpan("atk",m.attack,cls(m.attack,m.baseAttack))}${statSpan("hp",m.health,cls(m.health,m.baseHealth))}${tier}</div>`;
+}
+// ---- an opened game: a small replay card, one row per side (you, and your partner in Duos) ----
+const heroArt=id=>id?`https://art.hearthstonejson.com/v1/256x/${encodeURIComponent(baseId(id))}.jpg`:"";
+function portrait(id,name){
+  return `<div class="badge big"><div class="in" style="background:hsl(${hue(name||"?")} 38% 34%)" data-i="${esc(initials(name||"?"))}">${id?`<img alt="" src="${heroArt(id)}" onerror="this.parentNode.textContent=this.parentNode.dataset.i">`:esc(initials(name||"?"))}</div></div>`;
+}
+// a player's trinkets: round art, gold rim for the greater one, name and text on hover
+function trinketsHtml(list){
+  if(!Array.isArray(list)||!list.length)return "";
+  const kind=s=>s===1?"Lesser trinket":s===2?"Greater trinket":s===3?"Hero power trinket":"Trinket";
+  return `<div class="trk">${list.map(t=>`<span class="tr${t.slot===2?" greater":""}" title="${esc(kind(t.slot)+": "+(t.name||"?")+(t.text?"\n"+t.text:""))}"><img alt="" loading="lazy" src="https://art.hearthstonejson.com/v1/256x/${encodeURIComponent(t.id||"")}.jpg" onerror="this.remove()"><i>${esc((t.name||"?").slice(0,1))}</i></span>`).join("")}</div>`;
+}
+function sideHtml(label,heroId,heroName,sub,board,empty,cls="",trinkets=null){
+  const felt=board&&board.length?board.map(minionHtml).join(""):`<div class="note">${empty}</div>`;
+  return `<div class="side${cls?" "+cls:""}"><div class="who">${portrait(heroId,heroName)}<div class="wn">${esc(heroName||"?")}</div><div class="ws">${sub}</div>${trinketsHtml(trinkets)}</div><div class="felt">${felt}</div></div>`;
+}
+function chip(label,value,cls="",style=""){return `<div class="fact"><span>${label}</span><b class="${cls}"${style?` style="${style}"`:""}>${value}</b></div>`}
+function detailHtml(g,cols){
+  const good=g.placement<=(g.mode==="duos"?2:4);
+  const sum=(b,k)=>(b||[]).reduce((s,m)=>s+(m[k]||0),0);
+  const facts=[
+    chip("Place",g.placement?`<span class="placepill" style="background:${pcol(g.placement,g.mode==="duos")}">${ord(g.placement)}</span>`:"–"),
+    chip("MMR",g.delta!=null?signed(g.delta):"–",g.delta>0?"up":g.delta<0?"down":""),
+    g.lobbyAvg?chip("Lobby MMR",`${g.lobbyAvg.toLocaleString()} <small class="${(g.myMmr||g.ratingBefore||0)-g.lobbyAvg>=0?"up":"down"}">you ${signed((g.myMmr||g.ratingBefore||0)-g.lobbyAvg)}</small>`):"",
+    g.end?chip("Length",fmtDur(Date.parse(g.end)-Date.parse(g.start))):"",
+    g.board?chip("Board",`${statText(sum(g.board,"attack"))} / ${statText(sum(g.board,"health"))}`):""
+  ].join("");
+  let html=sideHtml("You",g.heroId,g.heroName,"You",g.board,g.extra?"No minions saved.":"No board saved for this game (recorded since version 1.8).","",g.trinkets);
+  if(g.mode==="duos"){
+    const p=g.partner;
+    html+=sideHtml("Partner",p&&p.heroId,p&&p.hero||"Partner",p?`${p.name?esc(p.name):"Partner"}${p.mmr?" · "+p.mmr.toLocaleString():""}`:"Partner",p&&p.board,p?"Their board wasn't seen. Open it during the game to record it.":"No partner info for this game.","",p&&p.trinkets);
+  }
+  const f=g.lastFight;
+  if(f&&(f.board&&f.board.length||f.hero)){
+    // the last combat of the game: the board that knocked you out (or the one you beat for 1st)
+    const won=g.placement===1;
+    // Bob's Buddy's odds for that fight, and whether the result was a surprise
+    // you won the game and the other side had nothing left to fight with (dead, or no board): a sure win,
+    // whatever Bob's Buddy showed for it (it often shows nothing then)
+    const sure=won&&(!(f.board&&f.board.length)||!f.odds||f.odds.win==null);
+    const o=sure?{win:1,tie:0,loss:0}:f.odds, pc=v=>v==null?"–":Math.round(v*100)+"%";
+    let oddsHtml="";
+    if(o&&o.win!=null&&o.loss!=null){
+      const upset=won&&o.win<.3?`<i class="luck good">upset win</i>`:!won&&o.loss<.3?`<i class="luck bad">unlucky</i>`:"";
+      oddsHtml=` · <span class="odds" title="Your chances in this fight, as simulated when it started"><em class="up">${pc(o.win)} win</em> <em>${pc(o.tie)} tie</em> <em class="down">${pc(o.loss)} lose</em></span>${upset}`;
+    }
+    html+=`<div class="vsline"><span>Last fight${f.turn?" · turn "+f.turn:""} · ${won?"you won":"<b>knocked out</b>"}${oddsHtml}</span></div>`;
+    // only a name looked up on the leaderboard counts (early saves held Bob's name)
+    const foeSub=f.known&&f.name?`${esc(f.name)} · ${f.mmr>0?f.mmr.toLocaleString():"<8000"}`:"Opponent";
+    html+=sideHtml("Opponent",f.heroId,f.hero||"Opponent",foeSub,f.board,"Their board wasn't seen.",won?"":"foe",f.trinkets);
+  }
+  return `<tr class="detail"><td colspan="${cols}"><div class="replay"><div class="facts">${facts}</div>${html}</div></td></tr>`;
+}
+function renderLog(v){
+  const duos=state.mode==="duos";
+  const cols=duos?9:8;
+  $("logHead").innerHTML=`<tr><th></th><th>When</th><th>Hero</th>${duos?"<th>Partner</th>":""}<th>Place</th><th class="r">MMR</th><th class="r">Change</th><th class="r">Lobby MMR</th><th class="r">Length</th></tr>`;
+  for(const b of document.querySelectorAll("#resultSeg button"))b.setAttribute("aria-pressed",b.dataset.result===state.result);
+  const half=duos?2:4;
+  const keep={all:()=>true,good:g=>g.placement>0&&g.placement<=half,bad:g=>g.placement>half,first:g=>g.placement===1,lost:g=>g.delta<0}[state.result]||(()=>true);
+  const rows=[...v].reverse().filter(keep);
+  $("logNote").textContent=rows.length?`${rows.length} shown · click a game to see the boards`:"";
+  $("log").innerHTML=rows.length?rows.map(g=>{
+    const good=g.placement<=(duos?2:4), id=docId(g), open=openGame===id;
+    const diff=g.lobbyAvg?(g.myMmr||g.ratingBefore||0)-g.lobbyAvg:null;
+    return `<tr class="game${open?" open":""}" data-id="${esc(id)}" aria-expanded="${open}"${filtering()&&!isPicked(g)?' style="opacity:.5"':""}><td class="caret">${open?"▾":"▸"}</td><td>${new Date(g.start).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</td><td>${esc(g.heroName)}</td>
+    ${duos?`<td>${g.partner&&g.partner.hero?esc(g.partner.hero):"–"}</td>`:""}
+    <td><span class="hexplace${g.placement===1?" first":""}" title="${g.placement?ord(g.placement)+" place":""}"><b style="background:${pcol(g.placement,duos)}">${g.placement?ord(g.placement):"–"}</b></span></td>
+    <td class="r">${g.ratingAfter!=null?g.ratingAfter.toLocaleString():"–"}</td>
+    <td class="r ${g.delta>0?"up":g.delta<0?"down":""}">${g.delta!=null?signed(g.delta):"–"}</td>
+    <td class="r lobbycell">${g.lobbyAvg?`${g.lobbyAvg.toLocaleString()}<small class="${diff>0?"up":diff<0?"down":""}">${signed(diff)}</small>`:"–"}</td>
+    <td class="r">${g.end?fmtDur(Date.parse(g.end)-Date.parse(g.start)):"–"}</td></tr>${open?detailHtml(g,cols):""}`}).join(""):`<tr><td colspan="${cols}" class="empty">${state.result==="all"?"No games in this time frame.":"No games like that in this time frame."}</td></tr>`;
+}
+$("chart").addEventListener("mousemove",chartHover);$("chart").addEventListener("mouseleave",chartLeave);
+document.getElementById("resultSeg").addEventListener("click",e=>{const b=e.target.closest("button[data-result]");if(!b)return;state.result=b.dataset.result;openGame=null;render()});
+// lobby strength, partner and boards that BGCompanion saved for each game (GameExtras.json)
+const EXTRAS=Array.isArray(window.BGC_EXTRAS)?window.BGC_EXTRAS:[];
+function attachExtras(){
+  for(const g of games){
+    const s=Date.parse(g.start), e=g.end?Date.parse(g.end):s+36e5;let best=null,bd=Infinity;
+    for(const x of EXTRAS){if(x.mode!==g.mode)continue;const xs=Date.parse(x.start),xe=Date.parse(x.end);
+      if(xe<s-6e4||xs>e+6e4)continue;const d=Math.abs(xe-e);if(d<bd){bd=d;best=x}}
+    g.extra=!!best;
+    g.board=best&&best.board&&best.board.length?best.board:null;
+    g.lobbyAvg=best&&best.lobbyAvg||0;g.myMmr=best&&best.myMmr||0;
+    g.partner=best&&best.partner||null;
+    g.lastFight=best&&best.lastFight||null;
+    g.fights=best&&best.fights||null;
+    g.trinkets=best&&best.trinkets||null;
+  }
+}
+
+function pickDefaultMode(){
+  if(userPickedMode||!games.length)return;
+  const last=games.reduce((a,b)=>Date.parse(a.start)>Date.parse(b.start)?a:b);state.mode=last.mode;
+}
+function save(){try{localStorage.setItem("bgc-view",JSON.stringify(state))}catch(e){}}
+$("modeSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.mode=b.dataset.mode;userPickedMode=true;save();render()});
+$("rangeSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.range=b.dataset.range;save();render()});
+function toggleHero(h){state.heroes=state.heroes.includes(h)?state.heroes.filter(x=>x!==h):[...state.heroes,h];save();render()}
+$("heroes").addEventListener("click",e=>{const b=e.target.closest(".hero");if(b)toggleHero(b.dataset.hero)});
+$("log").addEventListener("click",e=>{const r=e.target.closest("tr.game");if(!r)return;openGame=openGame===r.dataset.id?null:r.dataset.id;renderLog(heroView(view()))});
+$("heroSort").addEventListener("change",e=>{state.sort=e.target.value;state.rev=false;save();render()});
+$("heroDir").addEventListener("click",()=>{state.rev=!state.rev;save();render()});
+$("minSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.min=+b.dataset.min;save();render()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.clear){state.heroes=[]}else return toggleHero(b.dataset.hero);save();render()});
+$("fromDate").addEventListener("change",e=>{state.from=e.target.value;save();render()});
+$("toDate").addEventListener("change",e=>{state.to=e.target.value;save();render()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&filtering()&&!/INPUT|TEXTAREA/.test(e.target.tagName)){state.heroes=[];save();render()}});
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>renderChart(view()),120)});
+
+// ---- import ----
+function status(msg,cls){const s=$("status");s.textContent=msg;s.className=cls||""}
+function parseHistory(text){
+  text=text.trim();if(!text)throw new Error("empty");
+  let data;try{data=JSON.parse(text)}catch(e){
+    // tolerate a partial copy: one object per line
+    data=text.split(/\r?\n/).map(l=>l.trim().replace(/,$/,"")).filter(l=>l.startsWith("{")).map(l=>{try{return JSON.parse(l)}catch(_){return null}}).filter(Boolean);
+    if(!data.length)throw new Error("That text isn't a Rolcsy's BG Helper match history. Copy it again from the Tools window.");
+  }
+  if(!Array.isArray(data))data=data.games||[data];
+  return data.map(normalize).filter(Boolean);
+}
+// Games come from two places: the copy BGCompanion writes into this file (BGC_DATA),
+// and files the viewer added here, which this browser remembers.
+const STORE="bgc-games";
+function stored(){try{return (JSON.parse(localStorage.getItem(STORE)||"[]")).map(normalize).filter(Boolean)}catch(e){return []}}
+function merge(...lists){const m=new Map();for(const l of lists)for(const g of l)m.set(docId(g),g);return [...m.values()]}
+function importText(text){
+  let incoming;try{incoming=parseHistory(text)}catch(e){status(e.message==="empty"?"Nothing to add yet.":e.message,"err");return}
+  if(!incoming.length){status("No games found in that text.","err");return}
+  const known=new Set(games.map(docId)), fresh=incoming.filter(g=>!known.has(docId(g)));
+  games=merge(games,incoming);attachExtras();
+  let kept=true;try{localStorage.setItem(STORE,JSON.stringify(merge(stored(),incoming)))}catch(e){kept=false}
+  pickDefaultMode();render();$("paste").value="";
+  status(fresh.length?`Added ${fresh.length} game${fresh.length>1?"s":""}.`+(kept?"":" This browser won't remember them after you close the page."):`All ${incoming.length} games are already here.`,kept?"ok":"err");
+}
+$("importBtn").addEventListener("click",()=>importText($("paste").value));
+document.addEventListener("paste",e=>{if(e.target===$("paste"))return;const t=e.clipboardData&&e.clipboardData.getData("text");if(t){e.preventDefault();importText(t)}});
+$("fileIn").addEventListener("change",async e=>{const f=e.target.files[0];if(f){importText(await f.text());e.target.value=""}});
+const drop=document.body;
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();$("drop").classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();$("drop").classList.remove("over")}));
+drop.addEventListener("drop",async e=>{const f=e.dataTransfer.files[0];if(f)importText(await f.text());else{const t=e.dataTransfer.getData("text");if(t)importText(t)}});
+$("clearBtn").addEventListener("click",()=>{
+  if($("clearBtn").dataset.armed!=="1"){$("clearBtn").dataset.armed="1";$("clearBtn").textContent="Click again to forget";return}
+  try{localStorage.removeItem(STORE)}catch(e){}
+  games=embedded.slice();attachExtras();$("clearBtn").dataset.armed="";$("clearBtn").textContent="Forget added games";render();status("Games added in this browser were removed.","ok");
+});
+
+const embedded=Array.isArray(window.BGC_DATA)?window.BGC_DATA.map(normalize).filter(Boolean):[];
+games=merge(embedded,stored());
+attachExtras();
+if(embedded.length){
+  $("importPanel").open=false;
+  $("source").textContent=window.BGC_UPDATED?`Written by Rolcsy's BG Helper ${new Date(window.BGC_UPDATED).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}. Refresh after a game to see it.`:"";
+}else{$("importPanel").open=true}
+pickDefaultMode();render();setupTabs();focusGame();
+
+// light / dark / follow the system, remembered in this browser
+(function(){
+  const order=["dark","light","tavern"], label={dark:"● Dark",light:"○ Light",tavern:"🍺 Tavern"};
+  let mode="dark";try{mode=localStorage.getItem("bgcTheme")||"dark"}catch(e){}
+  if(!order.includes(mode))mode="dark";
+  const apply=()=>{
+    document.documentElement.setAttribute("data-theme",mode);
+    $("themeBtn").textContent=label[mode];
+  };
+  $("themeBtn").addEventListener("click",()=>{mode=order[(order.indexOf(mode)+1)%order.length];try{localStorage.setItem("bgcTheme",mode)}catch(e){}apply();render()});
+  apply();
+})();
+
+// Stats / Achievements tabs; the choice is kept in the address (#achievements) so a refresh stays there
+function setupTabs(){
+  const wrap=document.querySelector(".wrap");
+  const show=tab=>{
+    wrap.classList.toggle("tab-ach",tab==="ach");
+    for(const b of document.querySelectorAll("#tabs button"))b.setAttribute("aria-selected",b.dataset.tab===tab);
+    try{history.replaceState(null,"",tab==="ach"?"#achievements":location.pathname+location.search)}catch(e){}
+  };
+  $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b){show(b.dataset.tab);window.scrollTo(0,0)}});
+  show(location.hash==="#achievements"?"ach":"stats");
+}
+
+// opened by clicking a game in the in-game match history: show that game, open, in the games table.
+// Only right after the plugin wrote the page, so a later refresh doesn't jump there again.
+function focusGame(){
+  const f=window.BGC_FOCUS;
+  if(!f||!f.start||(window.BGC_UPDATED&&Date.now()-Date.parse(window.BGC_UPDATED)>60000))return;
+  const t=Date.parse(f.start);
+  const g=games.find(x=>(!f.mode||x.mode===f.mode)&&Math.abs(Date.parse(x.start)-t)<2000);
+  if(!g)return;
+  document.querySelector('#tabs button[data-tab="stats"]').click();
+  userPickedMode=true;state.mode=g.mode;state.range="all";state.heroes=[];state.result="all";
+  openGame=docId(g);render();
+  const row=[...document.querySelectorAll("tr.game")].find(r=>r.dataset.id===openGame);
+  if(row){row.classList.add("focus");row.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>row.classList.remove("focus"),2500)}
+}
+</script>
+</body>
+</html>

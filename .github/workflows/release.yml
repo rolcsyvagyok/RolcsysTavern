@@ -1,0 +1,58 @@
+name: Release
+
+# Push a tag like v2.0.1 and this builds the app and publishes RolcsysBGHelper.zip as a GitHub release.
+# Installed copies pick it up automatically (tray menu > Update automatically).
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { $tag = "v0.0.0" }
+          $v = $tag.TrimStart('v')
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          dotnet build RolcsysBGHelper.csproj -c Release -o out -nologo `
+            -p:Version=$v -p:AssemblyVersion=$v.0 -p:FileVersion=$v.0
+
+      - name: Package
+        shell: pwsh
+        run: |
+          Remove-Item out\*.pdb -ErrorAction SilentlyContinue
+          Compress-Archive -Path out\* -DestinationPath RolcsysBGHelper.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: RolcsysBGHelper.zip
+          generate_release_notes: true
+
+      - name: Keep build (manual runs)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: RolcsysBGHelper
+          path: RolcsysBGHelper.zip

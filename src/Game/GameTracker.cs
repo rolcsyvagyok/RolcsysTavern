@@ -1,0 +1,435 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+using BGCompanion;
+using HearthDb.Enums;
+using Hearthstone_Deck_Tracker.API;
+using Hearthstone_Deck_Tracker.Enums;
+using Hearthstone_Deck_Tracker.Hearthstone;
+using Hearthstone_Deck_Tracker.Hearthstone.Entities;
+
+namespace RolcsysBGHelper.Game
+{
+	/// <summary>
+	/// Turns Power.log lines into the game state the overlay reads (Core.Game): entities and their tags,
+	/// who the local player is, the game mode, the turn, combat phase, and the end of the game.
+	/// Runs on the UI thread, from the overlay's timer.
+	/// </summary>
+	public class GameTracker
+	{
+		private static readonly Regex LineRx = new Regex(@"^D (?<time>[\d:.]+) GameState\.(?<kind>DebugPrintPower|DebugPrintGame)\(\) - (?<body>.*)$", RegexOptions.Compiled);
+
+		private static readonly Regex GameEntityRx = new Regex(@"^GameEntity EntityID=(?<id>\d+)", RegexOptions.Compiled);
+
+		private static readonly Regex PlayerRx = new Regex(@"^Player EntityID=(?<id>\d+) PlayerID=(?<pid>\d+) GameAccountId=\[hi=(?<hi>\d+) lo=(?<lo>\d+)\]", RegexOptions.Compiled);
+
+		private static readonly Regex FullEntityRx = new Regex(@"^FULL_ENTITY - (?:Creating ID=(?<id>\d+)|Updating (?<ent>.+?)) CardID=(?<card>\S*)", RegexOptions.Compiled);
+
+		private static readonly Regex ShowEntityRx = new Regex(@"^(?<kind>SHOW_ENTITY|CHANGE_ENTITY) - Updating Entity=(?<ent>.+?) CardID=(?<card>\S*)", RegexOptions.Compiled);
+
+		private static readonly Regex HideEntityRx = new Regex(@"^HIDE_ENTITY - Entity=(?<ent>.+?) tag=(?<tag>\S+) value=(?<value>\S+)", RegexOptions.Compiled);
+
+		private static readonly Regex TagChangeRx = new Regex(@"^TAG_CHANGE Entity=(?<ent>.+?) tag=(?<tag>\S+) value=(?<value>\S+)", RegexOptions.Compiled);
+
+		private static readonly Regex TagRx = new Regex(@"^tag=(?<tag>\S+) value=(?<value>\S+)", RegexOptions.Compiled);
+
+		private static readonly Regex EntityIdRx = new Regex(@"\bid=(?<id>\d+)", RegexOptions.Compiled);
+
+		private static readonly Regex PlayerNameRx = new Regex(@"^PlayerID=(?<pid>\d+), PlayerName=(?<name>.+)$", RegexOptions.Compiled);
+
+		private static readonly Regex GameTypeRx = new Regex(@"^GameType=(?<type>\S+)", RegexOptions.Compiled);
+
+		private static readonly Dictionary<GameTag, System.Type> TagEnums = new Dictionary<GameTag, System.Type>
+		{
+			{ GameTag.ZONE, typeof(Zone) },
+			{ GameTag.CARDTYPE, typeof(CardType) },
+			{ GameTag.STEP, typeof(Step) },
+			{ GameTag.NEXT_STEP, typeof(Step) },
+			{ GameTag.STATE, typeof(State) },
+			{ GameTag.PLAYSTATE, typeof(PlayState) },
+			{ GameTag.MULLIGAN_STATE, typeof(Mulligan) },
+			{ GameTag.CLASS, typeof(CardClass) },
+			{ GameTag.FACTION, typeof(Faction) },
+			{ GameTag.RARITY, typeof(Rarity) },
+			{ GameTag.CARDRACE, typeof(Race) },
+			{ GameTag.CARD_SET, typeof(CardSet) }
+		};
+
+		private static readonly System.Type[] FallbackEnums = { typeof(Zone), typeof(CardType), typeof(Step), typeof(State), typeof(PlayState), typeof(Mulligan), typeof(Race), typeof(CardClass), typeof(Rarity), typeof(Faction), typeof(CardSet) };
+
+		private readonly PowerLogReader reader;
+
+		private readonly PowerLogReader screens;
+
+		private static readonly Regex SceneRx = new Regex(@"currMode=(?<mode>[A-Z_]+)", RegexOptions.Compiled);
+
+		private readonly Dictionary<string, int> playerNameToEntity = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+		private readonly Dictionary<int, string> playerIdToName = new Dictionary<int, string>();
+
+		private readonly Dictionary<int, (long hi, long lo)> accounts = new Dictionary<int, (long, long)>();
+
+		private Entity current;
+
+		private DateTime lastLineTime = DateTime.MinValue;
+
+		private DateTime gameOverAt = DateTime.MinValue;
+
+		private bool gameOver;
+
+		private bool liveGame;
+
+		public event Action GameStarted;
+
+		/// <summary>Raised once per game when it ends, with the log time of the end.</summary>
+		public event Action<DateTime> GameEnded;
+
+		public GameTracker(PowerLogReader reader, PowerLogReader screens)
+		{
+			this.reader = reader;
+			this.screens = screens;
+		}
+
+		private static GameV2 Game => Core.Game;
+
+		/// <summary>Applies queued lines. Call often (every ~100 ms).</summary>
+		public void Update()
+		{
+			int budget = 20000;
+			while (budget-- > 0 && reader.TryDequeue(out string line))
+			{
+				try
+				{
+					Handle(line);
+				}
+				catch (Exception ex)
+				{
+					Log.Core.Debug("log line failed: " + ex.Message + " | " + line);
+				}
+			}
+			while (screens != null && screens.TryDequeue(out string sceneLine))
+			{
+				var sm = SceneRx.Match(sceneLine);
+				if (sm.Success && sceneLine.IndexOf("OnSceneLoaded", StringComparison.Ordinal) >= 0)
+				{
+					string mode = sm.Groups["mode"].Value;
+					if (mode != Game.CurrentMode)
+					{
+						Game.CurrentMode = mode;
+						Log.Core.Debug("screen: " + mode);
+					}
+					if (mode != "GAMEPLAY" && !Game.IsInMenu && gameOver)
+					{
+						Game.IsInMenu = true;
+						Game.IsRunning = false;
+					}
+				}
+			}
+			if (!Hearthstone.IsRunning)
+			{
+				Game.CurrentMode = null;
+			}
+			if (gameOver && !Game.IsInMenu && (DateTime.Now - gameOverAt).TotalSeconds > 3)
+			{
+				Game.IsInMenu = true;
+				Game.IsRunning = false;
+			}
+			if (!Hearthstone.IsRunning && !Game.IsInMenu)
+			{
+				Game.IsInMenu = true;
+				Game.IsRunning = false;
+			}
+		}
+
+		private void Handle(string line)
+		{
+			var m = LineRx.Match(line);
+			if (!m.Success)
+			{
+				return;
+			}
+			lastLineTime = LogTime(m.Groups["time"].Value);
+			string body = m.Groups["body"].Value;
+			if (m.Groups["kind"].Value == "DebugPrintGame")
+			{
+				HandleGameInfo(body.Trim());
+				return;
+			}
+			string trimmed = body.TrimStart();
+			if (trimmed.StartsWith("CREATE_GAME", StringComparison.Ordinal))
+			{
+				StartGame();
+				return;
+			}
+			Match x;
+			if ((x = TagRx.Match(trimmed)).Success && body.StartsWith(" ", StringComparison.Ordinal))
+			{
+				if (current != null)
+				{
+					SetTag(current, x.Groups["tag"].Value, x.Groups["value"].Value, false);
+				}
+				return;
+			}
+			if ((x = TagChangeRx.Match(trimmed)).Success)
+			{
+				current = null;
+				var e = Resolve(x.Groups["ent"].Value);
+				if (e != null)
+				{
+					SetTag(e, x.Groups["tag"].Value, x.Groups["value"].Value, true);
+				}
+				return;
+			}
+			if ((x = FullEntityRx.Match(trimmed)).Success)
+			{
+				Entity e = x.Groups["id"].Success ? GetOrCreate(int.Parse(x.Groups["id"].Value)) : Resolve(x.Groups["ent"].Value);
+				if (e != null && x.Groups["card"].Value.Length > 0)
+				{
+					e.CardId = x.Groups["card"].Value;
+				}
+				current = e;
+				return;
+			}
+			if ((x = ShowEntityRx.Match(trimmed)).Success)
+			{
+				var e = Resolve(x.Groups["ent"].Value);
+				if (e != null && x.Groups["card"].Value.Length > 0)
+				{
+					e.CardId = x.Groups["card"].Value;
+				}
+				current = e;
+				return;
+			}
+			if ((x = HideEntityRx.Match(trimmed)).Success)
+			{
+				current = null;
+				var e = Resolve(x.Groups["ent"].Value);
+				if (e != null)
+				{
+					SetTag(e, x.Groups["tag"].Value, x.Groups["value"].Value, true);
+				}
+				return;
+			}
+			if ((x = GameEntityRx.Match(trimmed)).Success)
+			{
+				current = GetOrCreate(int.Parse(x.Groups["id"].Value));
+				current.LogName = "GameEntity";
+				return;
+			}
+			if ((x = PlayerRx.Match(trimmed)).Success)
+			{
+				int id = int.Parse(x.Groups["id"].Value);
+				int pid = int.Parse(x.Groups["pid"].Value);
+				long.TryParse(x.Groups["hi"].Value, out long hi);
+				long.TryParse(x.Groups["lo"].Value, out long lo);
+				current = GetOrCreate(id);
+				current.SetTag(GameTag.PLAYER_ID, pid);
+				current.SetTag(GameTag.CARDTYPE, (int)CardType.PLAYER);
+				accounts[pid] = (hi, lo);
+				if (hi != 0 && Game.Player.Id == 0)
+				{
+					Game.Player.Id = pid;
+					Game.CurrentRegion = (Region)(int)((hi >> 32) & 0xFF);
+				}
+				else if (hi == 0 && Game.Opponent.Id == 0)
+				{
+					Game.Opponent.Id = pid;
+				}
+				if (playerIdToName.TryGetValue(pid, out string name))
+				{
+					NamePlayer(current, name);
+				}
+				return;
+			}
+			if (trimmed.StartsWith("BLOCK_", StringComparison.Ordinal) || trimmed.StartsWith("META_DATA", StringComparison.Ordinal) || trimmed.StartsWith("SUB_SPELL", StringComparison.Ordinal))
+			{
+				current = null;
+			}
+		}
+
+		private void HandleGameInfo(string body)
+		{
+			Match x;
+			if ((x = GameTypeRx.Match(body)).Success)
+			{
+				if (Enum.TryParse(x.Groups["type"].Value, out GameType type))
+				{
+					Game.CurrentGameType = type;
+					Log.Core.Info("game type: " + type);
+				}
+				return;
+			}
+			if ((x = PlayerNameRx.Match(body)).Success)
+			{
+				int pid = int.Parse(x.Groups["pid"].Value);
+				string name = x.Groups["name"].Value.Trim();
+				playerIdToName[pid] = name;
+				var player = Game.Entities.Values.FirstOrDefault(e => e.IsPlayer && e.GetTag(GameTag.PLAYER_ID) == pid);
+				if (player != null)
+				{
+					NamePlayer(player, name);
+				}
+				if (pid == Game.Player.Id)
+				{
+					Game.Player.Name = name;
+				}
+				else if (pid == Game.Opponent.Id)
+				{
+					Game.Opponent.Name = name;
+				}
+			}
+		}
+
+		private void NamePlayer(Entity player, string name)
+		{
+			player.LogName = name;
+			playerNameToEntity[name] = player.Id;
+			int hash = name.IndexOf('#');
+			if (hash > 0)
+			{
+				playerNameToEntity[name.Substring(0, hash)] = player.Id;
+			}
+		}
+
+		private void StartGame()
+		{
+			Game.Reset();
+			playerNameToEntity.Clear();
+			playerIdToName.Clear();
+			accounts.Clear();
+			current = null;
+			gameOver = false;
+			Game.IsInMenu = false;
+			Game.IsRunning = true;
+			Game.StartTime = lastLineTime;
+			liveGame = (DateTime.Now - lastLineTime).TotalMinutes < 2;
+			Log.Core.Info($"game started at {lastLineTime:HH:mm:ss}" + (liveGame ? "" : " (replaying an earlier game from the log)"));
+			GameStarted?.Invoke();
+		}
+
+		private Entity GetOrCreate(int id)
+		{
+			if (!Game.Entities.TryGetValue(id, out var e))
+			{
+				e = new Entity(id);
+				Game.Entities[id] = e;
+			}
+			return e;
+		}
+
+		private Entity Resolve(string text)
+		{
+			text = text.Trim();
+			if (text.StartsWith("[", StringComparison.Ordinal))
+			{
+				var m = EntityIdRx.Match(text);
+				return m.Success ? GetOrCreate(int.Parse(m.Groups["id"].Value)) : null;
+			}
+			if (int.TryParse(text, out int id))
+			{
+				return GetOrCreate(id);
+			}
+			if (text == "GameEntity")
+			{
+				return Game.GameEntity ?? GetOrCreate(1);
+			}
+			if (playerNameToEntity.TryGetValue(text, out int pe))
+			{
+				return GetOrCreate(pe);
+			}
+			// "UNKNOWN HUMAN PLAYER" before the names are printed: that is the local player.
+			if (text.IndexOf("UNKNOWN HUMAN PLAYER", StringComparison.OrdinalIgnoreCase) >= 0)
+			{
+				return Game.PlayerEntity;
+			}
+			return null;
+		}
+
+		private void SetTag(Entity e, string tagText, string valueText, bool change)
+		{
+			if (!ParseTag(tagText, out GameTag tag))
+			{
+				return;
+			}
+			int value = ParseValue(tag, valueText);
+			int previous = e.GetTag(tag);
+			e.SetTag(tag, value);
+			if (!change || previous == value)
+			{
+				return;
+			}
+			if (tag == GameTag.STATE && value == (int)State.COMPLETE && e.Id == Game.GameEntity?.Id)
+			{
+				EndGame();
+			}
+		}
+
+		private void EndGame()
+		{
+			if (gameOver)
+			{
+				return;
+			}
+			gameOver = true;
+			gameOverAt = DateTime.Now;
+			Log.Core.Info($"game over at {lastLineTime:HH:mm:ss}");
+			if (liveGame)
+			{
+				try
+				{
+					GameEnded?.Invoke(lastLineTime);
+				}
+				catch (Exception ex)
+				{
+					Log.Core.Error("game end handling failed", ex);
+				}
+			}
+		}
+
+		private static bool ParseTag(string text, out GameTag tag)
+		{
+			if (int.TryParse(text, out int n))
+			{
+				tag = (GameTag)n;
+				return true;
+			}
+			return Enum.TryParse(text, out tag);
+		}
+
+		private static int ParseValue(GameTag tag, string text)
+		{
+			if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
+			{
+				return n;
+			}
+			if (TagEnums.TryGetValue(tag, out System.Type type) && Enum.IsDefined(type, text))
+			{
+				return Convert.ToInt32(Enum.Parse(type, text));
+			}
+			foreach (System.Type t in FallbackEnums)
+			{
+				if (Enum.IsDefined(t, text))
+				{
+					return Convert.ToInt32(Enum.Parse(t, text));
+				}
+			}
+			return 0;
+		}
+
+		private static DateTime LogTime(string text)
+		{
+			if (TimeSpan.TryParse(text.Length > 15 ? text.Substring(0, 15) : text, CultureInfo.InvariantCulture, out var time))
+			{
+				var at = DateTime.Today + time;
+				if (at > DateTime.Now.AddMinutes(5))
+				{
+					at = at.AddDays(-1);
+				}
+				return at;
+			}
+			return DateTime.Now;
+		}
+	}
+}

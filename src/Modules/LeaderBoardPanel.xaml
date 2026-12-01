@@ -1,0 +1,99 @@
+<UserControl x:Class="BGCompanion.LeaderBoardPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:bgcompanion="clr-namespace:BGCompanion;assembly=RolcsysBGHelper">
+  <FrameworkElement.Resources>
+    <ResourceDictionary>
+      <SolidColorBrush x:Key="CardBg" Color="#E62A2E31" />
+      <SolidColorBrush x:Key="HeaderBg" Color="#F21C2022" />
+      <SolidColorBrush x:Key="Line" Color="#FF4A5256" />
+      <SolidColorBrush x:Key="GoldLine" Color="#90F2B33D" />
+      <SolidColorBrush x:Key="TextMain" Color="#FFEDEFF4" />
+      <SolidColorBrush x:Key="TextDim" Color="#FF9AA3A7" />
+      <SolidColorBrush x:Key="Accent" Color="#FFF2B33D" />
+      <Style x:Key="IconButton" TargetType="{x:Type Button}">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Margin" Value="1,0,0,0" />
+        <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+        <Setter Property="Background" Value="#00FFFFFF" />
+        <Setter Property="FrameworkElement.Cursor" Value="Hand" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="{x:Type Button}">
+              <Grid>
+                <Polygon Name="Hex" Points="9,0.6 17.4,5.3 17.4,14.7 9,19.4 0.6,14.7 0.6,5.3" Fill="#D01C2022" StrokeThickness="1.2" StrokeLineJoin="Round" Stroke="{StaticResource Line}" />
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="UIElement.IsMouseOver" Value="True">
+                  <Setter TargetName="Hex" Property="Shape.Stroke" Value="{StaticResource Accent}" />
+                  <Setter Property="Foreground" Value="{StaticResource TextMain}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
+  </FrameworkElement.Resources>
+  <Grid Name="LeaderGrid" HorizontalAlignment="Left" VerticalAlignment="Top">
+    <FrameworkElement.LayoutTransform>
+      <ScaleTransform x:Name="GridTransform" ScaleX="1" ScaleY="1" />
+    </FrameworkElement.LayoutTransform>
+    <Border Name="Card" Width="260" Background="{StaticResource CardBg}" CornerRadius="2" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0" TextElement.FontFamily="Segoe UI" MouseWheel="Card_MouseWheel">
+      <Grid>
+        <StackPanel>
+          <Border Name="Header" Background="{StaticResource HeaderBg}" BorderBrush="{StaticResource GoldLine}" BorderThickness="0,0,0,1" Padding="7,4,5,4" Cursor="SizeAll" MouseLeftButtonDown="Header_MouseLeftButtonDown" MouseLeftButtonUp="Header_MouseLeftButtonUp" MouseMove="Header_MouseMove">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Grid Width="14" Height="16" Margin="0,0,6,0" VerticalAlignment="Center">
+                  <UIElement.Effect>
+                    <DropShadowEffect Color="#F2B33D" BlurRadius="6" ShadowDepth="0" Opacity="0.6" />
+                  </UIElement.Effect>
+                  <Polygon Points="7,0.7 13.3,4.3 13.3,11.7 7,15.3 0.7,11.7 0.7,4.3" Stroke="{StaticResource Accent}" StrokeThickness="1.4" StrokeLineJoin="Round" Fill="#40F2B33D" />
+                  <Polygon Points="7,4.6 10,6.3 10,9.7 7,11.4 4,9.7 4,6.3" Fill="{StaticResource Accent}" />
+                </Grid>
+                <TextBlock Name="TitleText" Text="MMR" Foreground="{StaticResource TextMain}" FontSize="13" FontFamily="/HearthstoneDeckTracker;component/Resources/#Chunkfive" VerticalAlignment="Center">
+                  <UIElement.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="3" ShadowDepth="0" Opacity="1" />
+                  </UIElement.Effect>
+                </TextBlock>
+                <TextBlock Name="RegionText" Foreground="{StaticResource TextDim}" FontSize="10" Margin="5,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Name="AverageText" Foreground="{StaticResource TextDim}" FontSize="10" Margin="5,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Name="HiddenButton" Style="{StaticResource IconButton}" Content="▾" ToolTip="Collapse / expand" Click="HiddenButton_Click" />
+                <Button Name="DeleteButton" Style="{StaticResource IconButton}" Content="✕" ToolTip="Hide until next match" Click="DeleteButton_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <StackPanel Name="Body" Margin="0,2,0,3">
+            <TextBlock Name="MessageText" Foreground="{StaticResource TextDim}" FontSize="11" TextWrapping="Wrap" Margin="6,3" Visibility="Collapsed" />
+            <ItemsControl Name="PlayerList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="6,0,8,0" Height="20">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="11" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Polygon Grid.Column="0" Points="5,0.5 9.6,3.2 9.6,8.6 5,11.3 0.4,8.6 0.4,3.2" VerticalAlignment="Center" Fill="{Binding TierBrush}" />
+                    <TextBlock Grid.Column="1" FontSize="12" Margin="5,0,6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" Foreground="{Binding NameBrush}" ToolTip="{Binding Name}" />
+                    <TextBlock Grid.Column="2" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Right" MinWidth="40" Text="{Binding MmrText}" Foreground="{Binding TierBrush}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+        <Border Name="ResizeGrip" Width="12" Height="12" Background="#00FFFFFF" Cursor="SizeNWSE" HorizontalAlignment="Right" VerticalAlignment="Bottom" ToolTip="Drag to resize" MouseLeftButtonDown="ResizeGrip_MouseLeftButtonDown" MouseLeftButtonUp="ResizeGrip_MouseLeftButtonUp" MouseMove="ResizeGrip_MouseMove">
+          <Path Data="M10,2 L2,10 M10,6 L6,10" Stroke="#FF8A93A6" StrokeThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,1,1" />
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

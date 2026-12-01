@@ -1,0 +1,470 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hearthstone_Deck_Tracker.API;
+using Hearthstone_Deck_Tracker.Hearthstone;
+
+namespace BGCompanion;
+
+public class Tier7Module : Module
+{
+	private DateTime nextRead = DateTime.MinValue;
+
+	private string guidesSignature;
+
+	private List<CompGuideInfo> guides;
+
+	private string guidesScope;
+
+	private bool inGame;
+
+	private DateTime gameStart;
+
+	private bool duos;
+
+	private List<BoardMinion> lastBoard = new List<BoardMinion>();
+
+	private List<LobbyComp> lobbyComps;
+
+	private CompsPanel panel;
+
+	private string lastBoardLog;
+
+	private List<BoardMinion> partnerBoard;
+
+	private List<Trinket> myTrinkets;
+
+	private List<Trinket> partnerTrinkets;
+
+	private List<Trinket> combatTrinkets;
+
+	private DateTime partnerBoardSeen;
+
+	private string partnerBoardLog;
+
+	private int lobbyAvg;
+
+	private int lobbyKnown;
+
+	private int myMmr;
+
+	private int partnerMmr;
+
+	private string partnerName;
+
+	private string partnerHeroId;
+
+	private bool wasCombat;
+
+	private DateTime combatStart;
+
+	private List<BoardMinion> combatBoard;
+
+	private string combatHero;
+
+	private string combatName;
+
+	private int combatTurn;
+
+	private int combatPlayerId;
+
+	private int combatMmr;
+
+	private bool combatKnown;
+
+	private int myPoolStart;
+
+	private int oppPoolStart;
+
+	private int oppPoolLast;
+
+	private Tier7Data.CombatOdds combatOdds;
+
+	private readonly List<string> fights = new List<string>();
+
+	private string lastFightLog;
+
+	private DateTime lastReadError = DateTime.MinValue;
+
+	private DateTime lastPanelError = DateTime.MinValue;
+
+	public override string Name => "Tier7";
+
+	public override ModuleLog Log => BGCompanion.Log.Tier7;
+
+	public override bool EnabledInSettings => Settings.Instance.enableTier7;
+
+	protected override void OnStart()
+	{
+		panel = new CompsPanel();
+	}
+
+	protected override void OnStop()
+	{
+		panel?.Clean();
+		panel = null;
+	}
+
+	protected override void OnHide()
+	{
+		panel?.Hide();
+	}
+
+	protected override void OnUpdate()
+	{
+		if (DateTime.Now < nextRead)
+		{
+			return;
+		}
+		nextRead = DateTime.Now.AddSeconds(1.0);
+		try
+		{
+			Read();
+		}
+		catch (Exception ex)
+		{
+			if ((DateTime.Now - lastReadError).TotalSeconds >= 30.0)
+			{
+				Log.Error("reading the game failed (comps panel keeps going)", ex);
+				lastReadError = DateTime.Now;
+			}
+		}
+		try
+		{
+			panel?.Update(inGame, guides, guidesScope, lobbyComps, lastBoard);
+		}
+		catch (Exception ex2)
+		{
+			if ((DateTime.Now - lastPanelError).TotalSeconds >= 30.0)
+			{
+				Log.Error("comps panel failed", ex2);
+				lastPanelError = DateTime.Now;
+			}
+			panel?.Hide();
+		}
+	}
+
+	private void Read()
+	{
+		ReadGuides();
+		GameV2 game = Core.Game;
+		bool flag = game != null && game.IsBattlegroundsMatch && !game.IsInMenu;
+		if (flag && !inGame)
+		{
+			OnGameStart(game.IsBattlegroundsDuosMatch);
+		}
+		else if (!flag && inGame)
+		{
+			OnGameEnd();
+		}
+		inGame = flag;
+		if (!inGame)
+		{
+			return;
+		}
+		if (lobbyComps == null)
+		{
+			lobbyComps = Tier7Data.ReadLobbyComps();
+			if (lobbyComps != null)
+			{
+				Log.Info($"lobby comp stats read: {lobbyComps.Count} comps");
+			}
+		}
+		if (LobbyInfo.UpdatedAt > gameStart)
+		{
+			lobbyAvg = LobbyInfo.AvgOpponentMmr;
+			lobbyKnown = LobbyInfo.OpponentsKnown;
+			myMmr = LobbyInfo.MyMmr;
+			if (LobbyInfo.PartnerHeroId != null)
+			{
+				partnerHeroId = LobbyInfo.PartnerHeroId;
+				partnerName = LobbyInfo.PartnerName;
+				partnerMmr = LobbyInfo.PartnerMmr;
+			}
+		}
+		if (duos)
+		{
+			List<Trinket> list = Tier7Data.ReadPartnerTrinkets();
+			if (list != null && list.Count > 0)
+			{
+				partnerTrinkets = list;
+			}
+			List<BoardMinion> list2 = Tier7Data.ReadPartnerBoard();
+			if (list2 != null && list2.Count > 0)
+			{
+				partnerBoard = list2;
+				partnerBoardSeen = DateTime.Now;
+				string text = string.Join(", ", list2.ConvertAll((BoardMinion m) => m.Name + (m.Golden ? "*" : "")));
+				if (text != partnerBoardLog)
+				{
+					partnerBoardLog = text;
+					Log.Debug("partner board: " + text);
+				}
+			}
+		}
+		try
+		{
+			TrackCombat(game);
+		}
+		catch (Exception ex)
+		{
+			Log.Debug("combat tracking failed: " + ex.Message);
+		}
+		List<Trinket> list3 = Tier7Data.ReadMyTrinkets();
+		if (list3.Count > 0)
+		{
+			myTrinkets = list3;
+		}
+		List<BoardMinion> list4 = Tier7Data.ReadBoard();
+		if (list4.Count > 0)
+		{
+			lastBoard = list4;
+			string text2 = string.Join(", ", list4.ConvertAll((BoardMinion m) => m.Name + (m.Golden ? "*" : "")));
+			if (text2 != lastBoardLog)
+			{
+				lastBoardLog = text2;
+				Log.Debug("board: " + text2);
+			}
+		}
+	}
+
+	private void ReadGuides()
+	{
+		string scope;
+		List<CompGuideInfo> list = Tier7Data.ReadGuides(out scope);
+		if (list == null)
+		{
+			return;
+		}
+		if (!inGame || !(scope == "all") || !(guidesScope == "lobby"))
+		{
+			guides = list;
+			guidesScope = scope;
+		}
+		try
+		{
+			if (Tier7Data.SaveGuides(list, scope, ref guidesSignature))
+			{
+				Log.Info($"comp guides saved: {list.Count} comps, scope {scope}");
+				StatsPage.Write();
+			}
+		}
+		catch (Exception ex)
+		{
+			Log.Error("could not save comp guides", ex);
+		}
+	}
+
+	private void TrackCombat(GameV2 game)
+	{
+		bool flag = Tier7Data.InCombat();
+		if (flag)
+		{
+			if (!wasCombat)
+			{
+				combatStart = DateTime.Now;
+				combatBoard = null;
+				combatHero = Tier7Data.OpponentHeroId();
+				combatName = null;
+				combatPlayerId = 0;
+				combatMmr = 0;
+				combatKnown = false;
+				this.combatOdds = null;
+				combatTrinkets = null;
+				combatTurn = game.GetTurnNumber();
+				myPoolStart = Tier7Data.MyHeroPool();
+				oppPoolStart = (oppPoolLast = -1);
+			}
+			int num = Tier7Data.OpponentHeroPool();
+			if (num >= 0)
+			{
+				if (oppPoolStart < 0)
+				{
+					oppPoolStart = num;
+				}
+				oppPoolLast = num;
+			}
+			if ((DateTime.Now - combatStart).TotalSeconds >= 1.5)
+			{
+				Tier7Data.CombatOdds combatOdds = Tier7Data.ReadBobsBuddy();
+				if (combatOdds != null)
+				{
+					this.combatOdds = combatOdds;
+				}
+			}
+			if (combatHero == null)
+			{
+				combatHero = Tier7Data.OpponentHeroId();
+			}
+			if (!combatKnown)
+			{
+				if (combatPlayerId == 0)
+				{
+					combatPlayerId = Tier7Data.OpponentPlayerId();
+				}
+				if (combatPlayerId > 0)
+				{
+					(string, int)? tuple = LobbyInfo.Player(combatPlayerId);
+					if (tuple.HasValue)
+					{
+						combatName = tuple.Value.Item1;
+						combatMmr = tuple.Value.Item2;
+						combatKnown = true;
+					}
+				}
+			}
+			if (combatTrinkets == null || combatTrinkets.Count == 0)
+			{
+				combatTrinkets = Tier7Data.ReadOpponentTrinkets();
+			}
+			List<BoardMinion> list = Tier7Data.ReadOpponentBoard();
+			if (list.Count > 0 && (combatBoard == null || (list.Count > combatBoard.Count && (DateTime.Now - combatStart).TotalSeconds < 3.0)))
+			{
+				combatBoard = list;
+				string text = string.Format("turn {0} vs {1}: ", combatTurn, Tier7Data.HeroName(combatHero) ?? combatHero ?? "?") + string.Join(", ", list.ConvertAll((BoardMinion m) => m.Name + (m.Golden ? "*" : "")));
+				if (text != lastFightLog)
+				{
+					lastFightLog = text;
+					Log.Debug("combat: " + text);
+				}
+			}
+		}
+		if (!flag && wasCombat)
+		{
+			fights.Add(FightJson(CombatResult()));
+		}
+		wasCombat = flag;
+	}
+
+	private string CombatResult()
+	{
+		int num = Tier7Data.MyHeroPool();
+		if (myPoolStart >= 0 && num >= 0 && num < myPoolStart)
+		{
+			return "loss";
+		}
+		if (oppPoolStart >= 0 && oppPoolLast >= 0 && oppPoolLast < oppPoolStart)
+		{
+			return "win";
+		}
+		return null;
+	}
+
+	private string FightJson(string result = null)
+	{
+		return "{\"turn\":" + combatTurn + ",\"result\":" + Json.Str(result) + ",\"name\":" + Json.Str(combatKnown ? combatName : null) + ",\"mmr\":" + (combatKnown ? combatMmr.ToString() : "null") + ",\"hero\":" + Json.Str(Tier7Data.HeroName(combatHero)) + ",\"odds\":" + ((combatOdds != null) ? combatOdds.Json() : "null") + "}";
+	}
+
+	private string LastFightJson()
+	{
+		if (combatHero == null && combatBoard == null)
+		{
+			return "";
+		}
+		return ",\"lastFight\":{\"name\":" + Json.Str(combatName) + ",\"heroId\":" + Json.Str(combatHero) + ",\"hero\":" + Json.Str(Tier7Data.HeroName(combatHero)) + ",\"turn\":" + combatTurn + ",\"mmr\":" + (combatKnown ? combatMmr.ToString() : "null") + ",\"known\":" + (combatKnown ? "true" : "false") + ",\"board\":" + ((combatBoard != null) ? Tier7Data.BoardJson(combatBoard) : "null") + ",\"odds\":" + ((combatOdds != null) ? combatOdds.Json() : "null") + ",\"trinkets\":" + Trinket.ListJson((combatTrinkets != null && combatTrinkets.Count > 0) ? combatTrinkets : null) + "}";
+	}
+
+	private void OnGameStart(bool isDuos)
+	{
+		wasCombat = false;
+		combatBoard = null;
+		combatHero = (combatName = null);
+		combatTurn = (combatPlayerId = (combatMmr = 0));
+		combatKnown = false;
+		combatOdds = null;
+		fights.Clear();
+		lastFightLog = null;
+		gameStart = DateTime.Now;
+		duos = isDuos;
+		lastBoard = new List<BoardMinion>();
+		lobbyComps = null;
+		lastBoardLog = null;
+		partnerBoard = null;
+		partnerBoardLog = null;
+		myTrinkets = (partnerTrinkets = (combatTrinkets = null));
+		lobbyAvg = (lobbyKnown = (myMmr = (partnerMmr = 0)));
+		partnerName = (partnerHeroId = null);
+		Log.Info((duos ? "duos" : "solo") + " game started");
+	}
+
+	private string PartnerJson()
+	{
+		string text = partnerHeroId;
+		return ",\"partner\":{\"name\":" + Json.Str(partnerName) + ",\"mmr\":" + ((partnerMmr > 0) ? partnerMmr.ToString() : "null") + ",\"heroId\":" + Json.Str(text) + ",\"hero\":" + Json.Str(Tier7Data.HeroName(text)) + ",\"board\":" + ((partnerBoard != null) ? Tier7Data.BoardJson(partnerBoard) : "null") + ",\"boardSeen\":" + ((partnerBoard != null) ? Json.Str(partnerBoardSeen.ToString("o")) : "null") + ",\"trinkets\":" + Trinket.ListJson(partnerTrinkets) + "}";
+	}
+
+	private void OnGameEnd()
+	{
+		if (lastBoard.Count == 0 && lobbyAvg == 0 && partnerHeroId == null)
+		{
+			Log.Info("game ended without a board or lobby info, nothing saved");
+			return;
+		}
+		int score;
+		CompGuideInfo compGuideInfo = Tier7Data.Classify(lastBoard, guides, out score);
+		Log.Info($"lobby avg {lobbyAvg} ({lobbyKnown} opponents), you {myMmr}" + (duos ? string.Format(", partner {0} on {1} ({2}), partner board {3}", partnerName ?? "?", partnerHeroId ?? "?", partnerMmr, (partnerBoard != null) ? (partnerBoard.Count + " minions") : "not seen") : ""));
+		Log.Info(string.Format("game ended: final board {0} minions, comp {1} (score {2}, {3} guides, scope {4})", lastBoard.Count, compGuideInfo?.Name ?? "unknown", score, guides?.Count ?? 0, guidesScope ?? "none"));
+		string[] obj = new string[28]
+		{
+			"{\"start\":",
+			Json.Str(gameStart.ToString("o")),
+			",\"end\":",
+			Json.Str(DateTime.Now.ToString("o")),
+			",\"mode\":",
+			Json.Str(duos ? "duos" : "solo"),
+			",\"comp\":",
+			Json.Str(compGuideInfo?.Name),
+			",\"compTier\":",
+			Json.Str(compGuideInfo?.Letter),
+			",\"compScore\":",
+			score.ToString(),
+			",\"board\":",
+			Tier7Data.BoardJson(lastBoard),
+			",\"trinkets\":",
+			Trinket.ListJson(myTrinkets),
+			",\"lobbyComps\":",
+			Tier7Data.LobbyCompsJson(lobbyComps),
+			",\"lobbyAvg\":",
+			(lobbyAvg > 0) ? lobbyAvg.ToString() : "null",
+			",\"lobbyKnown\":",
+			lobbyKnown.ToString(),
+			",\"myMmr\":",
+			(myMmr > 0) ? myMmr.ToString() : "null",
+			duos ? PartnerJson() : "",
+			LastFightJson(),
+			null,
+			null
+		};
+		object obj2;
+		if (fights.Count <= 0 && !wasCombat)
+		{
+			obj2 = "";
+		}
+		else
+		{
+			IEnumerable<string> values;
+			if (!wasCombat)
+			{
+				IEnumerable<string> enumerable = fights;
+				values = enumerable;
+			}
+			else
+			{
+				values = fights.Concat(new string[1] { FightJson() });
+			}
+			obj2 = ",\"fights\":[" + string.Join(",", values) + "]";
+		}
+		obj[26] = (string)obj2;
+		obj[27] = "}";
+		string json = string.Concat(obj);
+		try
+		{
+			Tier7Data.AppendExtra(json);
+			StatsPage.Write();
+		}
+		catch (Exception ex)
+		{
+			Log.Error("could not save the game's board", ex);
+		}
+	}
+}

@@ -1,0 +1,180 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
+using BGCompanion;
+
+namespace RolcsysBGHelper.App
+{
+	/// <summary>
+	/// Updates the app from the latest GitHub release. The release must have a RolcsysBGHelper.zip asset with the
+	/// built app (the GitHub Actions workflow in .github/workflows/release.yml makes it).
+	/// Windows lets a running program rename its own files, so the old files are renamed to *.old, the new ones are
+	/// copied in, and the app restarts. The *.old files are deleted on the next start.
+	/// </summary>
+	public static class Updater
+	{
+		/// <summary>GitHub "owner/repository" that publishes the releases.</summary>
+		public const string Repository = "Rolcsy/RolcsysBGHelper";
+
+		private const string AssetName = "RolcsysBGHelper.zip";
+
+		private static bool busy;
+
+		public static string Status { get; private set; } = "not checked yet";
+
+		public static string AppFolder => AppDomain.CurrentDomain.BaseDirectory;
+
+		/// <summary>Removes files left over from the previous update.</summary>
+		public static void CleanUp()
+		{
+			try
+			{
+				foreach (string f in Directory.GetFiles(AppFolder, "*.old", SearchOption.AllDirectories))
+				{
+					try
+					{
+						File.Delete(f);
+					}
+					catch
+					{
+					}
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		/// <summary>Checks for a newer release. With install, downloads it, swaps the files and restarts.</summary>
+		/// <returns>A message for the user, or null when there is nothing to say.</returns>
+		public static async Task<string> CheckAsync(bool install, bool userAsked)
+		{
+			if (busy)
+			{
+				return userAsked ? "Already checking for updates." : null;
+			}
+			busy = true;
+			try
+			{
+				ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+				using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+				client.DefaultRequestHeaders.UserAgent.ParseAdd("RolcsysBGHelper/" + BGCompanionPlugin.PluginVersion);
+				client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+				string json = await client.GetStringAsync($"https://api.github.com/repos/{Repository}/releases/latest").ConfigureAwait(false);
+				if (!(MiniJson.Parse(json) is System.Collections.Generic.Dictionary<string, object> release))
+				{
+					throw new Exception("unexpected answer from GitHub");
+				}
+				string tag = release.TryGetValue("tag_name", out var t) ? t as string : null;
+				Version latest = ParseVersion(tag);
+				Version current = BGCompanionPlugin.PluginVersion;
+				if (latest == null)
+				{
+					throw new Exception("release has no version tag");
+				}
+				if (latest <= current)
+				{
+					Status = $"up to date ({current})";
+					return userAsked ? $"You have the latest version ({current})." : null;
+				}
+				string url = (release.TryGetValue("assets", out var a) && a is object[] assets ? assets : new object[0])
+					.OfType<System.Collections.Generic.Dictionary<string, object>>()
+					.Where(x => x.TryGetValue("name", out var n) && string.Equals(n as string, AssetName, StringComparison.OrdinalIgnoreCase))
+					.Select(x => x.TryGetValue("browser_download_url", out var u) ? u as string : null)
+					.FirstOrDefault();
+				if (url == null)
+				{
+					Status = $"{latest} is out, but its download is not ready yet";
+					return userAsked ? Status : null;
+				}
+				if (!install)
+				{
+					Status = $"{latest} is available";
+					return $"Version {latest} is available.";
+				}
+				Log.Core.Info($"updating {current} -> {latest} from {url}");
+				string temp = Path.Combine(Path.GetTempPath(), "RolcsysBGHelper-update-" + latest);
+				string zip = temp + ".zip";
+				if (Directory.Exists(temp))
+				{
+					Directory.Delete(temp, true);
+				}
+				using (var response = await client.GetAsync(url).ConfigureAwait(false))
+				{
+					response.EnsureSuccessStatusCode();
+					using var fs = File.Create(zip);
+					await response.Content.CopyToAsync(fs).ConfigureAwait(false);
+				}
+				ZipFile.ExtractToDirectory(zip, temp);
+				string source = temp;
+				if (!File.Exists(Path.Combine(source, "RolcsysBGHelper.exe")))
+				{
+					source = Directory.GetDirectories(temp).FirstOrDefault(d => File.Exists(Path.Combine(d, "RolcsysBGHelper.exe")))
+						?? throw new Exception("RolcsysBGHelper.exe not found in the download");
+				}
+				Swap(source, AppFolder);
+				try
+				{
+					File.Delete(zip);
+					Directory.Delete(temp, true);
+				}
+				catch
+				{
+				}
+				Status = $"updated to {latest}, restarting";
+				Log.Core.Info($"updated to {latest}, restarting");
+				return "restart:" + latest;
+			}
+			catch (Exception ex)
+			{
+				Status = "update check failed: " + ex.GetBaseException().Message;
+				Log.Core.Warn(Status);
+				return userAsked ? "Could not check for updates: " + ex.GetBaseException().Message : null;
+			}
+			finally
+			{
+				busy = false;
+			}
+		}
+
+		private static void Swap(string from, string to)
+		{
+			foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+			{
+				string rel = file.Substring(from.Length).TrimStart('\\', '/');
+				string target = Path.Combine(to, rel);
+				Directory.CreateDirectory(Path.GetDirectoryName(target));
+				if (File.Exists(target))
+				{
+					string old = target + ".old";
+					if (File.Exists(old))
+					{
+						File.Delete(old);
+					}
+					File.Move(target, old);
+				}
+				File.Copy(file, target);
+			}
+		}
+
+		public static void Restart()
+		{
+			Process.Start(new ProcessStartInfo(Path.Combine(AppFolder, "RolcsysBGHelper.exe"), "--updated") { UseShellExecute = false });
+		}
+
+		private static Version ParseVersion(string tag)
+		{
+			if (string.IsNullOrEmpty(tag))
+			{
+				return null;
+			}
+			string v = tag.TrimStart('v', 'V');
+			return Version.TryParse(v, out var result) ? new Version(result.Major, result.Minor, Math.Max(0, result.Build)) : null;
+		}
+	}
+}

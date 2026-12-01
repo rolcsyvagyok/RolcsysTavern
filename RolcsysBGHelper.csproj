@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>RolcsysBGHelper</AssemblyName>
+    <RootNamespace>BGCompanion</RootNamespace>
+    <StartupObject>RolcsysBGHelper.App.Program</StartupObject>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Version>2.0.0</Version>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Product>Rolcsy's BG Helper</Product>
+    <Company>Rolcsy</Company>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS8632;CS0618;CS0162;CS0168;CS0219;CS0414;CS0649;CS1998</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="src\Resources\StatsPage.html" LogicalName="BGCompanion.StatsPage.html" />
+    <EmbeddedResource Include="src\Resources\TribeIcons\*.png" LogicalName="BGCompanion.TribeIcons.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
