@@ -123,10 +123,18 @@ public class OpponentBoardsModule : Module
 		if (combat && currentFight != null)
 		{
 			Entity hero = Tier7Data.OpponentHero();
+			int heroPid = hero == null ? 0 : TileLabels.Tag(hero, "PLAYER_ID");
+			// Duos: when the first opponent's board is beaten, their teammate's board comes in. That is another
+			// player: start a new snapshot instead of filing the first board under the second player.
+			if (heroPid > 0 && currentFight.PlayerId > 0 && heroPid != currentFight.PlayerId)
+			{
+				combatStart = DateTime.Now;
+				currentFight = new Snapshot { Turn = Core.Game.GetTurnNumber(), Seen = DateTime.Now };
+			}
 			if (hero != null)
 			{
 				currentFight.HeroId = hero.CardId;
-				currentFight.PlayerId = TileLabels.Tag(hero, "PLAYER_ID");
+				currentFight.PlayerId = heroPid;
 				currentFight.Tier = hero.GetTag(HearthDb.Enums.GameTag.PLAYER_TECH_LEVEL);
 				currentFight.Health = hero.GetTag(HearthDb.Enums.GameTag.HEALTH) + hero.GetTag(HearthDb.Enums.GameTag.ARMOR) - hero.GetTag(HearthDb.Enums.GameTag.DAMAGE);
 			}
