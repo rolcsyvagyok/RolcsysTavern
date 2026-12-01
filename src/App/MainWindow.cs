@@ -1,0 +1,860 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shell;
+using System.Windows.Threading;
+using BGCompanion;
+using Hearthstone_Deck_Tracker.API;
+using RolcsysBGHelper.Game;
+
+namespace RolcsysBGHelper.App
+{
+	/// <summary>The app's main window: status, overlay settings, statistics, the minion fix, updates and more.</summary>
+	public class MainWindow : Window
+	{
+		private static MainWindow instance;
+
+		private static readonly Brush Bg = Br("#FF141618");
+		private static readonly Brush Side = Br("#FF1A1D20");
+		private static readonly Brush CardBg = Br("#FF202327");
+		private static readonly Brush CardLine = Br("#FF2E3237");
+		private static readonly Brush Hover = Br("#FF2A2E33");
+		private static readonly Brush Text = Br("#FFEDEFF4");
+		private static readonly Brush Muted = Br("#FF9AA3A7");
+		private static readonly Brush Gold = Br("#FFF2B33D");
+		private static readonly Brush GoldSoft = Br("#33F2B33D");
+		private static readonly Brush Green = Br("#FF5BD27A");
+		private static readonly Brush Red = Br("#FFEC6969");
+		private static readonly Brush TrackOff = Br("#FF3A3F45");
+		private static readonly FontFamily Ui = new FontFamily("Segoe UI Variable Text, Segoe UI");
+		private static readonly FontFamily Icons = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+		private readonly Dictionary<string, Func<FrameworkElement>> pages = new Dictionary<string, Func<FrameworkElement>>();
+		private readonly Dictionary<string, Border> navItems = new Dictionary<string, Border>();
+		private readonly ContentControl content = new ContentControl();
+		private readonly DispatcherTimer refresh = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+		private string current;
+		private Action refreshPage;
+
+		public static void ShowWindow(string page = null)
+		{
+			if (instance == null)
+			{
+				instance = new MainWindow();
+				instance.Closed += delegate { instance = null; };
+				instance.Show();
+			}
+			if (instance.WindowState == WindowState.Minimized)
+			{
+				instance.WindowState = WindowState.Normal;
+			}
+			instance.Activate();
+			instance.Topmost = true;
+			instance.Topmost = false;
+			if (page != null)
+			{
+				instance.Navigate(page);
+			}
+		}
+
+		private MainWindow()
+		{
+			Title = "Rolcsy's Tavern";
+			Width = 920;
+			Height = 640;
+			MinWidth = 760;
+			MinHeight = 520;
+			WindowStartupLocation = WindowStartupLocation.CenterScreen;
+			Background = Bg;
+			Foreground = Text;
+			FontFamily = Ui;
+			FontSize = 13.5;
+			try
+			{
+				Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/RolcsysTavern;component/app.ico"));
+			}
+			catch
+			{
+			}
+			WindowStyle = WindowStyle.None;
+			ResizeMode = ResizeMode.CanResize;
+			WindowChrome.SetWindowChrome(this, new WindowChrome
+			{
+				CaptionHeight = 44,
+				ResizeBorderThickness = new Thickness(6),
+				CornerRadius = new CornerRadius(0),
+				GlassFrameThickness = new Thickness(0),
+				UseAeroCaptionButtons = false
+			});
+
+			pages["Home"] = HomePage;
+			pages["Overlays"] = OverlaysPage;
+			pages["Statistics"] = StatisticsPage;
+			pages["Minion fix"] = MinionFixPage;
+			pages["Updates"] = UpdatesPage;
+			pages["General"] = GeneralPage;
+			pages["About"] = AboutPage;
+
+			var root = new Grid();
+			root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+			root.ColumnDefinitions.Add(new ColumnDefinition());
+			root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(44) });
+			root.RowDefinitions.Add(new RowDefinition());
+
+			var sideBg = new Border { Background = Side, BorderBrush = CardLine, BorderThickness = new Thickness(0, 0, 1, 0) };
+			Grid.SetRowSpan(sideBg, 2);
+			root.Children.Add(sideBg);
+
+			// Title bar: logo + name on the left, window buttons on the right
+			var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+			brand.Children.Add(Logo(22));
+			brand.Children.Add(new TextBlock { Text = "Rolcsy's Tavern", FontFamily = Fonts.Title, FontSize = 17, Foreground = Gold, Margin = new Thickness(10, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+			root.Children.Add(brand);
+
+			var caption = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+			caption.Children.Add(CaptionButton("", () => WindowState = WindowState.Minimized, false));
+			caption.Children.Add(CaptionButton("", Close, true));
+			Grid.SetColumn(caption, 1);
+			root.Children.Add(caption);
+
+			var nav = new StackPanel { Margin = new Thickness(10, 8, 10, 10) };
+			AddNav(nav, "Home", "");
+			AddNav(nav, "Overlays", "");
+			AddNav(nav, "Statistics", "");
+			AddNav(nav, "Minion fix", "");
+			AddNav(nav, "Updates", "");
+			AddNav(nav, "General", "");
+			AddNav(nav, "About", "");
+			var navHost = new DockPanel { LastChildFill = false };
+			DockPanel.SetDock(nav, Dock.Top);
+			navHost.Children.Add(nav);
+			var version = new TextBlock { Text = "Version " + BGCompanionPlugin.PluginVersion, Foreground = Muted, FontSize = 11.5, Margin = new Thickness(20, 0, 0, 14) };
+			DockPanel.SetDock(version, Dock.Bottom);
+			navHost.Children.Add(version);
+			Grid.SetRow(navHost, 1);
+			root.Children.Add(navHost);
+
+			var scroll = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(28, 4, 28, 24) };
+			Grid.SetRow(scroll, 1);
+			Grid.SetColumn(scroll, 1);
+			root.Children.Add(scroll);
+
+			Content = root;
+			refresh.Tick += delegate { refreshPage?.Invoke(); };
+			refresh.Start();
+			Closed += delegate { refresh.Stop(); };
+			Navigate("Home");
+		}
+
+		private void Navigate(string page)
+		{
+			if (!pages.ContainsKey(page))
+			{
+				return;
+			}
+			current = page;
+			refreshPage = null;
+			foreach (var item in navItems)
+			{
+				bool on = item.Key == page;
+				item.Value.Background = on ? GoldSoft : Brushes.Transparent;
+				((item.Value.Child as StackPanel)?.Children[0] as TextBlock).Foreground = on ? Gold : Muted;
+				((item.Value.Child as StackPanel)?.Children[1] as TextBlock).Foreground = on ? Text : Muted;
+			}
+			var view = pages[page]();
+			view.Opacity = 0;
+			content.Content = view;
+			view.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(160)));
+		}
+
+		// ---------- pages ----------
+
+		private FrameworkElement HomePage()
+		{
+			var page = Page("Home", "What the app sees right now.");
+			var grid = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 0) };
+			var hs = StatusCard("", "Hearthstone");
+			var you = StatusCard("", "You");
+			var game = StatusCard("", "Current game");
+			var update = StatusCard("", "Updates");
+			grid.Children.Add(hs.Card);
+			grid.Children.Add(you.Card);
+			grid.Children.Add(game.Card);
+			grid.Children.Add(update.Card);
+			page.Children.Add(grid);
+
+			page.Children.Add(Section("Quick actions"));
+			var actions = new WrapPanel();
+			actions.Children.Add(PrimaryButton("", "Open stats page", StatsPage.Open));
+			actions.Children.Add(SecondaryButton("", "Move & resize overlays", () =>
+			{
+				Settings.Instance.editOverlays = true;
+				Settings.Save();
+				Notify("Move & resize is on: it shows in Battlegrounds. Press Done there when you are finished.");
+			}));
+			actions.Children.Add(SecondaryButton("", "Open data folder", () => OpenFolder(Settings.Folder)));
+			page.Children.Add(actions);
+
+			refreshPage = () =>
+			{
+				bool running = Hearthstone.IsRunning;
+				hs.Set(running ? "Running" : "Not running", running ? Green : Muted,
+					running ? (Program.LogFile != null ? "Reading " + Path.GetFileName(Program.LogFile) : "Waiting for the game log... restart Hearthstone once if this stays.") : "Start Hearthstone and the overlay appears on top of it.");
+				string tag = ClientInfo.BattleTag();
+				var (solo, duos) = ClientInfo.Rating();
+				int rating = Math.Max(solo, duos);
+				you.Set(tag ?? "Not seen yet", tag != null ? Text : Muted,
+					rating > 0 ? $"Rating {rating:N0} ({(duos > 0 ? "Duos" : "Solo")}, from the leaderboard)" : "Your rating shows during a game if you are on the leaderboard.");
+				var g = Core.Game;
+				if (g.IsInMenu || !g.IsBattlegroundsMatch)
+				{
+					game.Set(g.CurrentMode == "BACON" ? "In the Battlegrounds menu" : "No game", Muted, "Tribes and boards show here during a Battlegrounds game.");
+				}
+				else
+				{
+					string tribes = LobbyTribes.Seen.Count == 0 ? "tribes: looking..." : "Tribes: " + string.Join(", ", LobbyTribes.Seen.Select(TribeName)) + (LobbyTribes.Seen.Count < 5 ? " (still looking)" : "");
+					game.Set((g.IsBattlegroundsDuosMatch ? "Duos" : "Solo") + $", turn {g.GetTurnNumber()}", Gold, tribes);
+				}
+				update.Set(Updater.Available != null ? $"Version {Updater.Available} is out" : "Version " + BGCompanionPlugin.PluginVersion,
+					Updater.Available != null ? Gold : Text, Updater.Available != null ? "Open Updates to install it." : Updater.Status);
+			};
+			refreshPage();
+			return page;
+		}
+
+		private FrameworkElement OverlaysPage()
+		{
+			var s = Settings.Instance;
+			var page = Page("Overlays", "What shows on top of Hearthstone during Battlegrounds.");
+			var shown = Group(page, "In game");
+			Toggle(shown, "Player levels", "Tavern tier badges on the leaderboard.", s.showTierBadges, v => s.showTierBadges = v);
+			Toggle(shown, "Tribes", "The lobby's tribes, with your favourites highlighted.", s.showTribes, v => s.showTribes = v);
+			Toggle(shown, "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v);
+			Toggle(shown, "Opponent boards on hover", "Hover an opponent on the leaderboard to see their board from your last fight.", s.showOpponentBoards, v => s.showOpponentBoards = v);
+			Toggle(shown, "Player MMRs", "Needs the other players' names, which the game log does not have, so this is usually empty.", s.showTileLabels, v => s.showTileLabels = v);
+
+			var stats = Group(page, "Statistics");
+			Toggle(stats, "Match history", "Your session: MMR, games, placements.", s.sessionWindowOpen, v => s.sessionWindowOpen = v);
+			Toggle(stats, "Top compositions", "Popular comps for the lobby, when comp data is available.", s.showCompsPanel, v => s.showCompsPanel = v);
+
+			var duos = Group(page, "Duos only");
+			Toggle(duos, "Team MMR", null, s.showTeamPanel, v => s.showTeamPanel = v);
+			Toggle(duos, "Partner's Dark Gift", null, s.showPartnerGifts, v => s.showPartnerGifts = v);
+
+			var layout = Group(page, "Layout");
+			Slider(layout, "Opponent board size", s.opponentBoardScale, 0.6, 2.0, v => s.opponentBoardScale = v);
+			var row = new WrapPanel { Margin = new Thickness(16, 6, 16, 14) };
+			row.Children.Add(SecondaryButton("", "Move & resize overlays", () =>
+			{
+				s.editOverlays = true;
+				Settings.Save();
+				Notify("Move & resize is on: it shows in Battlegrounds. Press Done there when you are finished.");
+			}));
+			row.Children.Add(SecondaryButton("", "Reset positions", () =>
+			{
+				OverlayMenu.ResetPositions();
+				Notify("Overlay positions reset.");
+			}));
+			layout.Children.Add(row);
+
+			page.Children.Add(Section("Favourite tribes"));
+			var fav = new WrapPanel();
+			var favourites = TribesStrip.Favourites();
+			foreach (var t in TribesStrip.Tribes.Where(t => t.Key != "ABERRATION").OrderBy(t => t.Value.Label))
+			{
+				string race = t.Key;
+				fav.Children.Add(Chip(t.Value.Label, favourites.Contains(race), on => TribesStrip.SetFavourite(race, on)));
+			}
+			page.Children.Add(fav);
+			return page;
+		}
+
+		private FrameworkElement StatisticsPage()
+		{
+			var page = Page("Statistics", "Your games, saved on this PC.");
+			var card = Group(page, null);
+			ActionRow(card, "", "Stats page", "Charts, heroes, placements, achievements, last fights.", "Open", StatsPage.Open, true);
+			ActionRow(card, "", "Remove games", "Take test or broken games out of your statistics.", "Choose...", GamesWindow.ShowWindow, false);
+			ActionRow(card, "", "Match history file", "MatchHistory.json, to back up or move to another PC.", "Show", ToolsWindow.OpenMatchHistory, false);
+			return page;
+		}
+
+		private FrameworkElement MinionFixPage()
+		{
+			var page = Page("Minion fix", "Stops minions dancing, swapping around and ending up out of position.");
+			var card = Group(page, null);
+			var status = new TextBlock { FontSize = 13, Margin = new Thickness(16, 14, 16, 0), TextWrapping = TextWrapping.Wrap };
+			card.Children.Add(status);
+			ToggleSwitch sw = null;
+			sw = Toggle(card, "Fix minion dancing", "Takes effect the next time Hearthstone starts. Close Hearthstone before changing it.",
+				DanceFix.Current == DanceFix.State.On, on =>
+				{
+					string msg = DanceFix.Apply(on);
+					Settings.Instance.fixMinionDance = DanceFix.Current == DanceFix.State.On;
+					if (msg != null)
+					{
+						Notify(msg);
+					}
+					sw.Show(DanceFix.Current == DanceFix.State.On);
+				});
+			page.Children.Add(Note("", "The fix is a BepInEx mod that changes the Hearthstone client, which Blizzard's terms do not allow. Use it at your own risk."));
+			page.Children.Add(Note("", "Made by RainWritesCode (Nomi's Kitchen). All credit for the fix goes to them.", "Open their GitHub", () => OpenUrl("https://github.com/RainWritesCode/NomisKitchenHDT")));
+			refreshPage = () =>
+			{
+				var state = DanceFix.Current;
+				status.Text = state == DanceFix.State.NotInstalled
+					? "Not installed. Run RolcsysTavernSetup.exe again and tick \"Fix minion dancing\" to add it."
+					: state == DanceFix.State.On ? "Installed and on." : "Installed, turned off.";
+				status.Foreground = state == DanceFix.State.On ? Green : state == DanceFix.State.Off ? Muted : Gold;
+				sw.IsEnabled = state != DanceFix.State.NotInstalled;
+			};
+			refreshPage();
+			return page;
+		}
+
+		private FrameworkElement UpdatesPage()
+		{
+			var page = Page("Updates", "New versions come from GitHub.");
+			var card = Group(page, null);
+			var head = new Grid { Margin = new Thickness(16, 16, 16, 16) };
+			head.ColumnDefinitions.Add(new ColumnDefinition());
+			head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+			var info = new StackPanel();
+			var title = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold };
+			var sub = new TextBlock { Foreground = Muted, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap };
+			info.Children.Add(title);
+			info.Children.Add(sub);
+			head.Children.Add(info);
+			var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+			Button check = null, install = null;
+			check = SecondaryButton("", "Check now", async () =>
+			{
+				check.IsEnabled = false;
+				sub.Text = "Checking...";
+				string msg = await Updater.CheckAsync(install: false, userAsked: true);
+				check.IsEnabled = true;
+				refreshPage?.Invoke();
+			});
+			install = PrimaryButton("", "Update now", async () =>
+			{
+				if (!Core.Game.IsInMenu)
+				{
+					Notify("Finish your game first: updating restarts the app.");
+					return;
+				}
+				install.IsEnabled = false;
+				sub.Text = "Downloading...";
+				string result = await Updater.CheckAsync(install: true, userAsked: true);
+				install.IsEnabled = true;
+				Program.FinishUpdate(result);
+				refreshPage?.Invoke();
+			});
+			buttons.Children.Add(check);
+			buttons.Children.Add(install);
+			Grid.SetColumn(buttons, 1);
+			head.Children.Add(buttons);
+			card.Children.Add(head);
+			Divider(card);
+			Toggle(card, "Update automatically", "Installs new versions between games (never during a match) and restarts the app.", Settings.Instance.autoUpdate, v => Settings.Instance.autoUpdate = v);
+			page.Children.Add(Note("", "See what changed in each version.", "Release notes", () => OpenUrl($"https://github.com/{Updater.Repository}/releases")));
+			refreshPage = () =>
+			{
+				bool available = Updater.Available != null;
+				title.Text = available ? $"Version {Updater.Available} is available" : $"Rolcsy's Tavern {BGCompanionPlugin.PluginVersion}";
+				title.Foreground = available ? Gold : Text;
+				if (sub.Text != "Checking..." && sub.Text != "Downloading...")
+				{
+					sub.Text = available ? $"You have {BGCompanionPlugin.PluginVersion}." : Updater.Status;
+				}
+				install.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+			};
+			refreshPage();
+			if (Updater.Available == null && Updater.LastCheck < DateTime.Now.AddMinutes(-10))
+			{
+				_ = Updater.CheckAsync(install: false, userAsked: false);
+			}
+			return page;
+		}
+
+		private FrameworkElement GeneralPage()
+		{
+			var s = Settings.Instance;
+			var page = Page("General", null);
+			var app = Group(page, "App");
+			Toggle(app, "Start with Windows", "Starts quietly in the tray when you log in.", Autostart.Enabled, v => Autostart.Enabled = v);
+			var hs = Group(page, "Hearthstone");
+			var folder = new TextBlock { Foreground = Muted, TextWrapping = TextWrapping.Wrap };
+			ActionRow(hs, "", "Hearthstone folder", null, "Change...", () =>
+			{
+				using var dlg = new System.Windows.Forms.FolderBrowserDialog { Description = "Pick the folder that contains Hearthstone.exe" };
+				if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+				{
+					if (!File.Exists(Path.Combine(dlg.SelectedPath, "Hearthstone.exe")))
+					{
+						Notify("There is no Hearthstone.exe in that folder.");
+						return;
+					}
+					s.hearthstoneFolder = dlg.SelectedPath;
+					Settings.Save();
+					Hearthstone.ForgetInstallFolder();
+				}
+			}, false, folder);
+			var data = Group(page, "Data and logs");
+			ActionRow(data, "", "Data folder", Settings.Folder, "Open", () => OpenFolder(Settings.Folder), false);
+			ActionRow(data, "", "Settings file", "For settings that have no switch here.", "Edit", () =>
+			{
+				Settings.Save();
+				Process.Start("notepad.exe", "\"" + Path.Combine(Settings.Folder, "BGCompanionSettings.xml") + "\"");
+			}, false);
+			ActionRow(data, "", "Reset settings", "Every setting back to its default.", "Reset", () =>
+			{
+				if (MessageBox.Show(this, "Reset all settings to their defaults?", "Rolcsy's Tavern", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+				{
+					Settings.Reset();
+					Notify("Settings reset.");
+				}
+			}, false);
+			var debug = Group(page, "Troubleshooting");
+			Toggle(debug, "Detailed logging", "Writes more to the log. Only needed when sending a log for a bug.", s.debugCore, v => s.debugCore = s.debugMmr = s.debugTribes = s.debugSession = s.debugTier7 = s.debugDarkGift = s.debugDeity = v);
+			refreshPage = () => folder.Text = Hearthstone.InstallFolder ?? "Not found yet (start Hearthstone once).";
+			refreshPage();
+			return page;
+		}
+
+		private FrameworkElement AboutPage()
+		{
+			var page = Page("About", null);
+			var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
+			head.Children.Add(Logo(56));
+			var name = new StackPanel { Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+			name.Children.Add(new TextBlock { Text = "Rolcsy's Tavern", FontFamily = Fonts.Title, FontSize = 26, Foreground = Gold });
+			name.Children.Add(new TextBlock { Text = "Version " + BGCompanionPlugin.PluginVersion + "  ·  a Battlegrounds companion by Rolcsy", Foreground = Muted, Margin = new Thickness(0, 4, 0, 0) });
+			head.Children.Add(name);
+			page.Children.Add(head);
+			var links = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
+			links.Children.Add(SecondaryButton("", "GitHub page", () => OpenUrl("https://github.com/" + Updater.Repository)));
+			links.Children.Add(SecondaryButton("", "Report a problem", () => OpenUrl("https://github.com/" + Updater.Repository + "/issues")));
+			page.Children.Add(links);
+			page.Children.Add(Section("Credits"));
+			foreach (var (who, what) in new[]
+			{
+				("RainWritesCode", "Nomi Can't Dance, the minion dancing fix (Nomi's Kitchen, MIT NON-AI)"),
+				("BepInEx, HarmonyX, MonoMod, Mono.Cecil", "loading the fix into Hearthstone"),
+				("HearthSim", "HearthDb game enums (MIT) and HearthstoneJSON card data and art"),
+				("The League of Moveable Type", "ChunkFive font (SIL Open Font License)"),
+				("bgrank.fly.dev", "the public Battlegrounds leaderboard mirror")
+			})
+			{
+				var row = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+				row.Children.Add(new TextBlock { Text = who, FontWeight = FontWeights.SemiBold });
+				row.Children.Add(new TextBlock { Text = what, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
+				page.Children.Add(row);
+			}
+			page.Children.Add(new TextBlock { Text = "A fan project, not affiliated with or endorsed by Blizzard Entertainment. Hearthstone is a trademark of Blizzard Entertainment.", Foreground = Muted, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
+			return page;
+		}
+
+		// ---------- building blocks ----------
+
+		private static StackPanel Page(string title, string subtitle)
+		{
+			var page = new StackPanel { MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
+			page.Children.Add(new TextBlock { Text = title, FontSize = 26, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 2) });
+			page.Children.Add(new TextBlock { Text = subtitle ?? "", Foreground = Muted, Margin = new Thickness(0, 0, 0, 18), Visibility = subtitle == null ? Visibility.Collapsed : Visibility.Visible });
+			return page;
+		}
+
+		private static TextBlock Section(string text) =>
+			new TextBlock { Text = text.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Muted, Margin = new Thickness(2, 20, 0, 8) };
+
+		private static StackPanel Group(StackPanel page, string title)
+		{
+			if (title != null)
+			{
+				page.Children.Add(Section(title));
+			}
+			var list = new StackPanel();
+			page.Children.Add(new Border { Background = CardBg, BorderBrush = CardLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Child = list, Margin = new Thickness(0, 0, 0, 4) });
+			return list;
+		}
+
+		private static void Divider(StackPanel list)
+		{
+			list.Children.Add(new Border { Height = 1, Background = CardLine, Margin = new Thickness(16, 0, 16, 0) });
+		}
+
+		private static ToggleSwitch Toggle(StackPanel list, string title, string hint, bool value, Action<bool> set)
+		{
+			if (list.Children.Count > 0 && !(list.Children[list.Children.Count - 1] is Border b && b.Height == 1))
+			{
+				Divider(list);
+			}
+			var grid = new Grid { Margin = new Thickness(16, 12, 16, 12) };
+			grid.ColumnDefinitions.Add(new ColumnDefinition());
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+			var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+			text.Children.Add(new TextBlock { Text = title });
+			if (!string.IsNullOrEmpty(hint))
+			{
+				text.Children.Add(new TextBlock { Text = hint, Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+			}
+			grid.Children.Add(text);
+			var sw = new ToggleSwitch { IsOn = value, VerticalAlignment = VerticalAlignment.Center };
+			sw.Toggled += on =>
+			{
+				set(on);
+				Settings.Save();
+			};
+			Grid.SetColumn(sw, 1);
+			grid.Children.Add(sw);
+			grid.Background = Brushes.Transparent;
+			grid.Cursor = Cursors.Hand;
+			grid.MouseLeftButtonUp += (s, e) =>
+			{
+				if (!(e.OriginalSource is DependencyObject d && IsInside(d, sw)) && sw.IsEnabled)
+				{
+					sw.IsOn = !sw.IsOn;
+				}
+			};
+			list.Children.Add(grid);
+			return sw;
+		}
+
+		private static bool IsInside(DependencyObject d, DependencyObject parent)
+		{
+			while (d != null)
+			{
+				if (d == parent)
+				{
+					return true;
+				}
+				d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+			}
+			return false;
+		}
+
+		private static void Slider(StackPanel list, string title, double value, double min, double max, Action<double> set)
+		{
+			if (list.Children.Count > 0)
+			{
+				Divider(list);
+			}
+			var grid = new Grid { Margin = new Thickness(16, 12, 16, 12) };
+			grid.ColumnDefinitions.Add(new ColumnDefinition());
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
+			grid.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center });
+			var label = new TextBlock { Text = $"{value:0.0}x", Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+			var slider = new System.Windows.Controls.Slider { Minimum = min, Maximum = max, Value = value, SmallChange = 0.1, LargeChange = 0.2, TickFrequency = 0.1, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center, Foreground = Gold };
+			slider.ValueChanged += (s, e) =>
+			{
+				set(e.NewValue);
+				label.Text = $"{e.NewValue:0.0}x";
+				Settings.Save();
+			};
+			Grid.SetColumn(slider, 1);
+			Grid.SetColumn(label, 2);
+			grid.Children.Add(slider);
+			grid.Children.Add(label);
+			list.Children.Add(grid);
+		}
+
+		private static void ActionRow(StackPanel list, string icon, string title, string hint, string button, Action click, bool primary, TextBlock extra = null)
+		{
+			if (list.Children.Count > 0)
+			{
+				Divider(list);
+			}
+			var grid = new Grid { Margin = new Thickness(16, 12, 16, 12) };
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+			grid.ColumnDefinitions.Add(new ColumnDefinition());
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+			grid.Children.Add(new TextBlock { Text = icon, FontFamily = Icons, FontSize = 18, Foreground = Gold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) });
+			var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+			text.Children.Add(new TextBlock { Text = title });
+			if (!string.IsNullOrEmpty(hint))
+			{
+				text.Children.Add(new TextBlock { Text = hint, Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+			}
+			if (extra != null)
+			{
+				extra.FontSize = 12;
+				extra.Margin = new Thickness(0, 2, 0, 0);
+				text.Children.Add(extra);
+			}
+			Grid.SetColumn(text, 1);
+			grid.Children.Add(text);
+			var btn = primary ? PrimaryButton(null, button, click) : SecondaryButton(null, button, click);
+			btn.Margin = new Thickness(12, 0, 0, 0);
+			Grid.SetColumn(btn, 2);
+			grid.Children.Add(btn);
+			list.Children.Add(grid);
+		}
+
+		private static Border Note(string icon, string text, string link = null, Action click = null)
+		{
+			var panel = new DockPanel();
+			var glyph = new TextBlock { Text = icon, FontFamily = Icons, FontSize = 16, Foreground = Gold, Margin = new Thickness(0, 1, 12, 0) };
+			DockPanel.SetDock(glyph, Dock.Left);
+			panel.Children.Add(glyph);
+			if (link != null)
+			{
+				var b = SecondaryButton(null, link, click);
+				b.Margin = new Thickness(12, 0, 0, 0);
+				DockPanel.SetDock(b, Dock.Right);
+				panel.Children.Add(b);
+			}
+			panel.Children.Add(new TextBlock { Text = text, Foreground = Muted, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+			return new Border { Child = panel, Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 10, 0, 0), CornerRadius = new CornerRadius(10), BorderBrush = CardLine, BorderThickness = new Thickness(1) };
+		}
+
+		private class Status
+		{
+			public Border Card;
+			public TextBlock Value;
+			public TextBlock Detail;
+
+			public void Set(string value, Brush brush, string detail)
+			{
+				Value.Text = value;
+				Value.Foreground = brush;
+				Detail.Text = detail ?? "";
+			}
+		}
+
+		private static Status StatusCard(string icon, string title)
+		{
+			var s = new Status();
+			var panel = new StackPanel();
+			var top = new StackPanel { Orientation = Orientation.Horizontal };
+			top.Children.Add(new TextBlock { Text = icon, FontFamily = Icons, FontSize = 14, Foreground = Gold, Margin = new Thickness(0, 1, 8, 0) });
+			top.Children.Add(new TextBlock { Text = title.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Muted });
+			panel.Children.Add(top);
+			s.Value = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4), TextTrimming = TextTrimming.CharacterEllipsis };
+			s.Detail = new TextBlock { Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+			panel.Children.Add(s.Value);
+			panel.Children.Add(s.Detail);
+			s.Card = new Border { Background = CardBg, BorderBrush = CardLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 14, 16, 16), Margin = new Thickness(6), MinHeight = 118, Child = panel };
+			return s;
+		}
+
+		private static Button PrimaryButton(string icon, string text, Action click) => MakeButton(icon, text, click, Gold, Br("#FF1A1408"), Br("#FFFFC75A"));
+
+		private static Button SecondaryButton(string icon, string text, Action click) => MakeButton(icon, text, click, Br("#FF2C3035"), Text, Hover);
+
+		private static Button MakeButton(string icon, string text, Action click, Brush bg, Brush fg, Brush hover)
+		{
+			var label = new StackPanel { Orientation = Orientation.Horizontal };
+			if (icon != null)
+			{
+				label.Children.Add(new TextBlock { Text = icon, FontFamily = Icons, FontSize = 14, Margin = new Thickness(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+			}
+			label.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold });
+			var border = new FrameworkElementFactory(typeof(Border));
+			border.Name = "bd";
+			border.SetValue(Border.BackgroundProperty, bg);
+			border.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+			border.SetValue(Border.PaddingProperty, new Thickness(14, 8, 14, 8));
+			var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+			presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+			border.AppendChild(presenter);
+			var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
+			var over = new Trigger { Property = IsMouseOverProperty, Value = true };
+			over.Setters.Add(new Setter(Border.BackgroundProperty, hover, "bd"));
+			template.Triggers.Add(over);
+			var disabled = new Trigger { Property = IsEnabledProperty, Value = false };
+			disabled.Setters.Add(new Setter(OpacityProperty, 0.5));
+			template.Triggers.Add(disabled);
+			var button = new Button { Content = label, Template = template, Foreground = fg, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 8, 8), FontFamily = Ui, FontSize = 13 };
+			button.Click += delegate { click?.Invoke(); };
+			return button;
+		}
+
+		private static Border Chip(string text, bool on, Action<bool> set)
+		{
+			var chip = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 8), BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+			var label = new TextBlock { Text = text };
+			chip.Child = label;
+			void Paint()
+			{
+				chip.Background = on ? GoldSoft : CardBg;
+				chip.BorderBrush = on ? Gold : CardLine;
+				label.Foreground = on ? Gold : Text;
+			}
+			Paint();
+			chip.MouseLeftButtonUp += delegate
+			{
+				on = !on;
+				set(on);
+				Paint();
+			};
+			return chip;
+		}
+
+		private void AddNav(Panel nav, string name, string icon)
+		{
+			var row = new StackPanel { Orientation = Orientation.Horizontal };
+			row.Children.Add(new TextBlock { Text = icon, FontFamily = Icons, FontSize = 16, Width = 22, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
+			row.Children.Add(new TextBlock { Text = name, Margin = new Thickness(10, 0, 0, 0), Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
+			var item = new Border { Child = row, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 2), Background = Brushes.Transparent, Cursor = Cursors.Hand };
+			item.MouseEnter += delegate
+			{
+				if (current != name)
+				{
+					item.Background = Hover;
+				}
+			};
+			item.MouseLeave += delegate
+			{
+				if (current != name)
+				{
+					item.Background = Brushes.Transparent;
+				}
+			};
+			item.MouseLeftButtonUp += delegate { Navigate(name); };
+			navItems[name] = item;
+			nav.Children.Add(item);
+		}
+
+		private static Button CaptionButton(string glyph, Action click, bool close)
+		{
+			var b = MakeButton(null, "", click, Brushes.Transparent, Muted, close ? Br("#FFC42B1C") : Hover);
+			b.Content = new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 10 };
+			b.Width = 46;
+			b.Height = 34;
+			b.Margin = new Thickness(0);
+			WindowChrome.SetIsHitTestVisibleInChrome(b, true);
+			return b;
+		}
+
+		private static FrameworkElement Logo(double size)
+		{
+			var canvas = new Canvas { Width = size, Height = size };
+			System.Windows.Shapes.Polygon Hex(double r, Brush fill)
+			{
+				var p = new System.Windows.Shapes.Polygon { Fill = fill };
+				for (int i = 0; i < 6; i++)
+				{
+					double a = Math.PI / 3 * i - Math.PI / 2;
+					p.Points.Add(new Point(size / 2 + r * Math.Cos(a), size / 2 + r * Math.Sin(a)));
+				}
+				return p;
+			}
+			canvas.Children.Add(Hex(size * 0.48, Gold));
+			canvas.Children.Add(Hex(size * 0.39, Br("#FF1C2022")));
+			canvas.Children.Add(Hex(size * 0.18, Gold));
+			return canvas;
+		}
+
+		private static string TribeName(HearthDb.Enums.Race race)
+		{
+			string key = race.ToString();
+			return TribesStrip.Tribes.TryGetValue(key, out var t) ? t.Label : key.Substring(0, 1) + key.Substring(1).ToLowerInvariant();
+		}
+
+		private void Notify(string text) => MessageBox.Show(this, text, "Rolcsy's Tavern", MessageBoxButton.OK, MessageBoxImage.Information);
+
+		private static void OpenFolder(string path)
+		{
+			Directory.CreateDirectory(path);
+			Process.Start("explorer.exe", "\"" + path + "\"");
+		}
+
+		private static void OpenUrl(string url)
+		{
+			try
+			{
+				Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+			}
+			catch
+			{
+			}
+		}
+
+		private static Brush Br(string hex)
+		{
+			var b = (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
+			b.Freeze();
+			return b;
+		}
+
+	}
+
+	/// <summary>A Windows 11 style on/off switch.</summary>
+	public class ToggleSwitch : Border
+	{
+		private static readonly Brush On = new SolidColorBrush(Color.FromRgb(242, 179, 61));
+		private static readonly Brush Off = new SolidColorBrush(Color.FromRgb(58, 63, 69));
+		private readonly Border knob;
+		private readonly TranslateTransform move = new TranslateTransform();
+		private bool isOn;
+
+		public event Action<bool> Toggled;
+
+		public ToggleSwitch()
+		{
+			Width = 44;
+			Height = 22;
+			CornerRadius = new CornerRadius(11);
+			Cursor = Cursors.Hand;
+			knob = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 0, 0, 0), RenderTransform = move };
+			Child = knob;
+			Paint(false);
+			MouseLeftButtonUp += (s, e) =>
+			{
+				if (IsEnabled)
+				{
+					IsOn = !IsOn;
+					e.Handled = true;
+				}
+			};
+			IsEnabledChanged += delegate { Opacity = IsEnabled ? 1.0 : 0.4; };
+		}
+
+		public bool IsOn
+		{
+			get => isOn;
+			set
+			{
+				if (value == isOn)
+				{
+					return;
+				}
+				isOn = value;
+				Paint(true);
+				Toggled?.Invoke(value);
+			}
+		}
+
+		/// <summary>Sets the state without raising Toggled.</summary>
+		public void Show(bool on)
+		{
+			isOn = on;
+			Paint(false);
+		}
+
+		private void Paint(bool animate)
+		{
+			Background = isOn ? On : Off;
+			knob.Background = isOn ? new SolidColorBrush(Color.FromRgb(26, 20, 8)) : Brushes.White;
+			double to = isOn ? 22 : 0;
+			if (animate)
+			{
+				move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(120)) { EasingFunction = new QuadraticEase() });
+			}
+			else
+			{
+				move.BeginAnimation(TranslateTransform.XProperty, null);
+				move.X = to;
+			}
+		}
+	}
+}

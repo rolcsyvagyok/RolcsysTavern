@@ -17,6 +17,11 @@ public class ToolsWindow : Window
 
 	public static void ShowWindow()
 	{
+		RolcsysBGHelper.App.MainWindow.ShowWindow("General");
+	}
+
+	private static void ShowOldWindow()
+	{
 		if (instance == null)
 		{
 			instance = new ToolsWindow();

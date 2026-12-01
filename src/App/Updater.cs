@@ -27,6 +27,11 @@ namespace RolcsysBGHelper.App
 
 		public static string Status { get; private set; } = "not checked yet";
 
+		/// <summary>A newer version found by the last check, or null.</summary>
+		public static Version Available { get; private set; }
+
+		public static DateTime LastCheck { get; private set; } = DateTime.MinValue;
+
 		public static string AppFolder => AppDomain.CurrentDomain.BaseDirectory;
 
 		/// <summary>Removes files left over from the previous update.</summary>
@@ -77,6 +82,8 @@ namespace RolcsysBGHelper.App
 				{
 					throw new Exception("release has no version tag");
 				}
+				LastCheck = DateTime.Now;
+				Available = latest > current ? latest : null;
 				if (latest <= current)
 				{
 					Status = $"up to date ({current})";
