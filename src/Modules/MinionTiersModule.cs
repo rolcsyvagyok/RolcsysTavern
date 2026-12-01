@@ -16,14 +16,13 @@ using RolcsysBGHelper.Game;
 namespace BGCompanion;
 
 /// <summary>
-/// Tavern tier buttons (1-7) at the top of the screen. Clicking one lists the minions (and tavern spells) of that
-/// tier that can show up in this lobby, one column per tribe. Hovering a minion shows its text.
+/// Tavern tier buttons (1-7) at the top of the screen, like HDT's. Clicking one lists the minions (and tavern spells)
+/// of that tier that can show up in this lobby, grouped by tribe, with card-type and keyword filters on the left.
+/// Hovering a card shows it.
 /// </summary>
 public class MinionTiersModule : Module
 {
 	private const string EditName = "Minion tiers";
-
-	private const double ColumnWidth = 150.0;
 
 	private static readonly Regex Markup = new Regex(@"<[^>]+>|\[x\]|[$#](?=\d)|\{\d+\}", RegexOptions.Compiled);
 
@@ -34,6 +33,24 @@ public class MinionTiersModule : Module
 	private Border listHost;
 
 	private TextBlock details;
+
+	private TextBlock turnText;
+
+	private Image preview;
+
+	private Border previewBox;
+
+	private ScrollViewer scroller;
+
+	/// <summary>Card type filter: a tribe, "ALL", "NEUTRAL", "SPELL", or null for everything.</summary>
+	private string typeFilter;
+
+	/// <summary>Keyword filter (Battlecry, Deathrattle...), or null.</summary>
+	private string keywordFilter;
+
+	private static readonly Regex Bold = new Regex(@"<b>(.*?)</b>", RegexOptions.Compiled);
+
+	private static readonly Dictionary<string, ImageSource> tiles = new Dictionary<string, ImageSource>();
 
 	private readonly List<Border> tierButtons = new List<Border>();
 
@@ -66,33 +83,55 @@ public class MinionTiersModule : Module
 		}
 		details = new TextBlock
 		{
-			Foreground = Theme.Muted,
+			Foreground = Brushes.White,
 			FontSize = 12.0,
 			TextWrapping = TextWrapping.Wrap,
-			Margin = new Thickness(10.0, 6.0, 10.0, 8.0),
-			Text = "Hover a minion to read it."
+			Margin = new Thickness(8.0, 6.0, 8.0, 8.0)
+		};
+		preview = new Image { Width = 210.0, Stretch = Stretch.Uniform };
+		var previewStack = new StackPanel();
+		previewStack.Children.Add(preview);
+		previewStack.Children.Add(details);
+		previewBox = new Border
+		{
+			Child = previewStack,
+			Width = 214.0,
+			Visibility = Visibility.Hidden,
+			VerticalAlignment = VerticalAlignment.Top,
+			Margin = new Thickness(6.0, 0.0, 0.0, 0.0),
+			IsHitTestVisible = false
 		};
 		listHost = new Border
 		{
 			Visibility = Visibility.Collapsed,
-			Background = new SolidColorBrush(Color.FromArgb(235, 22, 24, 27)),
-			BorderBrush = Theme.GoldLine,
-			BorderThickness = new Thickness(1.0),
-			CornerRadius = new CornerRadius(6.0),
-			Margin = new Thickness(0.0, 4.0, 0.0, 0.0)
+			HorizontalAlignment = HorizontalAlignment.Center,
+			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
 		};
 		var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
 		var barPlate = new Border
 		{
 			Child = bar,
-			Background = new SolidColorBrush(Color.FromArgb(200, 18, 20, 22)),
-			BorderBrush = Theme.GoldLine,
-			BorderThickness = new Thickness(1.0),
-			CornerRadius = new CornerRadius(16.0),
-			Padding = new Thickness(6.0, 2.0, 6.0, 2.0),
-			HorizontalAlignment = HorizontalAlignment.Center
+			Background = new SolidColorBrush(Color.FromArgb(215, 18, 20, 22)),
+			BorderBrush = Theme.Gold,
+			BorderThickness = new Thickness(1.5),
+			CornerRadius = new CornerRadius(18.0),
+			Padding = new Thickness(8.0, 2.0, 8.0, 2.0),
+			VerticalAlignment = VerticalAlignment.Center
 		};
-		stack.Children.Add(barPlate);
+		turnText = new TextBlock { FontFamily = Theme.TitleFont, FontSize = 20.0, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+		var turnBox = new Border
+		{
+			Child = turnText,
+			Background = new SolidColorBrush(Color.FromArgb(235, 22, 24, 27)),
+			CornerRadius = new CornerRadius(4.0),
+			Padding = new Thickness(12.0, 4.0, 12.0, 4.0),
+			Margin = new Thickness(0.0, 0.0, 8.0, 0.0),
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		var barRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+		barRow.Children.Add(turnBox);
+		barRow.Children.Add(barPlate);
+		stack.Children.Add(barRow);
 		stack.Children.Add(listHost);
 		root = new Border
 		{
@@ -146,6 +185,15 @@ public class MinionTiersModule : Module
 		{
 			transform.ScaleX = transform.ScaleY = scale;
 		}
+		string turn = "Turn " + Math.Max(1, inGame ? game.GetTurnNumber() : 1);
+		if (turnText.Text != turn)
+		{
+			turnText.Text = turn;
+		}
+		if (scroller != null)
+		{
+			scroller.MaxHeight = Math.Max(200.0, Core.OverlayWindow.Height * 0.82 / scale);
+		}
 		int myTier = inGame ? (game.Player.Hero?.GetTag(HearthDb.Enums.GameTag.PLAYER_TECH_LEVEL) ?? 0) : 0;
 		if (myTier != shownMyTier)
 		{
@@ -154,7 +202,7 @@ public class MinionTiersModule : Module
 		}
 		if (selectedTier > 0)
 		{
-			string key = selectedTier + "|" + string.Join(",", LobbyTribes.Seen.OrderBy(t => t)) + "|" + game.IsBattlegroundsDuosMatch;
+			string key = selectedTier + "|" + typeFilter + "|" + keywordFilter + "|" + string.Join(",", LobbyTribes.Seen.OrderBy(t => t)) + "|" + game.IsBattlegroundsDuosMatch;
 			if (key != shownKey)
 			{
 				shownKey = key;
@@ -248,105 +296,348 @@ public class MinionTiersModule : Module
 	{
 		var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
 		bool complete = LobbyTribes.Complete;
-		var cards = CardDb.All.Where(c => c.TechLevel == tier && (c.IsBaconPoolMinion || c.IsBaconPoolSpell) && (duos || !c.IsDuosExclusive) && InLobby(c, tribes, complete)).ToList();
-		var columns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6.0, 6.0, 6.0, 0.0) };
+		var pool = CardDb.All.Where(c => c.TechLevel == tier && (c.IsBaconPoolMinion || c.IsBaconPoolSpell) && (duos || !c.IsDuosExclusive) && InLobby(c, tribes, complete)).ToList();
+		// Sections in HDT's order: each lobby tribe, then minions of every tribe, neutral minions, spells.
+		var sections = new List<(string Key, string Title, List<Card> Cards)>();
 		foreach (string tribe in tribes.OrderBy(TribeLabel))
 		{
-			AddColumn(columns, TribeLabel(tribe), cards.Where(c => c.IsBaconPoolMinion && (c.Races.Contains(tribe) || (c.Races.Length == 0 && c.AssociatedRaces.Contains(tribe)))).OrderBy(c => c.Name));
+			sections.Add((tribe, Plural(TribeLabel(tribe)), pool.Where(c => c.IsBaconPoolMinion && (c.Races.Contains(tribe) || (c.Races.Length == 0 && c.AssociatedRaces.Contains(tribe)))).OrderBy(c => c.Name).ToList()));
 		}
-		AddColumn(columns, "All tribes", cards.Where(c => c.IsBaconPoolMinion && c.Races.Contains("ALL")).OrderBy(c => c.Name));
-		AddColumn(columns, "Neutral", cards.Where(c => c.IsBaconPoolMinion && c.Races.Length == 0 && c.AssociatedRaces.Length == 0).OrderBy(c => c.Name));
-		AddColumn(columns, "Spells", cards.Where(c => c.IsBaconPoolSpell).OrderBy(c => c.Name));
-		var content = new StackPanel();
-		var title = new TextBlock
+		sections.Add(("ALL", "All tribes", pool.Where(c => c.IsBaconPoolMinion && c.Races.Contains("ALL")).OrderBy(c => c.Name).ToList()));
+		sections.Add(("NEUTRAL", "Neutral", pool.Where(c => c.IsBaconPoolMinion && c.Races.Length == 0 && c.AssociatedRaces.Length == 0).OrderBy(c => c.Name).ToList()));
+		sections.Add(("SPELL", "Spells", pool.Where(c => c.IsBaconPoolSpell).OrderBy(c => c.Cost).ThenBy(c => c.Name).ToList()));
+		sections.RemoveAll(x => x.Cards.Count == 0);
+		if (typeFilter != null && !sections.Any(x => x.Key == typeFilter))
 		{
-			Text = $"Tavern tier {tier}" + (complete ? "" : tribes.Count == 0 ? "  ·  lobby tribes not found yet: showing neutral minions and spells" : $"  ·  showing the {tribes.Count} tribe(s) found so far"),
-			FontFamily = Theme.TitleFont,
-			FontSize = 14.0,
-			Foreground = Theme.Gold,
-			Margin = new Thickness(10.0, 8.0, 10.0, 0.0)
+			typeFilter = null;
+		}
+		var keywords = pool.SelectMany(Keywords).Distinct().OrderBy(k => k).ToList();
+		if (keywordFilter != null && !keywords.Contains(keywordFilter))
+		{
+			keywordFilter = null;
+		}
+
+		var list = new StackPanel { Width = 250.0 };
+		if (!complete)
+		{
+			list.Children.Add(new TextBlock
+			{
+				Text = tribes.Count == 0 ? "Lobby tribes not found yet: neutral minions and spells only." : $"Showing the {tribes.Count} tribe(s) found so far.",
+				Foreground = Theme.Muted,
+				FontSize = 11.0,
+				TextWrapping = TextWrapping.Wrap,
+				Margin = new Thickness(6.0, 0.0, 6.0, 4.0)
+			});
+		}
+		int shown = 0;
+		foreach (var (key, title, cards) in sections)
+		{
+			if (typeFilter != null && key != typeFilter)
+			{
+				continue;
+			}
+			var rows = cards.Where(c => keywordFilter == null || Keywords(c).Contains(keywordFilter)).ToList();
+			if (rows.Count == 0)
+			{
+				continue;
+			}
+			list.Children.Add(SectionHeader(title));
+			foreach (var card in rows)
+			{
+				list.Children.Add(Row(card));
+				shown++;
+			}
+		}
+		if (shown == 0)
+		{
+			list.Children.Add(new TextBlock { Text = "Nothing matches the filters.", Foreground = Theme.Muted, Margin = new Thickness(8.0) });
+		}
+		scroller = new ScrollViewer
+		{
+			Content = list,
+			VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+			MaxHeight = Math.Max(200.0, Core.OverlayWindow.Height * 0.82)
 		};
-		content.Children.Add(title);
-		content.Children.Add(columns);
-		details.Text = "Hover a minion to read it.";
-		content.Children.Add(details);
-		listHost.Child = content;
-		Log.Debug($"minion tiers: tier {tier}, {cards.Count} cards, tribes {string.Join(",", tribes)}");
+		var listFrame = new Border
+		{
+			Child = scroller,
+			Background = new SolidColorBrush(Color.FromArgb(235, 16, 18, 20)),
+			BorderBrush = Brushes.Black,
+			BorderThickness = new Thickness(1.0),
+			VerticalAlignment = VerticalAlignment.Top
+		};
+		var row = new StackPanel { Orientation = Orientation.Horizontal };
+		row.Children.Add(Filters(sections.Select(x => x.Key).ToList(), keywords));
+		row.Children.Add(listFrame);
+		row.Children.Add(previewBox);
+		previewBox.Visibility = Visibility.Hidden;
+		listHost.Child = row;
+		Log.Debug($"minion tiers: tier {tier}, {pool.Count} cards, tribes {string.Join(",", tribes)}, filter {typeFilter ?? "-"}/{keywordFilter ?? "-"}");
 	}
 
-	private void AddColumn(Panel columns, string header, IEnumerable<Card> cards)
+	private static string Plural(string label) => label.EndsWith("s", StringComparison.Ordinal) ? label : label + "s";
+
+	/// <summary>Keywords of a card, from the bold words in its text (so new ones like Rally show up by themselves).</summary>
+	private static IEnumerable<string> Keywords(Card card)
 	{
-		var list = cards.ToList();
-		if (list.Count == 0)
+		var found = new HashSet<string>();
+		string text = card.Text ?? "";
+		foreach (Match m in Bold.Matches(text))
 		{
-			return;
+			string k = Regex.Replace(m.Groups[1].Value, @"\(\d+\)|[:.\d]", "").Trim();
+			if (k.Length >= 3 && k.Length <= 20 && !k.Contains("<"))
+			{
+				found.Add(System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(k.ToLowerInvariant()));
+			}
 		}
-		var column = new StackPanel { Width = ColumnWidth, Margin = new Thickness(4.0, 0.0, 4.0, 0.0) };
-		column.Children.Add(new TextBlock
+		if (text.IndexOf("end of your turn", StringComparison.OrdinalIgnoreCase) >= 0)
 		{
-			Text = header.ToUpperInvariant() + $"  {list.Count}",
-			FontSize = 11.0,
-			FontWeight = FontWeights.SemiBold,
-			Foreground = Theme.Muted,
-			Margin = new Thickness(2.0, 4.0, 0.0, 4.0)
+			found.Add("End Of Turn");
+		}
+		return found;
+	}
+
+	private FrameworkElement Filters(List<string> types, List<string> keywords)
+	{
+		var panel = new StackPanel { Width = 230.0 };
+		panel.Children.Add(FilterHeader("Card Types"));
+		var icons = new WrapPanel { Margin = new Thickness(6.0, 6.0, 6.0, 8.0) };
+		foreach (string type in types)
+		{
+			icons.Children.Add(TypeButton(type));
+		}
+		panel.Children.Add(icons);
+		if (keywords.Count > 0)
+		{
+			panel.Children.Add(FilterHeader("Mechanics"));
+			foreach (string k in keywords)
+			{
+				panel.Children.Add(KeywordButton(k));
+			}
+		}
+		return new Border
+		{
+			Child = panel,
+			Background = new SolidColorBrush(Color.FromArgb(238, 30, 33, 36)),
+			BorderBrush = Brushes.Black,
+			BorderThickness = new Thickness(1.0),
+			Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
+			VerticalAlignment = VerticalAlignment.Top
+		};
+	}
+
+	private static FrameworkElement FilterHeader(string text)
+	{
+		var b = new Border
+		{
+			Background = new SolidColorBrush(Color.FromRgb(22, 24, 27)),
+			Padding = new Thickness(0.0, 7.0, 0.0, 7.0)
+		};
+		b.Child = Theme.CenteredText(text, Theme.TitleFont, 15.0, Brushes.White, outline: true);
+		return b;
+	}
+
+	private FrameworkElement TypeButton(string type)
+	{
+		Brush fill = type == "ALL" ? Theme.Frozen(Color.FromRgb(120, 80, 150))
+			: type == "NEUTRAL" ? Theme.Frozen(Color.FromRgb(110, 100, 90))
+			: type == "SPELL" ? Theme.Frozen(Color.FromRgb(200, 150, 40))
+			: (Brush)TribesStrip.IconBrush(type) ?? Theme.Muted;
+		string caption = type == "ALL" ? "ALL" : type == "NEUTRAL" ? "NEUTRAL" : type == "SPELL" ? "SPELL" : TribeLabel(type).ToUpperInvariant();
+		bool on = typeFilter == type;
+		var circle = new Ellipse
+		{
+			Width = 34.0,
+			Height = 34.0,
+			Fill = fill,
+			Stroke = on ? Theme.Gold : Brushes.Black,
+			StrokeThickness = on ? 2.5 : 1.5
+		};
+		var stackp = new StackPanel { Margin = new Thickness(2.0, 0.0, 2.0, 4.0), Width = 40.0 };
+		stackp.Children.Add(circle);
+		stackp.Children.Add(new Border
+		{
+			Background = Brushes.Black,
+			CornerRadius = new CornerRadius(2.0),
+			Margin = new Thickness(0.0, -6.0, 0.0, 0.0),
+			HorizontalAlignment = HorizontalAlignment.Center,
+			Child = new TextBlock { Text = caption, FontSize = 7.5, Foreground = Brushes.White, Margin = new Thickness(2.0, 0.0, 2.0, 0.0) }
 		});
-		foreach (var card in list)
+		var host = new Border { Child = stackp, Background = Brushes.Transparent, Cursor = Cursors.Hand, Opacity = typeFilter == null || on ? 1.0 : 0.55 };
+		host.MouseLeftButtonUp += (s, e) =>
 		{
-			column.Children.Add(Row(card));
+			typeFilter = on ? null : type;
+			shownKey = null;
+			e.Handled = true;
+		};
+		return host;
+	}
+
+	private FrameworkElement KeywordButton(string keyword)
+	{
+		bool on = keywordFilter == keyword;
+		var b = new Border
+		{
+			Background = on ? new SolidColorBrush(Color.FromArgb(110, 242, 179, 61)) : new SolidColorBrush(Color.FromRgb(38, 42, 46)),
+			BorderBrush = Brushes.Black,
+			BorderThickness = new Thickness(0.0, 0.0, 0.0, 1.0),
+			Padding = new Thickness(0.0, 6.0, 0.0, 6.0),
+			Cursor = Cursors.Hand,
+			Child = new TextBlock { Text = keyword, Foreground = Brushes.White, FontSize = 12.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center }
+		};
+		b.MouseEnter += delegate
+		{
+			if (!on)
+			{
+				b.Background = new SolidColorBrush(Color.FromRgb(52, 57, 62));
+			}
+		};
+		b.MouseLeave += delegate
+		{
+			if (!on)
+			{
+				b.Background = new SolidColorBrush(Color.FromRgb(38, 42, 46));
+			}
+		};
+		b.MouseLeftButtonUp += (s, e) =>
+		{
+			keywordFilter = on ? null : keyword;
+			shownKey = null;
+			e.Handled = true;
+		};
+		return b;
+	}
+
+	private static FrameworkElement SectionHeader(string title)
+	{
+		var b = new Border
+		{
+			Background = new LinearGradientBrush(Color.FromRgb(36, 62, 98), Color.FromRgb(24, 40, 66), 90.0),
+			BorderBrush = Brushes.Black,
+			BorderThickness = new Thickness(0.0, 1.0, 0.0, 1.0),
+			Height = 28.0,
+			Margin = new Thickness(0.0, 4.0, 0.0, 0.0)
+		};
+		var text = Theme.CenteredText(title, Theme.TitleFont, 15.0, Brushes.White, outline: true);
+		((FrameworkElement)text).HorizontalAlignment = HorizontalAlignment.Left;
+		((FrameworkElement)text).Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
+		b.Child = text;
+		return b;
+	}
+
+	private static ImageSource Tile(string cardId)
+	{
+		if (tiles.TryGetValue(cardId, out var img))
+		{
+			return img;
 		}
-		columns.Children.Add(column);
+		try
+		{
+			var bmp = new System.Windows.Media.Imaging.BitmapImage();
+			bmp.BeginInit();
+			bmp.UriSource = new Uri("https://art.hearthstonejson.com/v1/tiles/" + cardId + ".png");
+			bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+			bmp.EndInit();
+			img = bmp;
+		}
+		catch
+		{
+			img = null;
+		}
+		tiles[cardId] = img;
+		return img;
 	}
 
 	private FrameworkElement Row(Card card)
 	{
-		var grid = new Grid { Margin = new Thickness(0.0, 1.0, 0.0, 1.0), Background = Brushes.Transparent };
-		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28.0) });
-		grid.ColumnDefinitions.Add(new ColumnDefinition());
-		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-		var art = new Ellipse
+		const double height = 38.0;
+		var grid = new Grid { Height = height, ClipToBounds = true, Background = new SolidColorBrush(Color.FromRgb(27, 29, 32)), Cursor = Cursors.Hand };
+		var art = Tile(card.Id);
+		if (art != null)
 		{
-			Width = 24.0,
-			Height = 24.0,
-			Fill = DeityIcon.ArtBrush(card.Id) ?? (Brush)Theme.Muted,
-			Stroke = Theme.GoldLine,
-			StrokeThickness = 1.0
-		};
-		grid.Children.Add(art);
-		var name = new TextBlock
-		{
-			Text = card.Name,
-			FontSize = 12.0,
-			Foreground = Brushes.White,
-			TextTrimming = TextTrimming.CharacterEllipsis,
-			VerticalAlignment = VerticalAlignment.Center,
-			Margin = new Thickness(4.0, 0.0, 4.0, 0.0)
-		};
-		Grid.SetColumn(name, 1);
-		grid.Children.Add(name);
-		if (card.IsBaconPoolMinion)
-		{
-			var stats = new TextBlock
+			grid.Children.Add(new Image
 			{
-				Text = $"{card.Attack}/{card.Health}",
-				FontSize = 11.0,
-				Foreground = Theme.Muted,
+				Source = art,
+				Stretch = Stretch.UniformToFill,
+				Width = 175.0,
+				HorizontalAlignment = HorizontalAlignment.Right,
 				VerticalAlignment = VerticalAlignment.Center
-			};
-			Grid.SetColumn(stats, 2);
-			grid.Children.Add(stats);
+			});
 		}
-		grid.MouseEnter += delegate
+		// Art fades into the dark on the left, where the name is.
+		var fade = new LinearGradientBrush { StartPoint = new Point(0.0, 0.5), EndPoint = new Point(1.0, 0.5) };
+		fade.GradientStops.Add(new GradientStop(Color.FromRgb(27, 29, 32), 0.28));
+		fade.GradientStops.Add(new GradientStop(Color.FromArgb(0, 27, 29, 32), 0.7));
+		grid.Children.Add(new Rectangle { Fill = fade, IsHitTestVisible = false });
+		var name = Theme.CenteredText(card.Name, Theme.TitleFont, 14.0, Brushes.White, outline: true, null, 2.6);
+		((FrameworkElement)name).HorizontalAlignment = HorizontalAlignment.Left;
+		((FrameworkElement)name).Margin = new Thickness(8.0, 0.0, card.IsBaconPoolSpell ? 34.0 : 6.0, 0.0);
+		grid.Children.Add(name);
+		if (card.IsBaconPoolSpell)
 		{
-			grid.Background = new SolidColorBrush(Color.FromArgb(40, 242, 179, 61));
-			string text = Markup.Replace(card.Text ?? "", "").Replace("\n", " ").Replace("  ", " ").Trim();
-			details.Text = card.Name + (card.IsBaconPoolMinion ? $"  {card.Attack}/{card.Health}" : "") + (text.Length > 0 ? "  —  " + text : "");
-			details.Foreground = Brushes.White;
-		};
-		grid.MouseLeave += delegate
+			var coin = new Grid { Width = 24.0, Height = 24.0, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0.0, 0.0, 6.0, 0.0) };
+			coin.Children.Add(new Ellipse
+			{
+				Fill = new RadialGradientBrush(Color.FromRgb(255, 214, 102), Color.FromRgb(196, 134, 22)),
+				Stroke = Brushes.Black,
+				StrokeThickness = 1.5
+			});
+			coin.Children.Add(Theme.CenteredText(card.Cost.ToString(), Theme.TitleFont, 13.0, Brushes.Black, outline: false));
+			grid.Children.Add(coin);
+		}
+		var frame = new Border
 		{
-			grid.Background = Brushes.Transparent;
+			Child = grid,
+			BorderBrush = Brushes.Black,
+			BorderThickness = new Thickness(0.0, 0.0, 0.0, 1.0)
 		};
-		return grid;
+		frame.MouseEnter += delegate
+		{
+			frame.BorderBrush = Theme.Gold;
+			frame.BorderThickness = new Thickness(1.0);
+			ShowCard(card, frame);
+		};
+		frame.MouseLeave += delegate
+		{
+			frame.BorderBrush = Brushes.Black;
+			frame.BorderThickness = new Thickness(0.0, 0.0, 0.0, 1.0);
+			previewBox.Visibility = Visibility.Hidden;
+		};
+		return frame;
+	}
+
+	/// <summary>The card itself next to the list (Battlegrounds render from HearthstoneJSON), with its text under it.</summary>
+	private void ShowCard(Card card, FrameworkElement row)
+	{
+		string text = Markup.Replace(card.Text ?? "", "").Replace("\n", " ").Replace("  ", " ").Trim();
+		details.Text = card.Name + (card.IsBaconPoolMinion ? $"  {card.Attack}/{card.Health}" : "") + (text.Length > 0 ? "\n" + text : "");
+		try
+		{
+			var bmp = new System.Windows.Media.Imaging.BitmapImage();
+			bmp.BeginInit();
+			bmp.UriSource = new Uri("https://art.hearthstonejson.com/v1/bgs/latest/enUS/256x/" + card.Id + ".png");
+			bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+			bmp.EndInit();
+			preview.Source = bmp;
+			preview.Visibility = Visibility.Visible;
+			bmp.DownloadFailed += delegate { preview.Visibility = Visibility.Collapsed; };
+		}
+		catch
+		{
+			preview.Visibility = Visibility.Collapsed;
+		}
+		previewBox.Background = new SolidColorBrush(Color.FromArgb(225, 16, 18, 20));
+		// Line the card up with the hovered row.
+		try
+		{
+			double y = row.TranslatePoint(new Point(0.0, 0.0), listHost).Y;
+			previewBox.Margin = new Thickness(6.0, Math.Max(0.0, y - 60.0), 0.0, 0.0);
+		}
+		catch
+		{
+		}
+		previewBox.Visibility = Visibility.Visible;
 	}
 
 	private static string TribeLabel(string tribe)

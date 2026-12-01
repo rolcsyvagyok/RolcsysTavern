@@ -560,7 +560,7 @@ public class TribesStrip
 		return grid;
 	}
 
-	private static ImageBrush IconBrush(string race)
+	internal static ImageBrush IconBrush(string race)
 	{
 		if (brushes.TryGetValue(race, out var value))
 		{
