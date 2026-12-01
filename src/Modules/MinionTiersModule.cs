@@ -234,7 +234,7 @@ public class MinionTiersModule : Module
 		}
 		if (selectedTier > 0)
 		{
-			string key = selectedTier + "|" + typeFilter + "|" + keywordFilter + "|" + string.Join(",", LobbyTribes.Seen.OrderBy(t => t)) + "|" + game.IsBattlegroundsDuosMatch;
+			string key = selectedTier + "|" + typeFilter + "|" + keywordFilter + "|" + filtersOpen + "|" + string.Join(",", LobbyTribes.Seen.OrderBy(t => t)) + "|" + game.IsBattlegroundsDuosMatch;
 			if (key != shownKey)
 			{
 				shownKey = key;
@@ -253,12 +253,28 @@ public class MinionTiersModule : Module
 		double width = window.Width;
 		double height = window.Height;
 		root.UpdateLayout();
-		double barWidth = bar.ActualWidth * ((ScaleTransform)root.LayoutTransform).ScaleX + 14.0;
-		double left = Settings.Instance.minionTiersX < 0.0 ? (width - barWidth) / 2.0 : Settings.Instance.minionTiersX * width;
-		double rootWidth = root.ActualWidth;
-		// The bar stays where it was put; the list opens centred under it.
-		Canvas.SetLeft(root, Math.Max(0.0, Math.Min(width - rootWidth, left + barWidth / 2.0 - rootWidth / 2.0)));
+		double scale = ((ScaleTransform)root.LayoutTransform).ScaleX;
+		double barWidth = bar.ActualWidth * scale;
+		// The tier buttons never move: whatever opens below (list, filters, card picture), the panel is placed
+		// so that the buttons stay exactly where they were put. (Re-centring it made the buttons jump away
+		// from under the mouse, so the next click hit the wrong tier.)
+		double barLeft = Settings.Instance.minionTiersX < 0.0 ? (width - barWidth) / 2.0 : Settings.Instance.minionTiersX * width;
+		double offset = BarOffset() * scale;
+		Canvas.SetLeft(root, Math.Round(barLeft - offset));
 		Canvas.SetTop(root, Math.Max(0.0, Settings.Instance.minionTiersY * height));
+	}
+
+	/// <summary>How far the tier buttons are from the panel's left edge (unscaled).</summary>
+	private double BarOffset()
+	{
+		try
+		{
+			return bar.TranslatePoint(new Point(0.0, 0.0), root).X;
+		}
+		catch (InvalidOperationException)
+		{
+			return 0.0;
+		}
 	}
 
 	private Border TierButton(int tier)
@@ -280,9 +296,9 @@ public class MinionTiersModule : Module
 			Background = Brushes.Transparent,
 			Tag = tier
 		};
-		button.MouseLeftButtonUp += (s, e) =>
+		button.MouseLeftButtonDown += (s, e) =>
 		{
-			if (dragging)
+			if (Settings.Instance.editOverlays)
 			{
 				return;
 			}
@@ -391,21 +407,131 @@ public class MinionTiersModule : Module
 			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
 			MaxHeight = Math.Max(200.0, Core.OverlayWindow.Height * 0.82)
 		};
+		SmoothScroll(scroller);
+		var listStack = new StackPanel();
+		listStack.Children.Add(ListHeader(tier, shown, sections.Count > 0));
+		listStack.Children.Add(scroller);
 		var listFrame = new Border
 		{
-			Child = scroller,
+			Child = listStack,
 			Background = new SolidColorBrush(Color.FromArgb(235, 16, 18, 20)),
 			BorderBrush = Brushes.Black,
 			BorderThickness = new Thickness(1.0),
 			VerticalAlignment = VerticalAlignment.Top
 		};
 		var row = new StackPanel { Orientation = Orientation.Horizontal };
-		row.Children.Add(Filters(sections.Select(x => x.Key).ToList(), keywords));
+		if (filtersOpen)
+		{
+			row.Children.Add(Filters(sections.Select(x => x.Key).ToList(), keywords));
+		}
 		row.Children.Add(listFrame);
 		row.Children.Add(previewBox);
 		previewBox.Visibility = Visibility.Hidden;
 		listHost.Child = row;
 		Log.Debug($"minion tiers: tier {tier}, {pool.Count} cards, tribes {string.Join(",", tribes)}, filter {typeFilter ?? "-"}/{keywordFilter ?? "-"}");
+	}
+
+	/// <summary>Filters (card types, keywords) stay closed until asked for.</summary>
+	private bool filtersOpen;
+
+	private FrameworkElement ListHeader(int tier, int count, bool any)
+	{
+		var grid = new Grid { Background = new SolidColorBrush(Color.FromRgb(22, 24, 27)), Height = 30.0 };
+		var title = Theme.CenteredText($"Tier {tier}", Theme.TitleFont, 15.0, Brushes.White, outline: true);
+		((FrameworkElement)title).HorizontalAlignment = HorizontalAlignment.Left;
+		((FrameworkElement)title).Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
+		grid.Children.Add(title);
+		int active = (typeFilter != null ? 1 : 0) + (keywordFilter != null ? 1 : 0);
+		var label = new TextBlock
+		{
+			Text = "\uE71C  Filters" + (active > 0 ? $" ({active})" : ""),
+			FontFamily = Theme.GlyphFont,
+			FontSize = 12.0,
+			Foreground = active > 0 || filtersOpen ? Theme.Gold : Theme.Muted,
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		var button = new Border
+		{
+			Child = label,
+			Background = Brushes.Transparent,
+			Cursor = Cursors.Hand,
+			Padding = new Thickness(8.0, 4.0, 8.0, 4.0),
+			HorizontalAlignment = HorizontalAlignment.Right,
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		button.MouseLeftButtonDown += (s, e) =>
+		{
+			filtersOpen = !filtersOpen;
+			shownKey = null;
+			e.Handled = true;
+		};
+		grid.Children.Add(button);
+		if (active > 0)
+		{
+			var clear = new Border
+			{
+				Child = new TextBlock { Text = "Clear", Foreground = Theme.Muted, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center },
+				Background = Brushes.Transparent,
+				Cursor = Cursors.Hand,
+				Padding = new Thickness(6.0, 4.0, 6.0, 4.0),
+				HorizontalAlignment = HorizontalAlignment.Right,
+				Margin = new Thickness(0.0, 0.0, 92.0, 0.0),
+				VerticalAlignment = VerticalAlignment.Center
+			};
+			clear.MouseLeftButtonDown += (s, e) =>
+			{
+				typeFilter = keywordFilter = null;
+				shownKey = null;
+				e.Handled = true;
+			};
+			grid.Children.Add(clear);
+		}
+		return grid;
+	}
+
+	/// <summary>Mouse-wheel scrolling that glides instead of jumping a step at a time.</summary>
+	private static void SmoothScroll(ScrollViewer viewer)
+	{
+		double target = 0.0;
+		bool running = false;
+		EventHandler step = null;
+		step = (s, e) =>
+		{
+			double now = viewer.VerticalOffset;
+			double next = now + (target - now) * 0.22;
+			if (Math.Abs(target - next) < 0.5)
+			{
+				next = target;
+			}
+			viewer.ScrollToVerticalOffset(next);
+			if (next == target)
+			{
+				CompositionTarget.Rendering -= step;
+				running = false;
+			}
+		};
+		viewer.PreviewMouseWheel += (s, e) =>
+		{
+			if (!running)
+			{
+				target = viewer.VerticalOffset;
+			}
+			target = Math.Max(0.0, Math.Min(viewer.ScrollableHeight, target - e.Delta * 0.9));
+			if (!running)
+			{
+				running = true;
+				CompositionTarget.Rendering += step;
+			}
+			e.Handled = true;
+		};
+		viewer.Unloaded += delegate
+		{
+			if (running)
+			{
+				CompositionTarget.Rendering -= step;
+				running = false;
+			}
+		};
 	}
 
 	private static string Plural(string label) => label.EndsWith("s", StringComparison.Ordinal) ? label : label + "s";
@@ -417,7 +543,7 @@ public class MinionTiersModule : Module
 		string text = card.Text ?? "";
 		foreach (Match m in Bold.Matches(text))
 		{
-			string k = Regex.Replace(m.Groups[1].Value, @"\(\d+\)|[:.\d]", "").Trim();
+			string k = Regex.Replace(m.Groups[1].Value, @"\(\d+\)|[:.\d]", "").Trim(' ', '-', '\u2013', ',');
 			if (k.Length >= 3 && k.Length <= 20 && !k.Contains("<"))
 			{
 				found.Add(System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(k.ToLowerInvariant()));
@@ -497,7 +623,7 @@ public class MinionTiersModule : Module
 			Child = new TextBlock { Text = caption, FontSize = 7.5, Foreground = Brushes.White, Margin = new Thickness(2.0, 0.0, 2.0, 0.0) }
 		});
 		var host = new Border { Child = stackp, Background = Brushes.Transparent, Cursor = Cursors.Hand, Opacity = typeFilter == null || on ? 1.0 : 0.55 };
-		host.MouseLeftButtonUp += (s, e) =>
+		host.MouseLeftButtonDown += (s, e) =>
 		{
 			typeFilter = on ? null : type;
 			shownKey = null;
@@ -532,7 +658,7 @@ public class MinionTiersModule : Module
 				b.Background = new SolidColorBrush(Color.FromRgb(38, 42, 46));
 			}
 		};
-		b.MouseLeftButtonUp += (s, e) =>
+		b.MouseLeftButtonDown += (s, e) =>
 		{
 			keywordFilter = on ? null : keyword;
 			shownKey = null;
@@ -618,6 +744,9 @@ public class MinionTiersModule : Module
 			coin.Children.Add(Theme.CenteredText(card.Cost.ToString(), Theme.TitleFont, 13.0, Brushes.Black, outline: false));
 			grid.Children.Add(coin);
 		}
+		// Hover outline drawn on top, so the row never changes size (that made the list twitch).
+		var outline = new Rectangle { Stroke = Theme.Gold, StrokeThickness = 1.5, IsHitTestVisible = false, Visibility = Visibility.Hidden };
+		grid.Children.Add(outline);
 		var frame = new Border
 		{
 			Child = grid,
@@ -626,14 +755,12 @@ public class MinionTiersModule : Module
 		};
 		frame.MouseEnter += delegate
 		{
-			frame.BorderBrush = Theme.Gold;
-			frame.BorderThickness = new Thickness(1.0);
+			outline.Visibility = Visibility.Visible;
 			ShowCard(card, frame);
 		};
 		frame.MouseLeave += delegate
 		{
-			frame.BorderBrush = Brushes.Black;
-			frame.BorderThickness = new Thickness(0.0, 0.0, 0.0, 1.0);
+			outline.Visibility = Visibility.Hidden;
 			previewBox.Visibility = Visibility.Hidden;
 		};
 		return frame;
@@ -717,8 +844,7 @@ public class MinionTiersModule : Module
 			double top = Math.Max(0.0, Math.Min(height - root.ActualHeight, snapped.Y));
 			Canvas.SetLeft(root, left);
 			Canvas.SetTop(root, top);
-			double barWidth = bar.ActualWidth * ((ScaleTransform)root.LayoutTransform).ScaleX + 14.0;
-			Settings.Instance.minionTiersX = (left + root.ActualWidth / 2.0 - barWidth / 2.0) / width;
+			Settings.Instance.minionTiersX = (left + BarOffset() * ((ScaleTransform)root.LayoutTransform).ScaleX) / width;
 			Settings.Instance.minionTiersY = top / height;
 		}
 	}
