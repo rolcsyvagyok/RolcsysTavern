@@ -207,6 +207,7 @@ namespace RolcsysBGHelper.App
 		{
 			try
 			{
+				Simulator.Stop();
 				powerLog?.Stop();
 				screenLog?.Stop();
 				host?.OnUnload();
@@ -303,6 +304,7 @@ namespace RolcsysBGHelper.App
 				"Lobby tribes: " + (LobbyTribes.Seen.Count > 0 ? string.Join(", ", LobbyTribes.Seen) + (LobbyTribes.Seen.Count < 5 ? " (still looking)" : "") : "not seen yet"),
 				DanceFix.Describe(),
 				"Game memory: " + Memory.Status,
+				"Battle simulator: " + SimRuntime.Status + " / " + Simulator.Status,
 				"Updates: " + Updater.Status
 			});
 			MessageBox.Show(text, "Rolcsy's Tavern");

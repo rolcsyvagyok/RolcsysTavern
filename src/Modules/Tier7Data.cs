@@ -461,44 +461,22 @@ public static class Tier7Data
 		}
 	}
 
+	/// <summary>The current fight's odds from our battle simulator (null until it has finished).</summary>
 	public static CombatOdds ReadBobsBuddy()
 	{
-		try
-		{
-			OverlayWindow overlayWindow = Core.OverlayWindow;
-			object panel = ((object)overlayWindow)?.GetType().GetField("BobsBuddyDisplay", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(overlayWindow) ?? Prop(overlayWindow, "BobsBuddyDisplay");
-			if (panel == null)
-			{
-				return null;
-			}
-			CombatOdds combatOdds = new CombatOdds
-			{
-				Win = P("WinRateDisplay"),
-				Tie = P("TieRateDisplay"),
-				Loss = P("LossRateDisplay"),
-				Lethal = P("PlayerLethalDisplay"),
-				OpponentLethal = P("OpponentLethalDisplay")
-			};
-			return (double.IsNaN(combatOdds.Win) || double.IsNaN(combatOdds.Loss)) ? null : combatOdds;
-			double P(string name)
-			{
-				string text = Prop(panel, name) as string;
-				if (string.IsNullOrWhiteSpace(text))
-				{
-					return double.NaN;
-				}
-				text = new string(text.Where((char c) => char.IsDigit(c) || c == '.' || c == ',').ToArray()).Replace(',', '.');
-				if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var result))
-				{
-					return double.NaN;
-				}
-				return result / 100.0;
-			}
-		}
-		catch
+		var r = RolcsysBGHelper.Game.BattleCapture.Current;
+		if (r == null || !r.Done || r.Error != null)
 		{
 			return null;
 		}
+		return new CombatOdds
+		{
+			Win = r.Win,
+			Tie = r.Tie,
+			Loss = r.Loss,
+			Lethal = r.WinLethal,
+			OpponentLethal = r.LossLethal
+		};
 	}
 
 	public static int MyHeroPool()

@@ -247,6 +247,7 @@ namespace RolcsysBGHelper.App
 			Toggle(stats, "Top compositions", "Popular comps for the lobby, when comp data is available.", s.showCompsPanel, v => s.showCompsPanel = v);
 
 			var duos = Group(page, "Duos only");
+			Toggle(duos, "Battle odds", "Win / tie / loss chances when a fight starts, from Firestone's simulator: your and your teammate's boards against both opponents. Works in Solo too.", s.showBattleSim, v => s.showBattleSim = v);
 			Toggle(duos, "Team MMR", null, s.showTeamPanel, v => s.showTeamPanel = v);
 			Toggle(duos, "Partner's Dark Gift", null, s.showPartnerGifts, v => s.showPartnerGifts = v);
 
@@ -257,6 +258,7 @@ namespace RolcsysBGHelper.App
 			Slider(layout, "Partner's Dark Gift", s.partnerGiftsScale, 0.5, 2.0, v => s.partnerGiftsScale = v);
 			Slider(layout, "Minion tiers", s.minionTiersScale, 0.5, 2.0, v => s.minionTiersScale = v);
 			Slider(layout, "Opponent boards", s.opponentBoardScale, 0.6, 2.0, v => s.opponentBoardScale = v);
+			Slider(layout, "Battle odds", s.battleSimScale, 0.6, 2.0, v => s.battleSimScale = v);
 			Slider(layout, "Dark Gift counter", s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
 			var row = new WrapPanel { Margin = new Thickness(16, 6, 16, 14) };
 			row.Children.Add(SecondaryButton("", "Move & resize overlays", () =>
@@ -440,11 +442,20 @@ namespace RolcsysBGHelper.App
 				string file = Memory.Dump();
 				Notify("Written to " + file + ". Send this file over.");
 			}, false, memStatus);
+			var simStatus = new TextBlock { Foreground = Muted, TextWrapping = TextWrapping.Wrap };
+			ActionRow(debug, "\uE9D9", "Battle simulator", "Downloads Node.js and Firestone's simulator the first time (about 35 MB), then checks for a newer simulator once a day. The last fights' boards are kept in the sim\\battles folder.", "Check now", async () =>
+			{
+				simStatus.Text = "Status: checking...";
+				await System.Threading.Tasks.Task.Run(() => SimRuntime.EnsureAsync(checkForUpdate: true, force: true));
+				Simulator.EnsureStarted();
+				simStatus.Text = "Status: " + SimRuntime.Status + " / " + Simulator.Status;
+			}, false, simStatus);
 			Toggle(debug, "Detailed logging", "Writes more to the log. Only needed when sending a log for a bug.", s.debugCore, v => s.debugCore = s.debugMmr = s.debugTribes = s.debugSession = s.debugTier7 = s.debugDarkGift = s.debugDeity = v);
 			refreshPage = () =>
 			{
 				folder.Text = Hearthstone.InstallFolder ?? "Not found yet (start Hearthstone once).";
 				memStatus.Text = "Status: " + Memory.Status;
+				simStatus.Text = "Status: " + SimRuntime.Status + " / " + Simulator.Status;
 			};
 			refreshPage();
 			return page;
@@ -469,6 +480,8 @@ namespace RolcsysBGHelper.App
 			{
 				("RainWritesCode", "Nomi Can't Dance, the minion dancing fix (Nomi's Kitchen, MIT NON-AI)"),
 				("BepInEx, HarmonyX, MonoMod, Mono.Cecil", "loading the fix into Hearthstone"),
+				("Firestone (firestoneapp.com)", "the battle simulator, @firestone-hs/simulate-bgs-battle (MIT), downloaded from npm on your PC"),
+				("Node.js", "runs the simulator (MIT), downloaded from nodejs.org on your PC"),
 				("HearthSim", "HearthDb game enums (MIT) and HearthstoneJSON card data and art"),
 				("The League of Moveable Type", "ChunkFive font (SIL Open Font License)"),
 				("bgrank.fly.dev", "the public Battlegrounds leaderboard mirror")

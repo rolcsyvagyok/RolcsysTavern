@@ -183,6 +183,16 @@ public class Settings
 
 	public bool autoUpdate = true;
 
+	public bool showBattleSim = true;
+
+	public double battleSimX = 0.5;
+
+	public double battleSimY = 0.055;
+
+	public double battleSimScale = 1.0;
+
+	public int battleSimCount = 5000;
+
 	public bool showMinionTiers = true;
 
 	public double minionTiersX = -1.0;

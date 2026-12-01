@@ -96,6 +96,15 @@ namespace RolcsysBGHelper.Game
 
 		public event Action GameStarted;
 
+		/// <summary>
+		/// Raised (while the line is being applied) when a fight's boards are on the table and nothing has happened yet:
+		/// the moment the game moves to MAIN_START in combat, before start-of-combat effects and the first attack.
+		/// Only for live fights, never for ones replayed from an old log.
+		/// </summary>
+		public static event Action CombatBoardsReady;
+
+		private bool combatReadyRaised;
+
 		/// <summary>Raised once per game when it ends, with the log time of the end.</summary>
 		public event Action<DateTime> GameEnded;
 
@@ -278,6 +287,11 @@ namespace RolcsysBGHelper.Game
 			if (trimmed.StartsWith("BLOCK_", StringComparison.Ordinal) || trimmed.StartsWith("META_DATA", StringComparison.Ordinal) || trimmed.StartsWith("SUB_SPELL", StringComparison.Ordinal))
 			{
 				current = null;
+				// Fallback in case MAIN_START was missed: the first attack of the fight.
+				if (trimmed.StartsWith("BLOCK_START BlockType=ATTACK", StringComparison.Ordinal))
+				{
+					RaiseCombatReady();
+				}
 			}
 		}
 
@@ -418,6 +432,31 @@ namespace RolcsysBGHelper.Game
 			if (tag == GameTag.STATE && value == (int)State.COMPLETE && e.Id == Game.GameEntity?.Id)
 			{
 				EndGame();
+			}
+			if (e.Id == Game.GameEntityId && tag == GameTag.BOARD_VISUAL_STATE)
+			{
+				combatReadyRaised = false;
+			}
+			if (e.Id == Game.GameEntityId && tag == GameTag.STEP && value == (int)Step.MAIN_START)
+			{
+				RaiseCombatReady();
+			}
+		}
+
+		private void RaiseCombatReady()
+		{
+			if (combatReadyRaised || !Game.IsBattlegroundsCombatPhase || (DateTime.Now - lastLineTime).TotalSeconds > 60)
+			{
+				return;
+			}
+			combatReadyRaised = true;
+			try
+			{
+				CombatBoardsReady?.Invoke();
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Error("combat start handling failed", ex);
 			}
 		}
 

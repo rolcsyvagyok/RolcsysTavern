@@ -45,18 +45,26 @@ Hearthstone Deck Tracker. It works from:
   rating. Like other trackers (HDT, Firestone) it only reads and never changes anything; reading the game's memory
   is still something Blizzard's terms do not allow on paper.
 - **Public data:** card data from HearthstoneJSON, ratings from the public Battlegrounds leaderboard.
+- **Battle odds:** the first time, the app downloads [Node.js](https://nodejs.org) (only `node.exe`) and Firestone's
+  open-source battle simulator, [@firestone-hs/simulate-bgs-battle](https://www.npmjs.com/package/@firestone-hs/simulate-bgs-battle)
+  (MIT), with its dependencies from the npm registry, about 35 MB in all. Every download is checked against its
+  published hash. A newer simulator is picked up once a day. In Duos the odds use your and your teammate's boards
+  against both opponents'; a board that is not on the table yet comes from the last fight it was seen in.
 
 If the memory reader cannot read something after a Hearthstone patch, the app falls back to the log files
 (tribes from the minions you see, your rating from the leaderboard). Settings > General > "Write dump"
 saves what it can see, for fixing it.
 
 ## Where things are saved
-`%APPDATA%\RolcsysTavern`: settings, logs, match history (`Games.xml`) and achievements. The first start
+`%APPDATA%\RolcsysTavern`: settings, logs, match history (`Games.xml`) and achievements. The simulator lives in
+`sim` there (Node, the npm packages, `runner-log.txt`, and the last fights' boards in `sim\battles`). The first start
 copies them over from the old HDT plugin folder, and HDT's old `BgsLastGames.xml` is still read for older games.
 
 ## Credits
 - Game enums from HearthDb (MIT, HearthSim): src/Compat/HearthDbEnums.cs
 - Card data from HearthstoneJSON (api.hearthstonejson.com)
+- **Battle simulator: [Firestone](https://www.firestoneapp.com)'s `@firestone-hs/simulate-bgs-battle` (MIT)**, run with
+  Node.js (MIT). Neither is included in the installer: both are downloaded from their official sources on your PC.
 - **Minion dancing fix: "Nomi Can't Dance" by RainWritesCode, from [Nomi's Kitchen](https://github.com/RainWritesCode/NomisKitchenHDT)**
   (MIT NON-AI License). The installer includes their DLL unchanged, plus BepInEx to load it, as an optional
   component that is off by default. All credit for the fix goes to them. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

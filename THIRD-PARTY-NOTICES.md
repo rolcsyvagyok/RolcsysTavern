@@ -31,6 +31,12 @@ SIL Open Font License 1.1: see `licenses/ChunkFive-OFL.md`.
 ## HearthDb enums
 `src/Compat/HearthDbEnums.cs` from [HearthDb](https://github.com/HearthSim/HearthDb), MIT License, Copyright (c) 2016 HearthSim.
 
+## Battle simulator (downloaded at runtime, not included)
+Firestone's `@firestone-hs/simulate-bgs-battle` (MIT) and the packages it depends on, such as
+`@firestone-hs/reference-data`, are downloaded from registry.npmjs.org into `%APPDATA%\RolcsysTavern\sim\app`
+under their own licenses (each package's license file is kept with it). Node.js (MIT, plus the licenses in its
+LICENSE file) is downloaded from nodejs.org into `sim\node`. Our own glue code is `src/Game/SimRunnerScript.cs`.
+
 ## Card data and art
 Downloaded at runtime from [HearthstoneJSON](https://hearthstonejson.com/).
 
