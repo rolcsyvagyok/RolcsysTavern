@@ -48,7 +48,7 @@ namespace Hearthstone_Deck_Tracker.Windows
 
 		public OverlayWindow()
 		{
-			Title = "Rolcsy's BG Helper overlay";
+			Title = "Rolcsy's Tavern overlay";
 			WindowStyle = WindowStyle.None;
 			AllowsTransparency = true;
 			Background = Brushes.Transparent;

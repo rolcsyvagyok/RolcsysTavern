@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <AssemblyName>RolcsysBGHelper</AssemblyName>
+    <AssemblyName>RolcsysTavern</AssemblyName>
     <RootNamespace>BGCompanion</RootNamespace>
     <StartupObject>RolcsysBGHelper.App.Program</StartupObject>
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -15,7 +15,7 @@
     <Version>2.0.0</Version>
     <AssemblyVersion>2.0.0.0</AssemblyVersion>
     <FileVersion>2.0.0.0</FileVersion>
-    <Product>Rolcsy's BG Helper</Product>
+    <Product>Rolcsy's Tavern</Product>
     <Company>Rolcsy</Company>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <NoWarn>$(NoWarn);CS8632;CS0618;CS0162;CS0168;CS0219;CS0414;CS0649;CS1998</NoWarn>

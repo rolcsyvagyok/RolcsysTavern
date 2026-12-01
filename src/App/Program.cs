@@ -40,7 +40,7 @@ namespace RolcsysBGHelper.App
 		[STAThread]
 		public static int Main(string[] args)
 		{
-			singleInstance = new Mutex(true, "RolcsysBGHelper.SingleInstance", out bool first);
+			singleInstance = new Mutex(true, "RolcsysTavern.SingleInstance", out bool first);
 			if (!first && args.Contains("--updated"))
 			{
 				// The previous version is closing after an update: wait for it.
@@ -55,7 +55,7 @@ namespace RolcsysBGHelper.App
 			}
 			if (!first)
 			{
-				MessageBox.Show("Rolcsy's BG Helper is already running (look for its icon next to the clock).", "Rolcsy's BG Helper");
+				MessageBox.Show("Rolcsy's Tavern is already running (look for its icon next to the clock).", "Rolcsy's Tavern");
 				return 0;
 			}
 			var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -141,13 +141,13 @@ namespace RolcsysBGHelper.App
 		{
 			if (result != null && result.StartsWith("restart:", StringComparison.Ordinal))
 			{
-				tray?.ShowBalloonTip(4000, "Rolcsy's BG Helper", "Updated to " + result.Substring(8) + ". Restarting...", Forms.ToolTipIcon.Info);
+				tray?.ShowBalloonTip(4000, "Rolcsy's Tavern", "Updated to " + result.Substring(8) + ". Restarting...", Forms.ToolTipIcon.Info);
 				Updater.Restart();
 				Application.Current.Shutdown();
 			}
 			else if (result != null)
 			{
-				tray?.ShowBalloonTip(5000, "Rolcsy's BG Helper", result, Forms.ToolTipIcon.Info);
+				tray?.ShowBalloonTip(5000, "Rolcsy's Tavern", result, Forms.ToolTipIcon.Info);
 			}
 		}
 
@@ -155,7 +155,7 @@ namespace RolcsysBGHelper.App
 		{
 			if (!Core.Game.IsInMenu)
 			{
-				tray.ShowBalloonTip(5000, "Rolcsy's BG Helper", "Updates install after the game.", Forms.ToolTipIcon.Info);
+				tray.ShowBalloonTip(5000, "Rolcsy's Tavern", "Updates install after the game.", Forms.ToolTipIcon.Info);
 				nextUpdateCheck = DateTime.Now;
 				return;
 			}
@@ -229,7 +229,7 @@ namespace RolcsysBGHelper.App
 			};
 			tray = new Forms.NotifyIcon
 			{
-				Text = "Rolcsy's BG Helper",
+				Text = "Rolcsy's Tavern",
 				Icon = MakeIcon(),
 				ContextMenuStrip = menu,
 				Visible = true
@@ -262,7 +262,7 @@ namespace RolcsysBGHelper.App
 				DanceFix.Describe(),
 				"Updates: " + Updater.Status
 			});
-			MessageBox.Show(text, "Rolcsy's BG Helper");
+			MessageBox.Show(text, "Rolcsy's Tavern");
 		}
 
 		/// <summary>A small gold hexagon for the tray.</summary>
@@ -299,7 +299,7 @@ namespace RolcsysBGHelper.App
 	{
 		private const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-		private const string Name = "RolcsysBGHelper";
+		private const string Name = "RolcsysTavern";
 
 		public static bool Enabled
 		{

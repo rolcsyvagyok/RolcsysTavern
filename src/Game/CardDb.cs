@@ -71,7 +71,7 @@ namespace RolcsysBGHelper.Game
 				ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 				using var client = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate });
 				client.Timeout = TimeSpan.FromSeconds(60);
-				client.DefaultRequestHeaders.UserAgent.ParseAdd("RolcsysBGHelper");
+				client.DefaultRequestHeaders.UserAgent.ParseAdd("RolcsysTavern");
 				string json = client.GetStringAsync(Url).GetAwaiter().GetResult();
 				Parse(json);
 				Directory.CreateDirectory(Path.GetDirectoryName(CachePath));

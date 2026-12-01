@@ -1,10 +1,10 @@
-# Rolcsy's BG Helper (standalone)
+# Rolcsy's Tavern
 
 Runs on its own, without Hearthstone Deck Tracker's plugin system.
 
 ## Install
-Download `RolcsysBGHelper.zip` from the latest [release](../../releases/latest), extract it to a folder of
-your choice (for example `%LOCALAPPDATA%\RolcsysBGHelper`) and run `RolcsysBGHelper.exe`.
+Download `RolcsysTavern.zip` from the latest [release](../../releases/latest), extract it to a folder of
+your choice (for example `%LOCALAPPDATA%\RolcsysTavern`) and run `RolcsysTavern.exe`.
 
 ## Updates
 The app checks GitHub for a new release every few hours and installs it between games (never during a match),
@@ -12,16 +12,16 @@ then restarts itself. Tray menu: "Update automatically" turns this off, "Check f
 The repository has to be public for this to work.
 
 ## Making a release
-Bump `<Version>` in `RolcsysBGHelper.csproj`, commit, then tag and push:
+Bump `<Version>` in `RolcsysTavern.csproj`, commit, then tag and push:
 
     git tag v2.0.1
     git push origin main --tags
 
-GitHub Actions (`.github/workflows/release.yml`) builds the app and publishes `RolcsysBGHelper.zip`
+GitHub Actions (`.github/workflows/release.yml`) builds the app and publishes `RolcsysTavern.zip`
 on the release; every installed copy updates itself from there.
 
 ## Build it yourself
-Double-click `build.bat`. It builds the app into `%LOCALAPPDATA%\RolcsysBGHelper` and starts it.
+Double-click `build.bat`. It builds the app into `%LOCALAPPDATA%\RolcsysTavern` and starts it.
 The app lives in the tray (gold hexagon next to the clock): right-click it for settings, the stats page,
 "Fix minion dancing", "Start with Windows", the log folder and a status check.
 

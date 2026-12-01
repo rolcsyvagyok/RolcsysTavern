@@ -11,7 +11,7 @@ using BGCompanion;
 namespace RolcsysBGHelper.App
 {
 	/// <summary>
-	/// Updates the app from the latest GitHub release. The release must have a RolcsysBGHelper.zip asset with the
+	/// Updates the app from the latest GitHub release. The release must have a RolcsysTavern.zip asset with the
 	/// built app (the GitHub Actions workflow in .github/workflows/release.yml makes it).
 	/// Windows lets a running program rename its own files, so the old files are renamed to *.old, the new ones are
 	/// copied in, and the app restarts. The *.old files are deleted on the next start.
@@ -21,7 +21,7 @@ namespace RolcsysBGHelper.App
 		/// <summary>GitHub "owner/repository" that publishes the releases.</summary>
 		public const string Repository = "Rolcsy/RolcsysBGHelper";
 
-		private const string AssetName = "RolcsysBGHelper.zip";
+		private const string AssetName = "RolcsysTavern.zip";
 
 		private static bool busy;
 
@@ -63,7 +63,7 @@ namespace RolcsysBGHelper.App
 			{
 				ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 				using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-				client.DefaultRequestHeaders.UserAgent.ParseAdd("RolcsysBGHelper/" + BGCompanionPlugin.PluginVersion);
+				client.DefaultRequestHeaders.UserAgent.ParseAdd("RolcsysTavern/" + BGCompanionPlugin.PluginVersion);
 				client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 				string json = await client.GetStringAsync($"https://api.github.com/repos/{Repository}/releases/latest").ConfigureAwait(false);
 				if (!(MiniJson.Parse(json) is System.Collections.Generic.Dictionary<string, object> release))
@@ -98,7 +98,7 @@ namespace RolcsysBGHelper.App
 					return $"Version {latest} is available.";
 				}
 				Log.Core.Info($"updating {current} -> {latest} from {url}");
-				string temp = Path.Combine(Path.GetTempPath(), "RolcsysBGHelper-update-" + latest);
+				string temp = Path.Combine(Path.GetTempPath(), "RolcsysTavern-update-" + latest);
 				string zip = temp + ".zip";
 				if (Directory.Exists(temp))
 				{
@@ -112,10 +112,10 @@ namespace RolcsysBGHelper.App
 				}
 				ZipFile.ExtractToDirectory(zip, temp);
 				string source = temp;
-				if (!File.Exists(Path.Combine(source, "RolcsysBGHelper.exe")))
+				if (!File.Exists(Path.Combine(source, "RolcsysTavern.exe")))
 				{
-					source = Directory.GetDirectories(temp).FirstOrDefault(d => File.Exists(Path.Combine(d, "RolcsysBGHelper.exe")))
-						?? throw new Exception("RolcsysBGHelper.exe not found in the download");
+					source = Directory.GetDirectories(temp).FirstOrDefault(d => File.Exists(Path.Combine(d, "RolcsysTavern.exe")))
+						?? throw new Exception("RolcsysTavern.exe not found in the download");
 				}
 				Swap(source, AppFolder);
 				try
@@ -164,7 +164,7 @@ namespace RolcsysBGHelper.App
 
 		public static void Restart()
 		{
-			Process.Start(new ProcessStartInfo(Path.Combine(AppFolder, "RolcsysBGHelper.exe"), "--updated") { UseShellExecute = false });
+			Process.Start(new ProcessStartInfo(Path.Combine(AppFolder, "RolcsysTavern.exe"), "--updated") { UseShellExecute = false });
 		}
 
 		private static Version ParseVersion(string tag)

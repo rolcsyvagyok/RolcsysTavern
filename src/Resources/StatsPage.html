@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rolcsy's BG Helper</title>
+<title>Rolcsy's Tavern</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -179,7 +179,7 @@ kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);borde
 @media (max-width:520px){.num{font-size:26px}h1{font-size:25px}.seg button{padding:7px 9px;font-size:13px}.controls{width:100%}}
 *{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}img{max-width:100%}
 
-/* ===== Rolcsy's BG Helper look: the tribe strip's hexagon as the motif, cut corners on every panel ===== */
+/* ===== Rolcsy's Tavern look: the tribe strip's hexagon as the motif, cut corners on every panel ===== */
 :root{--cut:10px;--hex:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);--title:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
 .cut,.panel,.hero,.stats,.drop{border-radius:0!important;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut))}
 .seg,.btn,.chip,.tool select,.dir,.custom input{border-radius:0!important;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
@@ -277,7 +277,7 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
 <div class="wrap">
   <header class="top">
     <div>
-      <h1><svg class="emblem" viewBox="0 0 30 34" aria-hidden="true"><polygon points="15,1 29,9 29,25 15,33 1,25 1,9" fill="#f2b33d33" stroke="#f2b33d" stroke-width="2" stroke-linejoin="round"/><polygon points="15,10 21,13.5 21,20.5 15,24 9,20.5 9,13.5" fill="#f2b33d"/></svg><span id="who">Rolcsy's BG Helper</span></h1>
+      <h1><svg class="emblem" viewBox="0 0 30 34" aria-hidden="true"><polygon points="15,1 29,9 29,25 15,33 1,25 1,9" fill="#f2b33d33" stroke="#f2b33d" stroke-width="2" stroke-linejoin="round"/><polygon points="15,10 21,13.5 21,20.5 15,24 9,20.5 9,13.5" fill="#f2b33d"/></svg><span id="who">Rolcsy's Tavern</span></h1>
       <div class="sub" id="sub">Waiting for your games…</div>
     </div>
     <div class="controls">
@@ -365,7 +365,7 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
   <details class="panel import" id="importPanel">
     <summary><h2>Add games</h2><span class="sub" id="source"></span></summary>
     <div class="drop" id="drop">
-      <p>Rolcsy's BG Helper keeps this page up to date: open it from the <b>⚙ menu</b> in game, or <b>Plugins → Rolcsy's BG Helper → Tools → Open stats page</b>. Viewing it on another computer or a hosted copy? Drop <b>MatchHistory.json</b> anywhere on the page, choose the file, or paste its contents with <kbd>Ctrl</kbd>+<kbd>V</kbd>. Games you add stay in this browser only.</p>
+      <p>Rolcsy's Tavern keeps this page up to date: open it from the <b>⚙ menu</b> in game, or right-click the tray icon → <b>Open stats page</b>. Viewing it on another computer or a hosted copy? Drop <b>MatchHistory.json</b> anywhere on the page, choose the file, or paste its contents with <kbd>Ctrl</kbd>+<kbd>V</kbd>. Games you add stay in this browser only.</p>
       <textarea id="paste" placeholder="…or paste MatchHistory.json here"></textarea>
       <div class="row">
         <button class="btn" type="button" id="importBtn">Add games</button>
@@ -431,7 +431,7 @@ function render(){
   for(const b of document.querySelectorAll("#rangeSeg button"))b.setAttribute("aria-pressed",b.dataset.range===state.range);
   const v=view(), slots=state.mode==="duos"?4:8;
   const all=games.filter(g=>!g.friendly);
-  $("sub").textContent=all.length?`${all.length} games saved · last one ${new Date(Math.max(...all.map(g=>Date.parse(g.start)))).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}`:"No games yet. Open this page from Rolcsy's BG Helper, or add MatchHistory.json below.";
+  $("sub").textContent=all.length?`${all.length} games saved · last one ${new Date(Math.max(...all.map(g=>Date.parse(g.start)))).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}`:"No games yet. Open this page from Rolcsy's Tavern, or add MatchHistory.json below.";
   $("customRow").hidden=state.range!=="custom";
   if(state.range==="custom"){
     if(!state.from&&games.length)state.from=dayKey(Math.min(...games.map(g=>Date.parse(g.start))));
@@ -876,7 +876,7 @@ function parseHistory(text){
   let data;try{data=JSON.parse(text)}catch(e){
     // tolerate a partial copy: one object per line
     data=text.split(/\r?\n/).map(l=>l.trim().replace(/,$/,"")).filter(l=>l.startsWith("{")).map(l=>{try{return JSON.parse(l)}catch(_){return null}}).filter(Boolean);
-    if(!data.length)throw new Error("That text isn't a Rolcsy's BG Helper match history. Copy it again from the Tools window.");
+    if(!data.length)throw new Error("That text isn't a Rolcsy's Tavern match history. Copy it again from the Tools window.");
   }
   if(!Array.isArray(data))data=data.games||[data];
   return data.map(normalize).filter(Boolean);
@@ -913,7 +913,7 @@ games=merge(embedded,stored());
 attachExtras();
 if(embedded.length){
   $("importPanel").open=false;
-  $("source").textContent=window.BGC_UPDATED?`Written by Rolcsy's BG Helper ${new Date(window.BGC_UPDATED).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}. Refresh after a game to see it.`:"";
+  $("source").textContent=window.BGC_UPDATED?`Written by Rolcsy's Tavern ${new Date(window.BGC_UPDATED).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}. Refresh after a game to see it.`:"";
 }else{$("importPanel").open=true}
 pickDefaultMode();render();setupTabs();focusGame();
 

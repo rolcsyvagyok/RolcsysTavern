@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v2.0.1 and this builds the app and publishes RolcsysBGHelper.zip as a GitHub release.
+# Push a tag like v2.0.1 and this builds the app and publishes RolcsysTavern.zip as a GitHub release.
 # Installed copies pick it up automatically (tray menu > Update automatically).
 on:
   push:
@@ -34,25 +34,25 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ steps.version.outputs.version }}"
-          dotnet build RolcsysBGHelper.csproj -c Release -o out -nologo `
+          dotnet build RolcsysTavern.csproj -c Release -o out -nologo `
             -p:Version=$v -p:AssemblyVersion=$v.0 -p:FileVersion=$v.0
 
       - name: Package
         shell: pwsh
         run: |
           Remove-Item out\*.pdb -ErrorAction SilentlyContinue
-          Compress-Archive -Path out\* -DestinationPath RolcsysBGHelper.zip
+          Compress-Archive -Path out\* -DestinationPath RolcsysTavern.zip
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: RolcsysBGHelper.zip
+          files: RolcsysTavern.zip
           generate_release_notes: true
 
       - name: Keep build (manual runs)
         if: "!startsWith(github.ref, 'refs/tags/v')"
         uses: actions/upload-artifact@v4
         with:
-          name: RolcsysBGHelper
-          path: RolcsysBGHelper.zip
+          name: RolcsysTavern
+          path: RolcsysTavern.zip

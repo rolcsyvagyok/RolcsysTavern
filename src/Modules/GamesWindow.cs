@@ -39,7 +39,7 @@ public class GamesWindow : Window
 
 	private GamesWindow()
 	{
-		base.Title = "Rolcsy's BG Helper: saved games";
+		base.Title = "Rolcsy's Tavern: saved games";
 		base.Width = 470.0;
 		base.Height = 520.0;
 		base.MinWidth = 380.0;
@@ -179,7 +179,7 @@ public class GamesWindow : Window
 		List<string> list = (from r in rows
 			where r.Box.IsChecked == true
 			select r.Game.Key).ToList();
-		if (list.Count != 0 && MessageBox.Show(this, string.Format("Remove {0} game{1} from your statistics? This can't be undone.", list.Count, (list.Count == 1) ? "" : "s"), "Rolcsy's BG Helper", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+		if (list.Count != 0 && MessageBox.Show(this, string.Format("Remove {0} game{1} from your statistics? This can't be undone.", list.Count, (list.Count == 1) ? "" : "s"), "Rolcsy's Tavern", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 		{
 			try
 			{
@@ -188,7 +188,7 @@ public class GamesWindow : Window
 			catch (Exception ex)
 			{
 				Log.Session.Error("saved games: removing failed", ex);
-				MessageBox.Show(this, "Removing failed, see the log.", "Rolcsy's BG Helper");
+				MessageBox.Show(this, "Removing failed, see the log.", "Rolcsy's Tavern");
 			}
 			Fill();
 		}
