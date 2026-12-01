@@ -12,6 +12,7 @@ using Hearthstone_Deck_Tracker.API;
 using Hearthstone_Deck_Tracker.Hearthstone;
 using Hearthstone_Deck_Tracker.Hearthstone.Entities;
 using HearthDb.Enums;
+using Hearthstone_Deck_Tracker.Utility.Extensions;
 using RolcsysBGHelper.Game;
 
 namespace BGCompanion;
@@ -20,8 +21,6 @@ namespace BGCompanion;
 public class BattleSimModule : Module
 {
 	private FrameworkElement root;
-
-	private StackPanel body;
 
 	private string shownKey;
 
@@ -77,7 +76,7 @@ public class BattleSimModule : Module
 		}
 		// Start Node early in the game so the first fight is not slowed by loading.
 		Simulator.EnsureStarted();
-		bool show = (Tier7Data.InCombat() && Current != null) || Settings.Instance.editOverlays;
+		bool show = Current != null || Settings.Instance.editOverlays;
 		if (!show)
 		{
 			RemovePanel();
@@ -89,6 +88,15 @@ public class BattleSimModule : Module
 	private static DateTime nextSetupTry = DateTime.MinValue;
 
 	// ------------------------------------------------------------------ panel
+	// Like HDT's Bob's Buddy: a thin status bar that stays out of the way; the odds open while the mouse is over it.
+
+	private Grid table;
+
+	private TextBlock status;
+
+	private TextBlock notes;
+
+	private bool expanded;
 
 	private void Refresh()
 	{
@@ -98,81 +106,150 @@ public class BattleSimModule : Module
 	private void ShowPanel()
 	{
 		var r = Current;
-		string key = r == null ? "edit" : $"{r.Done}|{r.Error}|{r.Win:F3}|{r.Tie:F3}|{r.Loss:F3}|{BattleCapture.PartnerNote}|{BattleCapture.TheirPartnerNote}|{Settings.Instance.battleSimScale}";
+		bool combat = Tier7Data.InCombat();
 		if (root == null)
 		{
-			body = new StackPanel { Margin = new Thickness(10, 6, 10, 8) };
-			root = Theme.Frame("Battle odds", body, out _);
-			root.MouseLeftButtonDown += OnDown;
-			root.MouseMove += OnMove;
-			root.MouseLeftButtonUp += OnUp;
-			Core.OverlayCanvas.Children.Add(root);
-			Panel.SetZIndex(root, 4000);
+			Build();
 		}
+		bool hover = Hovered();
+		bool open = hover || Settings.Instance.editOverlays;
+		string key = (r == null ? "edit" : $"{r.Done}|{r.Error}|{r.Win:F3}|{r.Tie:F3}|{r.Loss:F3}|{r.WinLethal:F3}|{r.LossLethal:F3}") + $"|{combat}|{BattleCapture.PartnerNote}|{BattleCapture.TheirPartnerNote}|{Settings.Instance.battleSimScale}";
 		if (key != shownKey)
 		{
 			shownKey = key;
-			Fill(r);
+			Fill(r, combat);
 			double scale = Math.Max(0.6, Math.Min(2.0, Settings.Instance.battleSimScale));
 			root.LayoutTransform = new ScaleTransform(scale, scale);
 		}
+		if (open != expanded)
+		{
+			expanded = open;
+			table.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+			notes.Visibility = open && notes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+			root.Opacity = open ? 1.0 : 0.6;
+		}
+		// Only clickable while moving overlays, so it never blocks the game.
 		root.IsHitTestVisible = Settings.Instance.editOverlays;
+		OverlayExtensions.SetIsOverlayHitTestVisible(root, Settings.Instance.editOverlays);
 		if (!mouseDown)
 		{
 			Place();
 		}
 	}
 
-	private void Fill(SimResult r)
+	/// <summary>Whether the mouse is over the panel (polled, so the panel can stay click-through).</summary>
+	private bool Hovered()
 	{
-		body.Children.Clear();
-		if (r == null)
+		var window = Core.OverlayWindow;
+		if (root == null || window == null || !Hearthstone.GetCursorPos(out var p))
 		{
-			body.Children.Add(Theme.Label("Win / tie / loss chances show here when a fight starts.", 12.0, Theme.Muted));
-			body.Children.Add(Theme.Label("Drag to move it.", 11.0, Theme.Muted));
-			return;
+			return false;
 		}
-		if (r.Error != null)
+		try
 		{
-			body.Children.Add(Theme.Label("Simulator: " + r.Error, 12.0, Theme.Loss));
-			return;
+			Point pt = root.PointFromScreen(new Point(p.X, p.Y));
+			// A little margin so it does not flicker at the edge.
+			return pt.X >= -6 && pt.Y >= -6 && pt.X <= root.ActualWidth + 6 && pt.Y <= root.ActualHeight + 6;
 		}
-		var row = new StackPanel { Orientation = Orientation.Horizontal };
-		row.Children.Add(Cell("Win", r.Win, Theme.Win, r.Done));
-		row.Children.Add(Cell("Tie", r.Tie, Theme.Muted, r.Done));
-		row.Children.Add(Cell("Loss", r.Loss, Theme.Loss, r.Done));
-		body.Children.Add(row);
-		if (r.Done)
+		catch
 		{
-			body.Children.Add(Theme.Label($"Lethal: you {r.WinLethal:P0} · them {r.LossLethal:P0}   Avg dmg: +{r.DamageWon:0.#} / -{r.DamageLost:0.#}", 11.0, Theme.Muted));
-		}
-		else
-		{
-			body.Children.Add(Theme.Label("Simulating...", 11.0, Theme.Muted));
-		}
-		if (BattleCapture.PartnerNote != null)
-		{
-			body.Children.Add(Theme.Label(BattleCapture.PartnerNote, 10.5, Theme.Muted));
-		}
-		if (BattleCapture.TheirPartnerNote != null)
-		{
-			body.Children.Add(Theme.Label(BattleCapture.TheirPartnerNote, 10.5, Theme.Muted));
+			return false;
 		}
 	}
 
-	private static FrameworkElement Cell(string label, double value, Brush brush, bool done)
+	private void Build()
 	{
-		var p = new StackPanel { Margin = new Thickness(6, 0, 6, 2), MinWidth = 58 };
-		p.Children.Add(new TextBlock { Text = label, FontSize = 11, Foreground = Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center });
-		p.Children.Add(new TextBlock
+		table = new Grid { Visibility = Visibility.Collapsed };
+		for (int i = 0; i < 5; i++)
 		{
-			Text = (value * 100).ToString(done ? "0.0" : "0", CultureInfo.InvariantCulture) + "%",
-			FontSize = 20,
-			FontWeight = FontWeights.Bold,
-			Foreground = brush,
-			HorizontalAlignment = HorizontalAlignment.Center
-		});
-		return p;
+			table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i == 0 || i == 4 ? 70 : 86) });
+		}
+		status = new TextBlock { Foreground = Brushes.White, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+		notes = new TextBlock { Foreground = Theme.Muted, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 0, 10, 6), Visibility = Visibility.Collapsed };
+		var bar = new Border
+		{
+			Background = Theme.Frozen(Color.FromRgb(30, 33, 36)),
+			BorderBrush = Brushes.Black,
+			BorderThickness = new Thickness(0, 1, 0, 0),
+			Padding = new Thickness(10, 6, 10, 6),
+			Child = status
+		};
+		var stack = new StackPanel();
+		stack.Children.Add(table);
+		stack.Children.Add(notes);
+		stack.Children.Add(bar);
+		root = new Border
+		{
+			Child = stack,
+			Background = Theme.Frozen(Color.FromArgb(240, 22, 24, 27)),
+			BorderBrush = Brushes.Black,
+			BorderThickness = new Thickness(1.5),
+			CornerRadius = new CornerRadius(4),
+			Width = 400,
+			Opacity = 0.6,
+			IsHitTestVisible = false
+		};
+		root.MouseLeftButtonDown += OnDown;
+		root.MouseMove += OnMove;
+		root.MouseLeftButtonUp += OnUp;
+		Core.OverlayCanvas.Children.Add(root);
+		Panel.SetZIndex(root, 4000);
+		expanded = false;
+	}
+
+	private void Fill(SimResult r, bool combat)
+	{
+		table.Children.Clear();
+		bool done = r != null && r.Done && r.Error == null;
+		Column(0, "LETHAL", r == null || r.Error != null ? "-" : Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
+		Column(1, "WIN", r == null || r.Error != null ? "-" : Pct(r.Win, done), Theme.Win, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
+		Column(2, "TIE", r == null || r.Error != null ? "-" : Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
+		Column(3, "LOSS", r == null || r.Error != null ? "-" : Pct(r.Loss, done), Theme.Loss, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
+		Column(4, "LETHAL", r == null || r.Error != null ? "-" : Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
+
+		var lines = new List<string>();
+		int unseen = 0, old = 0;
+		foreach (string n in new[] { BattleCapture.PartnerNote, BattleCapture.TheirPartnerNote })
+		{
+			if (string.IsNullOrEmpty(n))
+			{
+				continue;
+			}
+			lines.Add(n);
+			if (n.Contains("not seen") || n.Contains("not known"))
+			{
+				unseen++;
+			}
+			else if (!n.Contains("this turn"))
+			{
+				old++;
+			}
+		}
+		string what = r == null ? "Battle odds: shown when a fight starts (drag to move)"
+			: r.Error != null ? "Simulator: " + r.Error
+			: !r.Done ? "Simulating..."
+			: combat ? "Current combat" : "Last combat";
+		string warn = unseen > 0 ? $" ({unseen} board{(unseen > 1 ? "s" : "")} not seen)" : old > 0 ? $" ({old} board{(old > 1 ? "s" : "")} from earlier turns)" : "";
+		status.Text = (unseen > 0 || old > 0 ? "⚠ " : "") + what + (r != null && r.Error == null ? warn : "");
+		status.Foreground = r != null && r.Error != null ? Theme.Loss : Brushes.White;
+		if (done)
+		{
+			lines.Add($"Average damage: +{r.DamageWon:0.#} dealt / -{r.DamageLost:0.#} taken");
+		}
+		notes.Text = string.Join("\n", lines);
+		notes.Visibility = expanded && notes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+	}
+
+	private static string Pct(double v, bool done) => (v * 100).ToString(done ? "0.#" : "0", CultureInfo.InvariantCulture) + "%";
+
+	private void Column(int col, string label, string value, Brush labelBrush, Brush background, double size)
+	{
+		var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+		p.Children.Add(new TextBlock { Text = label, FontSize = 12, FontWeight = FontWeights.Bold, Foreground = labelBrush, HorizontalAlignment = HorizontalAlignment.Center });
+		p.Children.Add(new TextBlock { Text = value, FontSize = size, FontWeight = FontWeights.Bold, Foreground = size > 16 ? Brushes.White : Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
+		var cell = new Border { Background = background, Padding = new Thickness(0, 6, 0, 8), Child = p, BorderBrush = Brushes.Black, BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0) };
+		Grid.SetColumn(cell, col);
+		table.Children.Add(cell);
 	}
 
 	private void Place()
@@ -244,7 +321,8 @@ public class BattleSimModule : Module
 		{
 			Core.OverlayCanvas?.Children.Remove(root);
 			root = null;
-			body = null;
+			table = null;
+			expanded = false;
 		}
 		shownKey = null;
 		mouseDown = false;
