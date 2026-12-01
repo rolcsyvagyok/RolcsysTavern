@@ -20,9 +20,16 @@ public static class Theme
 
 	public static readonly Brush GoldLine = Frozen(Color.FromArgb(144, 242, 179, 61));
 
-	public static readonly Brush Header = Frozen(Color.FromArgb(242, 28, 32, 34));
+	// Overlay look: nearly opaque dark panels (the game behind no longer shows through and muddies the text),
+	// a darker header with a gold rule, and a thin gold outline.
+	public static readonly Brush Header = Frozen(Color.FromArgb(255, 21, 23, 26));
 
-	public static readonly Brush Body = Frozen(Color.FromArgb(230, 42, 46, 49));
+	public static readonly Brush Body = FrozenGradient(Color.FromArgb(250, 40, 44, 48), Color.FromArgb(250, 27, 30, 33));
+
+	public static readonly Brush Outline = Frozen(Color.FromArgb(170, 242, 179, 61));
+
+	/// <summary>Panel background for code that builds its own frame (same as <see cref="Body"/>).</summary>
+	public static Brush PanelBackground => Body;
 
 	public static readonly Brush Line = Frozen(Color.FromRgb(74, 82, 86));
 
@@ -430,7 +437,7 @@ public static class Theme
 		};
 		Path outline = new Path
 		{
-			Stroke = Line,
+			Stroke = Outline,
 			StrokeThickness = 1.0,
 			IsHitTestVisible = false
 		};
@@ -445,9 +452,10 @@ public static class Theme
 			Effect = new DropShadowEffect
 			{
 				Color = Colors.Black,
-				BlurRadius = 12.0,
-				ShadowDepth = 0.0,
-				Opacity = 0.55
+				BlurRadius = 16.0,
+				ShadowDepth = 2.0,
+				Direction = 270.0,
+				Opacity = 0.75
 			}
 		};
 		grid.Children.Add(holder);
@@ -552,6 +560,13 @@ public static class Theme
 			Foreground = Muted,
 			Margin = new Thickness(8.0, 8.0, 8.0, 3.0)
 		};
+	}
+
+	public static Brush FrozenGradient(Color top, Color bottom)
+	{
+		var b = new LinearGradientBrush(top, bottom, 90.0);
+		b.Freeze();
+		return b;
 	}
 
 	public static Brush Frozen(Color c)

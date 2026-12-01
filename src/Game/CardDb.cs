@@ -148,5 +148,49 @@ namespace RolcsysBGHelper.Game
 		private static string Str(Dictionary<string, object> d, string key) => d.TryGetValue(key, out var v) ? v as string : null;
 
 		private static int Int(Dictionary<string, object> d, string key) => d.TryGetValue(key, out var v) && v is double n ? (int)n : 0;
+
+		private static Dictionary<string, string> extraNames;
+
+		/// <summary>
+		/// A card's name from the battle simulator's card list (Firestone's, usually updated sooner after a patch),
+		/// for cards HearthstoneJSON does not have yet, such as brand-new heroes.
+		/// </summary>
+		public static string ExtraName(string id)
+		{
+			if (string.IsNullOrEmpty(id))
+			{
+				return null;
+			}
+			if (extraNames == null)
+			{
+				// The file is large: read it once, in the background; names show up as soon as it is loaded.
+				extraNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+				Task.Run(() =>
+				{
+					try
+					{
+						string path = Path.Combine(SimRuntime.Folder, "sim-cards.json");
+						if (File.Exists(path) && MiniJson.Parse(File.ReadAllText(path)) is object[] list)
+						{
+							var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+							foreach (var item in list.OfType<Dictionary<string, object>>())
+							{
+								if (item.TryGetValue("id", out var cid) && cid is string key && item.TryGetValue("name", out var n) && n is string name)
+								{
+									names[key] = name;
+								}
+							}
+							extraNames = names;
+						}
+					}
+					catch (Exception ex)
+					{
+						Log.Core.Debug("simulator card names unreadable: " + ex.Message);
+					}
+				});
+				return null;
+			}
+			return extraNames.TryGetValue(id, out string found) ? found : null;
+		}
 	}
 }

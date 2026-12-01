@@ -115,7 +115,7 @@ public class MinionTiersModule : Module
 		var barPlate = tierPlate = new Border
 		{
 			Child = bar,
-			Background = new SolidColorBrush(Color.FromArgb(215, 18, 20, 22)),
+			Background = Theme.Body,
 			BorderBrush = Theme.Gold,
 			BorderThickness = new Thickness(1.5),
 			CornerRadius = new CornerRadius(18.0),
@@ -126,7 +126,9 @@ public class MinionTiersModule : Module
 		turnBox = new Border
 		{
 			Child = turnText,
-			Background = new SolidColorBrush(Color.FromArgb(235, 22, 24, 27)),
+			Background = Theme.Header,
+			BorderBrush = Theme.Outline,
+			BorderThickness = new Thickness(1.0),
 			CornerRadius = new CornerRadius(4.0),
 			Padding = new Thickness(12.0, 4.0, 12.0, 4.0),
 			Margin = new Thickness(0.0, 0.0, 8.0, 0.0),
@@ -414,10 +416,13 @@ public class MinionTiersModule : Module
 		var listFrame = new Border
 		{
 			Child = listStack,
-			Background = new SolidColorBrush(Color.FromArgb(235, 16, 18, 20)),
-			BorderBrush = Brushes.Black,
+			Background = Theme.Body,
+			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1.0),
-			VerticalAlignment = VerticalAlignment.Top
+			CornerRadius = new CornerRadius(4.0),
+			Padding = new Thickness(1.0),
+			VerticalAlignment = VerticalAlignment.Top,
+			Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 2, Direction = 270, Opacity = 0.75 }
 		};
 		var row = new StackPanel { Orientation = Orientation.Horizontal };
 		if (filtersOpen)
@@ -577,8 +582,8 @@ public class MinionTiersModule : Module
 		return new Border
 		{
 			Child = panel,
-			Background = new SolidColorBrush(Color.FromArgb(238, 30, 33, 36)),
-			BorderBrush = Brushes.Black,
+			Background = Theme.Body,
+			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1.0),
 			Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
 			VerticalAlignment = VerticalAlignment.Top
@@ -684,6 +689,32 @@ public class MinionTiersModule : Module
 		return b;
 	}
 
+	private static readonly Brush RowBack = Theme.Frozen(Color.FromRgb(24, 26, 29));
+
+	private static readonly Brush ArtMask = MakeArtMask();
+
+	private static readonly Brush NameShade = MakeNameShade();
+
+	private static Brush MakeArtMask()
+	{
+		var b = new LinearGradientBrush { StartPoint = new Point(0.0, 0.5), EndPoint = new Point(1.0, 0.5) };
+		b.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.0));
+		b.GradientStops.Add(new GradientStop(Color.FromArgb(150, 0, 0, 0), 0.35));
+		b.GradientStops.Add(new GradientStop(Color.FromArgb(255, 0, 0, 0), 0.7));
+		b.Freeze();
+		return b;
+	}
+
+	private static Brush MakeNameShade()
+	{
+		var b = new LinearGradientBrush { StartPoint = new Point(0.0, 0.5), EndPoint = new Point(1.0, 0.5) };
+		b.GradientStops.Add(new GradientStop(Color.FromArgb(170, 0, 0, 0), 0.0));
+		b.GradientStops.Add(new GradientStop(Color.FromArgb(90, 0, 0, 0), 0.55));
+		b.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.85));
+		b.Freeze();
+		return b;
+	}
+
 	private static ImageSource Tile(string cardId)
 	{
 		if (tiles.TryGetValue(cardId, out var img))
@@ -694,7 +725,8 @@ public class MinionTiersModule : Module
 		{
 			var bmp = new System.Windows.Media.Imaging.BitmapImage();
 			bmp.BeginInit();
-			bmp.UriSource = new Uri("https://art.hearthstonejson.com/v1/tiles/" + cardId + ".png");
+			// The card's own art (the deck "tiles" have a grey band baked into their left edge).
+			bmp.UriSource = new Uri("https://art.hearthstonejson.com/v1/256x/" + cardId + ".jpg");
 			bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
 			bmp.EndInit();
 			img = bmp;
@@ -710,24 +742,28 @@ public class MinionTiersModule : Module
 	private FrameworkElement Row(Card card)
 	{
 		const double height = 38.0;
-		var grid = new Grid { Height = height, ClipToBounds = true, Background = new SolidColorBrush(Color.FromRgb(27, 29, 32)), Cursor = Cursors.Hand };
+		var grid = new Grid { Height = height, ClipToBounds = true, Background = RowBack, Cursor = Cursors.Hand };
 		var art = Tile(card.Id);
 		if (art != null)
 		{
-			grid.Children.Add(new Image
+			// A strip across the middle of the art, fading out smoothly towards the name.
+			var image = new Image
 			{
 				Source = art,
 				Stretch = Stretch.UniformToFill,
-				Width = 175.0,
+				Width = 160.0,
+				Height = 160.0,
 				HorizontalAlignment = HorizontalAlignment.Right,
-				VerticalAlignment = VerticalAlignment.Center
-			});
+				VerticalAlignment = VerticalAlignment.Center,
+				Margin = new Thickness(0.0, -50.0, 0.0, -72.0),
+				OpacityMask = ArtMask,
+				IsHitTestVisible = false
+			};
+			RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+			grid.Children.Add(image);
 		}
-		// Art fades into the dark on the left, where the name is.
-		var fade = new LinearGradientBrush { StartPoint = new Point(0.0, 0.5), EndPoint = new Point(1.0, 0.5) };
-		fade.GradientStops.Add(new GradientStop(Color.FromRgb(27, 29, 32), 0.28));
-		fade.GradientStops.Add(new GradientStop(Color.FromArgb(0, 27, 29, 32), 0.7));
-		grid.Children.Add(new Rectangle { Fill = fade, IsHitTestVisible = false });
+		// A soft dark band behind the name keeps it readable over bright art.
+		grid.Children.Add(new Rectangle { Fill = NameShade, IsHitTestVisible = false });
 		var name = Theme.CenteredText(card.Name, Theme.TitleFont, 14.0, Brushes.White, outline: true, null, 2.6);
 		((FrameworkElement)name).HorizontalAlignment = HorizontalAlignment.Left;
 		((FrameworkElement)name).Margin = new Thickness(8.0, 0.0, card.IsBaconPoolSpell ? 34.0 : 6.0, 0.0);
@@ -786,7 +822,7 @@ public class MinionTiersModule : Module
 		{
 			preview.Visibility = Visibility.Collapsed;
 		}
-		previewBox.Background = new SolidColorBrush(Color.FromArgb(225, 16, 18, 20));
+		previewBox.Background = Theme.Body;
 		// Line the card up with the hovered row.
 		try
 		{

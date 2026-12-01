@@ -909,6 +909,14 @@ public static class Tier7Data
 			{
 			}
 		}
+		foreach (string item2 in list.Distinct())
+		{
+			string extra = RolcsysBGHelper.Game.CardDb.ExtraName(item2);
+			if (!string.IsNullOrWhiteSpace(extra))
+			{
+				return extra;
+			}
+		}
 		if (unknownHeroes.Add(cardId))
 		{
 			Log.Tier7.Warn("hero name not found for card id " + cardId);

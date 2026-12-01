@@ -183,8 +183,8 @@ public class BattleSimModule : Module
 		root = new Border
 		{
 			Child = stack,
-			Background = Theme.Frozen(Color.FromArgb(240, 22, 24, 27)),
-			BorderBrush = Brushes.Black,
+			Background = Theme.Body,
+			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1.5),
 			CornerRadius = new CornerRadius(4),
 			Width = 400,

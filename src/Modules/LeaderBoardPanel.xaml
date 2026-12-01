@@ -1,9 +1,9 @@
 <UserControl x:Class="BGCompanion.LeaderBoardPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:bgcompanion="clr-namespace:BGCompanion;assembly=RolcsysTavern">
   <FrameworkElement.Resources>
     <ResourceDictionary>
-      <SolidColorBrush x:Key="CardBg" Color="#E62A2E31" />
-      <SolidColorBrush x:Key="HeaderBg" Color="#F21C2022" />
-      <SolidColorBrush x:Key="Line" Color="#FF4A5256" />
+      <SolidColorBrush x:Key="CardBg" Color="#FA24282B" />
+      <SolidColorBrush x:Key="HeaderBg" Color="#FF15171A" />
+      <SolidColorBrush x:Key="Line" Color="#AAF2B33D" />
       <SolidColorBrush x:Key="GoldLine" Color="#90F2B33D" />
       <SolidColorBrush x:Key="TextMain" Color="#FFEDEFF4" />
       <SolidColorBrush x:Key="TextDim" Color="#FF9AA3A7" />

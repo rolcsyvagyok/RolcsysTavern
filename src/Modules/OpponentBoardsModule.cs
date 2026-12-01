@@ -481,8 +481,9 @@ public class OpponentBoardsModule : Module
 		var frame = new Border
 		{
 			Child = body,
-			Background = new LinearGradientBrush(Color.FromArgb(242, 34, 37, 41), Color.FromArgb(242, 18, 20, 23), 90.0),
-			BorderBrush = Theme.GoldLine,
+			Background = Theme.Body,
+			BorderBrush = Theme.Outline,
+			Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 2, Direction = 270, Opacity = 0.75 },
 			BorderThickness = new Thickness(1.5),
 			CornerRadius = new CornerRadius(10),
 			MinWidth = 420,

@@ -526,7 +526,7 @@ public class MmrTracker
 			list3 = list3.OrderByDescending<(string, int), int>(((string Name, int Mmr) x) => x.Mmr).ToList();
 			list2.Add(new PanelEntry
 			{
-				Name = string.Join(" · ", list3.Select<(string, int), string>(((string Name, int Mmr) x) => x.Name)),
+				Name = string.Join(" · ", list3.Select<(string, int), string>(((string Name, int Mmr) x) => x.Name).Distinct()),
 				Mmr = list3.Max<(string, int)>(((string Name, int Mmr) x) => x.Mmr),
 				IsMine = item2.Any((TeamMember x) => x.Pid == myPlayerId)
 			});

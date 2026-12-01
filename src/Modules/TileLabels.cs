@@ -72,7 +72,7 @@ public class TileLabels
 			};
 			Border border = new Border
 			{
-				Background = new SolidColorBrush(Color.FromArgb(224, 18, 21, 28)),
+				Background = new SolidColorBrush(Color.FromArgb(245, 18, 21, 26)),
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(4.0),
 				Padding = new Thickness(5.0, 0.0, 5.0, 1.0),
