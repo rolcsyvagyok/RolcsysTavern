@@ -205,11 +205,18 @@ public class BattleSimModule : Module
 	{
 		table.Children.Clear();
 		bool done = r != null && r.Done && r.Error == null;
-		Column(0, "LETHAL", r == null || r.Error != null ? "-" : Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
-		Column(1, "WIN", r == null || r.Error != null ? "-" : Pct(r.Win, done), Theme.Win, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
-		Column(2, "TIE", r == null || r.Error != null ? "-" : Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
-		Column(3, "LOSS", r == null || r.Error != null ? "-" : Pct(r.Loss, done), Theme.Loss, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
-		Column(4, "LETHAL", r == null || r.Error != null ? "-" : Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
+		// Boards simulated as empty because they were never seen turn the numbers into bounds (like HDT's "≥").
+		bool upper = BattleCapture.TheirPartnerUnknown && !BattleCapture.PartnerUnknown;
+		bool lower = BattleCapture.PartnerUnknown && !BattleCapture.TheirPartnerUnknown;
+		bool both = BattleCapture.PartnerUnknown && BattleCapture.TheirPartnerUnknown;
+		string good = both ? "~" : upper ? "\u2264" : lower ? "\u2265" : "";
+		string bad = both ? "~" : upper ? "\u2265" : lower ? "\u2264" : "";
+		string tie = both || upper || lower ? "~" : "";
+		Column(0, "LETHAL", r == null || r.Error != null ? "-" : good + Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
+		Column(1, "WIN", r == null || r.Error != null ? "-" : good + Pct(r.Win, done), Theme.Win, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
+		Column(2, "TIE", r == null || r.Error != null ? "-" : tie + Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
+		Column(3, "LOSS", r == null || r.Error != null ? "-" : bad + Pct(r.Loss, done), Theme.Loss, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
+		Column(4, "LETHAL", r == null || r.Error != null ? "-" : bad + Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
 
 		var lines = new List<string>();
 		int unseen = 0, old = 0;

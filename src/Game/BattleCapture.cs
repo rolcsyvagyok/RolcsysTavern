@@ -44,6 +44,18 @@ namespace RolcsysBGHelper.Game
 
 		public static string TheirPartnerNote { get; private set; }
 
+		/// <summary>
+		/// Duos: your teammate's board (or yours) was not known, so it was simulated as empty. The real odds are then
+		/// at least the shown win chance (an empty friendly board can only make things worse).
+		/// </summary>
+		public static bool PartnerUnknown { get; private set; }
+
+		/// <summary>
+		/// Duos: the other team's second board was not known (simulated as empty), so the real win chance is at most
+		/// the shown one. This is how a "100%" can be lost.
+		/// </summary>
+		public static bool TheirPartnerUnknown { get; private set; }
+
 		private static int currentFight;
 
 		private static DateTime gameStart;
@@ -57,6 +69,9 @@ namespace RolcsysBGHelper.Game
 		private static DateTime pendingSince;
 
 		private static int pendingCount;
+
+		// Who fought first this fight, and who comes second on each side (Duos).
+		private static int firstFriendly, firstEnemy, secondFriendly, secondEnemy;
 
 		static BattleCapture()
 		{
@@ -141,14 +156,16 @@ namespace RolcsysBGHelper.Game
 					BGCompanion.Log.Tier7.Debug("battle sim: boards not readable at combat start");
 					return;
 				}
-				friendlyFighter = friendly.PlayerId;
-				enemyFighter = enemy.PlayerId;
+				friendlyFighter = firstFriendly = friendly.PlayerId;
+				enemyFighter = firstEnemy = enemy.PlayerId;
+				secondFriendly = secondEnemy = 0;
 				pendingSide = 0;
 				Remember(friendly);
 				Remember(enemy);
 				SideBoard partner = null;
 				SideBoard theirPartner = null;
 				PartnerNote = TheirPartnerNote = null;
+				PartnerUnknown = TheirPartnerUnknown = false;
 				if (game.IsBattlegroundsDuosMatch)
 				{
 					// The board fighting now is either yours or your teammate's; the other one comes next.
@@ -157,6 +174,8 @@ namespace RolcsysBGHelper.Game
 					int otherFriendly = friendly.PlayerId == me ? mate : me;
 					partner = Known(otherFriendly, turn, out string pn, friendly.PlayerId == me ? "Teammate" : "You");
 					PartnerNote = pn;
+					PartnerUnknown = partner == null;
+					secondFriendly = otherFriendly;
 					int theirs = TeammateOf(enemy.PlayerId);
 					if (theirs <= 0)
 					{
@@ -164,24 +183,71 @@ namespace RolcsysBGHelper.Game
 					}
 					theirPartner = Known(theirs, turn, out string tpn, "Their teammate");
 					TheirPartnerNote = tpn;
+					TheirPartnerUnknown = theirPartner == null;
+					secondEnemy = theirs;
 				}
-				string json = BattleJson(friendly, partner, enemy, theirPartner, turn);
-				int fight = ++currentFight;
-				Current = new SimResult();
-				SaveForDebugging(turn, json);
-				Simulator.Simulate(json, LobbyTribes.Seen, r =>
-				{
-					if (fight == currentFight)
-					{
-						Current = r;
-						Updated?.Invoke();
-					}
-				});
+				Run(BattleJson(friendly, partner, enemy, theirPartner, turn), turn);
 			}
 			catch (Exception ex)
 			{
 				BGCompanion.Log.Tier7.Error("battle sim capture failed", ex);
 			}
+		}
+
+		private static void Run(string json, int turn)
+		{
+			int fight = ++currentFight;
+			Current = new SimResult();
+			Updated?.Invoke();
+			SaveForDebugging(turn, json);
+			Simulator.Simulate(json, LobbyTribes.Seen, r =>
+			{
+				if (fight == currentFight)
+				{
+					Current = r;
+					Updated?.Invoke();
+				}
+			});
+		}
+
+		/// <summary>
+		/// Duos: a board that was not known came into the fight. Simulate again from what is on the table now
+		/// (survivors as they are, the new board, and whichever board is still to come).
+		/// </summary>
+		private static void Resimulate(int turn, int side, int pid)
+		{
+			var game = Core.Game;
+			var friendly = CaptureSide(game.Player.Id, true, turn);
+			var enemy = CaptureSide(game.Opponent.Id, false, turn);
+			if (friendly == null || enemy == null)
+			{
+				return;
+			}
+			SideBoard partner = null;
+			SideBoard theirPartner = null;
+			bool friendlyLeft = friendlyFighter == firstFriendly && secondFriendly > 0;
+			bool enemyLeft = enemyFighter == firstEnemy && secondEnemy > 0;
+			if (friendlyLeft)
+			{
+				lastBoards.TryGetValue(secondFriendly, out partner);
+			}
+			if (enemyLeft)
+			{
+				lastBoards.TryGetValue(secondEnemy, out theirPartner);
+			}
+			PartnerUnknown = friendlyLeft && partner == null;
+			TheirPartnerUnknown = enemyLeft && theirPartner == null;
+			string who = side == 1 ? "Your team's second board" : "Their second board";
+			if (side == 1)
+			{
+				PartnerNote = who + " came in: odds updated";
+			}
+			else
+			{
+				TheirPartnerNote = who + " came in: odds updated";
+			}
+			BGCompanion.Log.Tier7.Info($"battle sim: {who.ToLowerInvariant()} (player {pid}) was not known, simulating again");
+			Run(BattleJson(friendly, partner, enemy, theirPartner, turn), turn);
 		}
 
 		private static void Remember(SideBoard b)
@@ -257,6 +323,11 @@ namespace RolcsysBGHelper.Game
 						enemyFighter = pid;
 					}
 					pendingSide = 0;
+					// The odds assumed this board was empty: work them out again now that it is on the table.
+					if ((side == 1 && PartnerUnknown) || (side == 2 && TheirPartnerUnknown))
+					{
+						Resimulate(turn, side, pid);
+					}
 				}
 			}
 		}
