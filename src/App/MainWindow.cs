@@ -239,6 +239,7 @@ namespace RolcsysBGHelper.App
 			Toggle(shown, "Tribes", "The lobby's tribes, with your favourites highlighted.", s.showTribes, v => s.showTribes = v);
 			Toggle(shown, "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v);
 			Toggle(shown, "Opponent boards on hover", "Hover an opponent on the leaderboard to see their board from your last fight.", s.showOpponentBoards, v => s.showOpponentBoards = v);
+			Toggle(shown, "Minion tiers", "Tavern tier buttons at the top: click one to list its minions for this lobby's tribes.", s.showMinionTiers, v => s.showMinionTiers = v);
 			Toggle(shown, "Player MMRs", "Needs the other players' names, which the game log does not have, so this is usually empty.", s.showTileLabels, v => s.showTileLabels = v);
 
 			var stats = Group(page, "Statistics");
@@ -254,6 +255,7 @@ namespace RolcsysBGHelper.App
 			Slider(layout, "Tribes", s.tribesScale, 0.5, 2.0, v => s.tribesScale = v);
 			Slider(layout, "Top compositions", s.compsScale, 0.5, 2.0, v => s.compsScale = v);
 			Slider(layout, "Partner's Dark Gift", s.partnerGiftsScale, 0.5, 2.0, v => s.partnerGiftsScale = v);
+			Slider(layout, "Minion tiers", s.minionTiersScale, 0.5, 2.0, v => s.minionTiersScale = v);
 			Slider(layout, "Opponent boards", s.opponentBoardScale, 0.6, 2.0, v => s.opponentBoardScale = v);
 			Slider(layout, "Dark Gift counter", s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
 			var row = new WrapPanel { Margin = new Thickness(16, 6, 16, 14) };

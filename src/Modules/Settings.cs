@@ -183,6 +183,14 @@ public class Settings
 
 	public bool autoUpdate = true;
 
+	public bool showMinionTiers = true;
+
+	public double minionTiersX = -1.0;
+
+	public double minionTiersY = 0.004;
+
+	public double minionTiersScale = 1.0;
+
 	private static Settings _settings;
 
 	public static Settings Instance => _settings ?? (_settings = new Settings());

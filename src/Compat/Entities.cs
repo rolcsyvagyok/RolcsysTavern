@@ -131,6 +131,13 @@ namespace Hearthstone_Deck_Tracker.Hearthstone
 
 		public bool IsBaconPoolMinion { get; set; }
 
+		public bool IsBaconPoolSpell { get; set; }
+
+		public bool IsDuosExclusive { get; set; }
+
+		/// <summary>Tribes a neutral minion comes with: it is only in the pool when one of them is in the lobby.</summary>
+		public string[] AssociatedRaces { get; set; } = new string[0];
+
 		public int BattlegroundsArmorTier { get; set; }
 
 		public override string ToString() => Name ?? Id;

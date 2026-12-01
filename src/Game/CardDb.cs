@@ -109,6 +109,9 @@ namespace RolcsysBGHelper.Game
 					Races = (item.TryGetValue("races", out var r) && r is object[] races) ? races.OfType<string>().ToArray()
 						: (Str(item, "race") is string one ? new[] { one } : new string[0]),
 					IsBaconPoolMinion = item.TryGetValue("isBattlegroundsPoolMinion", out var p) && p is bool b && b,
+					IsBaconPoolSpell = item.TryGetValue("isBattlegroundsPoolSpell", out var ps) && ps is bool bs && bs,
+					IsDuosExclusive = item.TryGetValue("isBattlegroundsDuosExclusive", out var pd) && pd is bool bd && bd,
+					AssociatedRaces = (item.TryGetValue("battlegroundsAssociatedRaces", out var ar) && ar is object[] assoc) ? assoc.OfType<string>().ToArray() : new string[0],
 					BattlegroundsArmorTier = Int(item, "battlegroundsArmorTier")
 				};
 				if (string.IsNullOrEmpty(card.Id))

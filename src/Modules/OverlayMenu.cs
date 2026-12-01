@@ -337,6 +337,10 @@ public class OverlayMenu
 		{
 			Settings.Instance.showOpponentBoards = on;
 		}, null, null));
+		items.Children.Add(Switch("Minion tiers", instance.showMinionTiers, delegate(bool on)
+		{
+			Settings.Instance.showMinionTiers = on;
+		}, null, "Minion tiers"));
 		items.Children.Add(Section("STATISTICS"));
 		items.Children.Add(Switch("Top compositions", instance.showCompsPanel, delegate(bool on)
 		{

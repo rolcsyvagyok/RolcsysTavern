@@ -55,6 +55,7 @@ public class BGCompanionPlugin
 		modules.Add(new SessionModule());
 		modules.Add(new Tier7Module());
 		modules.Add(new OpponentBoardsModule());
+		modules.Add(new MinionTiersModule());
 		active = true;
 	}
 
