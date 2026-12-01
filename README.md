@@ -38,13 +38,17 @@ game only reads that file when it starts.
 
 ## What it needs
 Windows 10/11 (.NET Framework 4.8 is part of Windows) and Hearthstone. Nothing else: it does not use
-Hearthstone Deck Tracker and does not read the game's memory. It works from Hearthstone's own log files,
-public card data (HearthstoneJSON) and the public Battlegrounds leaderboard:
-- **Your MMR** comes from the leaderboard, by your name from the game log. It only works if you are on the
-  leaderboard, and the leaderboard updates with a delay, so a game's change can show up a game later.
-- **Lobby tribes** are worked out from the minions you see (Bob's shop, boards), usually within the first turns.
-- **Not available without memory reading:** the other players' MMRs in the lobby, the Solo/Duos choice in the
-  menu, and the partner's Dark Gift screen.
+Hearthstone Deck Tracker. It works from:
+- **Hearthstone's log files:** the game, boards, fights, opponents' names as you fight them.
+- **Hearthstone's memory, read only** (built on [UnitySpy](https://github.com/hackf5/unityspy), MIT): the lobby's
+  tribes from the loading screen, every lobby player's name (so their MMR from the start), your BattleTag and exact
+  rating. Like other trackers (HDT, Firestone) it only reads and never changes anything; reading the game's memory
+  is still something Blizzard's terms do not allow on paper.
+- **Public data:** card data from HearthstoneJSON, ratings from the public Battlegrounds leaderboard.
+
+If the memory reader cannot read something after a Hearthstone patch, the app falls back to the log files
+(tribes from the minions you see, your rating from the leaderboard). Settings > General > "Write dump"
+saves what it can see, for fixing it.
 
 ## Where things are saved
 `%APPDATA%\RolcsysTavern`: settings, logs, match history (`Games.xml`) and achievements. The first start

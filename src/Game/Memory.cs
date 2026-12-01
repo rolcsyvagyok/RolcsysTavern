@@ -1,0 +1,588 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Dynamic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using BGCompanion;
+using HackF5.UnitySpy;
+using HackF5.UnitySpy.Detail;
+using HackF5.UnitySpy.Offsets;
+using HackF5.UnitySpy.ProcessFacade;
+
+namespace RolcsysBGHelper.Game
+{
+	/// <summary>
+	/// Reads Hearthstone's memory with UnitySpy (MIT, see licenses/UnitySpy-LICENSE.txt): the game's own objects,
+	/// read-only, never changed. Used for what the log files do not have: the lobby's tribes and players,
+	/// your rating, the Solo/Duos choice in the menu, the partner's Dark Gift screen.
+	/// </summary>
+	public static class Memory
+	{
+		private static IAssemblyImage image;
+
+		private static int imagePid;
+
+		private static DateTime lastFailure = DateTime.MinValue;
+
+		private static string lastError;
+
+		public static string Status { get; private set; } = "not connected yet";
+
+		/// <summary>Assembly-CSharp of the running Hearthstone, wrapped for path-style access, or null.</summary>
+		public static dynamic Root
+		{
+			get
+			{
+				var img = Image();
+				return img == null ? null : new MemNode(img);
+			}
+		}
+
+		public static IAssemblyImage Image()
+		{
+			try
+			{
+				var process = Process.GetProcessesByName("Hearthstone").FirstOrDefault();
+				if (process == null)
+				{
+					image = null;
+					Status = "Hearthstone is not running";
+					return null;
+				}
+				if (image != null && imagePid == process.Id)
+				{
+					return image;
+				}
+				if ((DateTime.Now - lastFailure).TotalSeconds < 10.0)
+				{
+					return null;
+				}
+				string exe = process.MainModule.FileName;
+				var offsets = MonoLibraryOffsets.GetOffsets(exe, force: true);
+				var facade = new UnityProcessFacade(new ProcessFacadeWindows(process), offsets);
+				image = AssemblyImageFactory.Create(facade, "Assembly-CSharp");
+				imagePid = process.Id;
+				Status = "connected";
+				Log.Core.Info("memory: connected to Hearthstone (" + FileVersionInfo.GetVersionInfo(Path.Combine(Path.GetDirectoryName(exe), "UnityPlayer.dll")).FileVersion + ")");
+				return image;
+			}
+			catch (Exception ex)
+			{
+				image = null;
+				lastFailure = DateTime.Now;
+				string msg = ex.GetBaseException().Message;
+				Status = "could not read the game: " + msg;
+				if (msg != lastError)
+				{
+					lastError = msg;
+					Log.Core.Warn("memory: " + Status);
+				}
+				return null;
+			}
+		}
+
+		public static void Reset()
+		{
+			image = null;
+		}
+
+		/// <summary>Follows a path like "GameState.s_instance.m_gameEntity" and returns the raw value (or null).</summary>
+		public static object Get(string path)
+		{
+			try
+			{
+				dynamic node = Root;
+				foreach (string part in path.Split('.'))
+				{
+					if (node == null)
+					{
+						return null;
+					}
+					node = node[part];
+				}
+				return node is MemNode n ? n.Value : (object)node;
+			}
+			catch
+			{
+				return null;
+			}
+		}
+
+		// ---------- what the app reads ----------
+
+		/// <summary>
+		/// The lobby's tribes, as card-data names (BEAST, MECHANICAL...), or null when not readable.
+		/// Hearthstone keeps them on the GameState; the field name is found by searching its fields.
+		/// </summary>
+		public static List<string> AvailableRaces()
+		{
+			var game = Get("GameState.s_instance") as IManagedObjectInstance;
+			if (game == null)
+			{
+				return null;
+			}
+			foreach (var field in game.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic && f.Name.IndexOf("Race", StringComparison.OrdinalIgnoreCase) >= 0
+				&& f.Name.IndexOf("Banned", StringComparison.OrdinalIgnoreCase) < 0 && f.Name.IndexOf("Teammate", StringComparison.OrdinalIgnoreCase) < 0))
+			{
+				try
+				{
+					object value = game.GetValue<object>(field.Name);
+					var races = Numbers(value).Select(n => RaceName(n)).Where(r => r != null).Distinct().ToList();
+					if (races.Count >= 3 && races.Count <= 10)
+					{
+						if (racesField != field.Name)
+						{
+							racesField = field.Name;
+							Log.Tribes.Info($"memory: lobby tribes from GameState.{field.Name}: {string.Join(", ", races)}");
+						}
+						return races;
+					}
+				}
+				catch
+				{
+				}
+			}
+			return null;
+		}
+
+		private static string racesField;
+
+		/// <summary>The player's (solo, duos) rating from Hearthstone's net cache, zeros when unknown.</summary>
+		public static (int Solo, int Duos) Rating()
+		{
+			try
+			{
+				var info = NetCacheEntry("NetCacheBaconRatingInfo") as IManagedObjectInstance;
+				if (info == null)
+				{
+					return (0, 0);
+				}
+				int solo = IntField(info, "<Rating>k__BackingField", "Rating", "m_rating");
+				int duos = IntField(info, "<DuosRating>k__BackingField", "DuosRating", "m_duosRating");
+				return (solo, duos);
+			}
+			catch
+			{
+				return (0, 0);
+			}
+		}
+
+		/// <summary>Finds an object of the given class among NetCache's cached data.</summary>
+		private static object NetCacheEntry(string className)
+		{
+			var cache = Get("NetCache.s_instance.m_netCache") as IManagedObjectInstance;
+			if (cache == null)
+			{
+				return null;
+			}
+			foreach (string slots in new[] { "valueSlots", "_entries", "entries" })
+			{
+				object values;
+				try
+				{
+					values = cache.GetValue<object>(slots);
+				}
+				catch
+				{
+					continue;
+				}
+				if (values is IEnumerable list)
+				{
+					foreach (object item in list)
+					{
+						var obj = item as IManagedObjectInstance;
+						if (obj == null)
+						{
+							continue;
+						}
+						if (obj.TypeDefinition.Name == className)
+						{
+							return obj;
+						}
+						// Dictionary entries hold the value in a field.
+						try
+						{
+							if (obj.GetValue<object>("value") is IManagedObjectInstance inner && inner.TypeDefinition.Name == className)
+							{
+								return inner;
+							}
+						}
+						catch
+						{
+						}
+					}
+				}
+			}
+			return null;
+		}
+
+		/// <summary>"Name#1234" of the logged-in player, or null.</summary>
+		public static string BattleTag()
+		{
+			try
+			{
+				dynamic tag = Root?["BnetPresenceMgr"]?["s_instance"]?["m_myPlayer"]?["m_account"]?["m_battleTag"];
+				if (tag == null)
+				{
+					return null;
+				}
+				string name = tag["m_name"];
+				object number = tag["m_number"];
+				return name == null ? null : (number != null ? name + "#" + number : name);
+			}
+			catch
+			{
+				return null;
+			}
+		}
+
+		private static int IntField(IManagedObjectInstance o, params string[] names)
+		{
+			foreach (string n in names)
+			{
+				try
+				{
+					return Convert.ToInt32(o.GetValue<object>(n));
+				}
+				catch
+				{
+				}
+			}
+			return 0;
+		}
+
+		private static IEnumerable<int> Numbers(object value)
+		{
+			if (value is IManagedObjectInstance list)
+			{
+				// List<T>: _items / _size
+				object items = null;
+				int size = -1;
+				try
+				{
+					items = list.GetValue<object>("_items");
+					size = Convert.ToInt32(list.GetValue<object>("_size"));
+				}
+				catch
+				{
+				}
+				value = items;
+				if (value is Array a && size >= 0)
+				{
+					return a.Cast<object>().Take(size).Select(ToInt).Where(n => n > 0).ToList();
+				}
+			}
+			if (value is Array array)
+			{
+				return array.Cast<object>().Select(ToInt).Where(n => n > 0).ToList();
+			}
+			return Enumerable.Empty<int>();
+		}
+
+		private static int ToInt(object o)
+		{
+			try
+			{
+				return o == null ? 0 : Convert.ToInt32(o);
+			}
+			catch
+			{
+				return 0;
+			}
+		}
+
+		private static string RaceName(int race)
+		{
+			if (!Enum.IsDefined(typeof(HearthDb.Enums.Race), race))
+			{
+				return null;
+			}
+			string name = ((HearthDb.Enums.Race)race).ToString();
+			return name switch
+			{
+				"PET" => "BEAST",
+				"MECHANICAL" => "MECHANICAL",
+				"INVALID" => null,
+				"ALL" => null,
+				_ => name
+			};
+		}
+
+		// ---------- diagnostics ----------
+
+		/// <summary>
+		/// Writes what the reader can see to MemoryDump.txt in the app's data folder: the Battlegrounds-related
+		/// classes and the fields of the main game objects. Used to find where Hearthstone keeps things.
+		/// </summary>
+		public static string Dump()
+		{
+			var sb = new StringBuilder();
+			string path = Path.Combine(Settings.Folder, "MemoryDump.txt");
+			try
+			{
+				var img = Image();
+				sb.AppendLine($"Rolcsy's Tavern memory dump {DateTime.Now:yyyy-MM-dd HH:mm:ss}, status: {Status}");
+				if (img != null)
+				{
+					var types = img.TypeDefinitions.ToList();
+					sb.AppendLine($"{types.Count} classes");
+					sb.AppendLine();
+					sb.AppendLine("== classes with Bacon / Battleground / Leaderboard / Rating / Race / Lobby / Teammate in the name");
+					foreach (var t in types.Where(t => Interesting(t.Name)).OrderBy(t => t.FullName))
+					{
+						sb.AppendLine("  " + t.FullName + "  [" + string.Join(", ", t.Fields.Where(f => f.TypeInfo.IsStatic).Select(f => f.Name)) + "]");
+					}
+					foreach (string path2 in new[] { "GameState.s_instance", "NetCache.s_instance", "GameMgr.s_instance", "SceneMgr.s_instance", "PlayerLeaderboardManager.s_instance" })
+					{
+						sb.AppendLine();
+						sb.AppendLine("== " + path2);
+						DumpObject(sb, Get(path2) as IManagedObjectInstance, "  ", 0);
+					}
+					foreach (var t in types.Where(t => t.Name.StartsWith("Bacon", StringComparison.Ordinal) || t.Name.Contains("Battlegrounds")).OrderBy(t => t.Name))
+					{
+						if (!t.Fields.Any(f => f.TypeInfo.IsStatic && (f.Name == "s_instance" || f.Name == "Instance")))
+						{
+							continue;
+						}
+						object inst = null;
+						try
+						{
+							inst = t.GetStaticValue<object>(t.Fields.First(f => f.TypeInfo.IsStatic && (f.Name == "s_instance" || f.Name == "Instance")).Name);
+						}
+						catch
+						{
+						}
+						if (inst is IManagedObjectInstance o)
+						{
+							sb.AppendLine();
+							sb.AppendLine("== " + t.Name + ".s_instance");
+							DumpObject(sb, o, "  ", 0);
+						}
+					}
+					var cache = Get("NetCache.s_instance.m_netCache") as IManagedObjectInstance;
+					sb.AppendLine();
+					sb.AppendLine("== NetCache.s_instance.m_netCache values");
+					DumpCollection(sb, cache);
+				}
+			}
+			catch (Exception ex)
+			{
+				sb.AppendLine("dump failed: " + ex);
+			}
+			Directory.CreateDirectory(Settings.Folder);
+			File.WriteAllText(path, sb.ToString());
+			Log.Core.Info("memory dump written to " + path);
+			return path;
+		}
+
+		private static bool Interesting(string name) =>
+			new[] { "Bacon", "Battleground", "Leaderboard", "Rating", "Race", "Lobby", "Teammate" }.Any(k => name.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0);
+
+		private static void DumpObject(StringBuilder sb, IManagedObjectInstance o, string indent, int depth)
+		{
+			if (o == null)
+			{
+				sb.AppendLine(indent + "(null)");
+				return;
+			}
+			foreach (var f in o.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic))
+			{
+				string text;
+				try
+				{
+					object v = o.GetValue<object>(f.Name);
+					text = Describe(v);
+					if (depth < 1 && v is IManagedObjectInstance child && Interesting(f.Name + child.TypeDefinition.Name))
+					{
+						sb.AppendLine($"{indent}{f.Name} = {text}");
+						DumpObject(sb, child, indent + "    ", depth + 1);
+						continue;
+					}
+				}
+				catch (Exception ex)
+				{
+					text = "(" + ex.GetType().Name + ")";
+				}
+				sb.AppendLine($"{indent}{f.Name} = {text}");
+			}
+		}
+
+		private static void DumpCollection(StringBuilder sb, IManagedObjectInstance cache)
+		{
+			if (cache == null)
+			{
+				sb.AppendLine("  (null)");
+				return;
+			}
+			foreach (var f in cache.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic))
+			{
+				try
+				{
+					object v = cache.GetValue<object>(f.Name);
+					if (v is Array a)
+					{
+						sb.AppendLine($"  {f.Name}: array of {a.Length}");
+						foreach (var item in a.Cast<object>().OfType<IManagedObjectInstance>().Take(200))
+						{
+							sb.AppendLine("    " + item.TypeDefinition.Name + (item.TypeDefinition.Name.Contains("Bacon") ? ":" : ""));
+							if (item.TypeDefinition.Name.Contains("Bacon") || item.TypeDefinition.Name.Contains("Rating"))
+							{
+								DumpObject(sb, item, "        ", 1);
+							}
+						}
+					}
+					else
+					{
+						sb.AppendLine($"  {f.Name} = {Describe(v)}");
+					}
+				}
+				catch (Exception ex)
+				{
+					sb.AppendLine($"  {f.Name}: ({ex.GetType().Name})");
+				}
+			}
+		}
+
+		private static string Describe(object v)
+		{
+			switch (v)
+			{
+				case null:
+					return "null";
+				case string s:
+					return "\"" + (s.Length > 80 ? s.Substring(0, 80) + "..." : s) + "\"";
+				case IManagedObjectInstance o:
+					string extra = "";
+					try
+					{
+						if (o.TypeDefinition.Fields.Any(f => f.Name == "_size"))
+						{
+							extra = ", size " + o.GetValue<object>("_size");
+							var items = o.GetValue<object>("_items") as Array;
+							int size = Convert.ToInt32(o.GetValue<object>("_size"));
+							if (items != null && size > 0 && size <= 12)
+							{
+								extra += ": [" + string.Join(", ", items.Cast<object>().Take(size).Select(x => x is IManagedObjectInstance m ? m.TypeDefinition.Name : Convert.ToString(x))) + "]";
+							}
+						}
+					}
+					catch
+					{
+					}
+					return "<" + o.TypeDefinition.FullName + extra + ">";
+				case Array a:
+					return $"array[{a.Length}]" + (a.Length > 0 && a.Length <= 12 ? ": [" + string.Join(", ", a.Cast<object>().Select(x => x is IManagedObjectInstance m ? m.TypeDefinition.Name : Convert.ToString(x))) + "]" : "");
+				default:
+					return Convert.ToString(v);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Wraps UnitySpy values so the memory code can walk them like node["field"]["field"], index arrays,
+	/// and call size(), getFields() and getBaseAddress().
+	/// </summary>
+	public sealed class MemNode : DynamicObject
+	{
+		public MemNode(object value)
+		{
+			Value = value;
+		}
+
+		public object Value { get; }
+
+		public static object Wrap(object o)
+		{
+			if (o == null || o is string || o.GetType().IsPrimitive || o is decimal)
+			{
+				return o;
+			}
+			return new MemNode(o);
+		}
+
+		public object Field(string name)
+		{
+			try
+			{
+				switch (Value)
+				{
+					case IAssemblyImage image:
+						return Wrap((object)image[name]);
+					case ITypeDefinition type:
+						return Wrap(type.GetStaticValue<object>(name));
+					case IManagedObjectInstance obj:
+						return Wrap(obj.GetValue<object>(name));
+				}
+			}
+			catch
+			{
+			}
+			return null;
+		}
+
+		public override bool TryGetIndex(GetIndexBinder binder, object[] indexes, out object result)
+		{
+			result = null;
+			if (indexes.Length != 1)
+			{
+				return true;
+			}
+			if (indexes[0] is string name)
+			{
+				result = Field(name);
+				return true;
+			}
+			if (Value is Array array)
+			{
+				long i = Convert.ToInt64(indexes[0]);
+				result = (i >= 0 && i < array.Length) ? Wrap(array.GetValue(i)) : null;
+			}
+			return true;
+		}
+
+		public override bool TryInvokeMember(InvokeMemberBinder binder, object[] args, out object result)
+		{
+			switch (binder.Name)
+			{
+				case "size":
+					result = (uint)(Value is Array a ? a.Length : 0);
+					return true;
+				case "getClass":
+					result = this;
+					return true;
+				case "getFields":
+					result = (Value as IManagedObjectInstance)?.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic).Select(f => f.Name).ToList()
+						?? (Value as ITypeDefinition)?.Fields.Select(f => f.Name).ToList()
+						?? new List<string>();
+					return true;
+				case "getBaseAddress":
+					result = (Value as MemoryObject)?.Address.ToInt64() ?? 0L;
+					return true;
+			}
+			result = null;
+			return false;
+		}
+
+		public override bool TryGetMember(GetMemberBinder binder, out object result)
+		{
+			result = binder.Name == "ClassName" ? (Value as IManagedObjectInstance)?.TypeDefinition.Name ?? (Value as ITypeDefinition)?.Name : null;
+			return true;
+		}
+
+		public override bool TryConvert(ConvertBinder binder, out object result)
+		{
+			if (binder.Type.IsInstanceOfType(Value))
+			{
+				result = Value;
+				return true;
+			}
+			result = null;
+			return binder.Type.IsClass;
+		}
+
+		public override string ToString() => Value?.ToString() ?? "null";
+	}
+}

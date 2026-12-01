@@ -434,8 +434,18 @@ namespace RolcsysBGHelper.App
 				}
 			}, false);
 			var debug = Group(page, "Troubleshooting");
+			var memStatus = new TextBlock { Foreground = Muted, TextWrapping = TextWrapping.Wrap };
+			ActionRow(debug, "\uE950", "Game memory reading", "Lobby tribes, players, your rating. Write a dump during a Battlegrounds game when something is missing.", "Write dump", () =>
+			{
+				string file = Memory.Dump();
+				Notify("Written to " + file + ". Send this file over.");
+			}, false, memStatus);
 			Toggle(debug, "Detailed logging", "Writes more to the log. Only needed when sending a log for a bug.", s.debugCore, v => s.debugCore = s.debugMmr = s.debugTribes = s.debugSession = s.debugTier7 = s.debugDarkGift = s.debugDeity = v);
-			refreshPage = () => folder.Text = Hearthstone.InstallFolder ?? "Not found yet (start Hearthstone once).";
+			refreshPage = () =>
+			{
+				folder.Text = Hearthstone.InstallFolder ?? "Not found yet (start Hearthstone once).";
+				memStatus.Text = "Status: " + Memory.Status;
+			};
 			refreshPage();
 			return page;
 		}

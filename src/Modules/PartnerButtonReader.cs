@@ -466,7 +466,7 @@ internal class PartnerButtonReader
 	{
 		if (value != null)
 		{
-			return (value.GetType().Namespace ?? "").StartsWith("ScryDotNet", StringComparison.Ordinal);
+			return value is RolcsysBGHelper.Game.MemNode || (value.GetType().Namespace ?? "").StartsWith("ScryDotNet", StringComparison.Ordinal);
 		}
 		return false;
 	}

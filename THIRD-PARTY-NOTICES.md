@@ -19,6 +19,11 @@ All credit for the fix goes to its author. Problems with the fix itself belong o
   [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) (MIT) and [UniTask](https://github.com/Cysharp/UniTask) (MIT),
   in the build that Hearthstone mods use (Firestone engine revision 3).
 
+## UnitySpy
+`src/Vendor/UnitySpy/` from [UnitySpy](https://github.com/hackf5/unityspy) (MIT License, Copyright (c) 2019 brian t,
+see `licenses/UnitySpy-LICENSE.txt`), used to read Hearthstone's memory (read only). Trimmed to the Windows parts;
+the Unity version is read from UnityPlayer.dll instead of through PeNet.
+
 ## ChunkFive font
 `src/Resources/Fonts/ChunkFive-Regular.ttf` by [The League of Moveable Type](https://github.com/theleagueof/chunk),
 SIL Open Font License 1.1: see `licenses/ChunkFive-OFL.md`.

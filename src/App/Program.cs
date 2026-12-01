@@ -302,6 +302,7 @@ namespace RolcsysBGHelper.App
 				"You: " + (ClientInfo.BattleTag() ?? "not seen yet") + (ClientInfo.Rating() is var r && (r.Solo > 0 || r.Duos > 0) ? $", rating {Math.Max(r.Solo, r.Duos):N0}" : ""),
 				"Lobby tribes: " + (LobbyTribes.Seen.Count > 0 ? string.Join(", ", LobbyTribes.Seen) + (LobbyTribes.Seen.Count < 5 ? " (still looking)" : "") : "not seen yet"),
 				DanceFix.Describe(),
+				"Game memory: " + Memory.Status,
 				"Updates: " + Updater.Status
 			});
 			MessageBox.Show(text, "Rolcsy's Tavern");

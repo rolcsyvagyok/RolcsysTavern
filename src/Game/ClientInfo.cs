@@ -16,6 +16,11 @@ namespace RolcsysBGHelper.Game
 		/// <summary>"Name#1234" from the game log (remembered between games), or null.</summary>
 		public static string BattleTag()
 		{
+			string fromMemory = Memory.BattleTag();
+			if (!string.IsNullOrEmpty(fromMemory))
+			{
+				return fromMemory;
+			}
 			string name = Core.Game.Player.Name;
 			if (!string.IsNullOrWhiteSpace(name) && name.IndexOf("UNKNOWN", StringComparison.OrdinalIgnoreCase) < 0)
 			{
@@ -33,6 +38,11 @@ namespace RolcsysBGHelper.Game
 		/// <summary>The player's rating from the public leaderboard (0 when not on it or not downloaded yet).</summary>
 		public static (int Solo, int Duos) Rating()
 		{
+			var fromMemory = Memory.Rating();
+			if (fromMemory.Solo > 0 || fromMemory.Duos > 0)
+			{
+				return fromMemory;
+			}
 			string name = BattleTagName();
 			var board = BGCompanion.MmrTracker.LastBoard;
 			if (name == null || board == null || !board.TryGetValue(name, out string text) || !int.TryParse(text, out int rating))
@@ -62,6 +72,11 @@ namespace RolcsysBGHelper.Game
 
 		private static DateTime game;
 
+		private static DateTime lastMemoryRead = DateTime.MinValue;
+
+		/// <summary>True when the list came from the game's memory (complete from the start).</summary>
+		public static bool FromMemory { get; private set; }
+
 		public static IReadOnlyCollection<string> Seen => seen;
 
 		public static void Update()
@@ -72,8 +87,30 @@ namespace RolcsysBGHelper.Game
 				game = g.StartTime;
 				seen.Clear();
 				checkedEntities.Clear();
+				FromMemory = false;
 			}
-			if (!g.IsBattlegroundsMatch || seen.Count >= TribesPerLobby || !CardDb.Loaded)
+			if (!g.IsBattlegroundsMatch || seen.Count >= TribesPerLobby)
+			{
+				return;
+			}
+			// The game's memory has the full list from the loading screen on.
+			if ((DateTime.Now - lastMemoryRead).TotalSeconds >= 2.0)
+			{
+				lastMemoryRead = DateTime.Now;
+				var fromMemory = Memory.AvailableRaces();
+				if (fromMemory != null && fromMemory.Count >= TribesPerLobby - 1)
+				{
+					seen.Clear();
+					foreach (string r in fromMemory)
+					{
+						seen.Add(r);
+					}
+					FromMemory = true;
+					BGCompanion.Log.Tribes.Info("lobby tribes from memory: " + string.Join(", ", seen));
+					return;
+				}
+			}
+			if (!CardDb.Loaded)
 			{
 				return;
 			}
@@ -98,7 +135,7 @@ namespace RolcsysBGHelper.Game
 			}
 		}
 
-		public static bool Complete => seen.Count >= TribesPerLobby;
+		public static bool Complete => FromMemory || seen.Count >= TribesPerLobby;
 
 		public static HashSet<string> Known() => Complete ? new HashSet<string>(seen) : new HashSet<string>();
 	}
