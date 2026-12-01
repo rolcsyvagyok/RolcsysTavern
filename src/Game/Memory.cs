@@ -323,6 +323,9 @@ namespace RolcsysBGHelper.Game
 			string path = Path.Combine(Settings.Folder, "MemoryDump.txt");
 			try
 			{
+				// Start from a fresh view of the game: classes loaded since the last read would otherwise be read
+				// from stale addresses (that made a dump stop half-way).
+				Reset();
 				var img = Image();
 				sb.AppendLine($"Rolcsy's Tavern memory dump {DateTime.Now:yyyy-MM-dd HH:mm:ss}, status: {Status}");
 				if (img != null)
@@ -331,9 +334,16 @@ namespace RolcsysBGHelper.Game
 					sb.AppendLine($"{types.Count} classes");
 					sb.AppendLine();
 					sb.AppendLine("== classes with Bacon / Battleground / Leaderboard / Rating / Race / Lobby / Teammate in the name");
-					foreach (var t in types.Where(t => Interesting(t.Name)).OrderBy(t => t.FullName))
+					foreach (var t in types.Where(t => SafeName(t) is string n && Interesting(n)).OrderBy(t => SafeName(t)))
 					{
-						sb.AppendLine("  " + t.FullName + "  [" + string.Join(", ", t.Fields.Where(f => f.TypeInfo.IsStatic).Select(f => f.Name)) + "]");
+						try
+						{
+							sb.AppendLine("  " + t.FullName + "  [" + string.Join(", ", t.Fields.Where(f => f.TypeInfo.IsStatic).Select(f => f.Name)) + "]");
+						}
+						catch (Exception ex)
+						{
+							sb.AppendLine("  " + SafeName(t) + "  (unreadable: " + ex.GetType().Name + ")");
+						}
 					}
 					foreach (string path2 in new[] { "GameState.s_instance", "NetCache.s_instance", "GameMgr.s_instance", "SceneMgr.s_instance", "PlayerLeaderboardManager.s_instance" })
 					{
@@ -341,9 +351,16 @@ namespace RolcsysBGHelper.Game
 						sb.AppendLine("== " + path2);
 						DumpObject(sb, Get(path2) as IManagedObjectInstance, "  ", 0);
 					}
-					foreach (var t in types.Where(t => t.Name.StartsWith("Bacon", StringComparison.Ordinal) || t.Name.Contains("Battlegrounds")).OrderBy(t => t.Name))
+					foreach (var t in types.Where(t => SafeName(t) is string n && (n.StartsWith("Bacon", StringComparison.Ordinal) || n.Contains("Battlegrounds"))).OrderBy(t => SafeName(t)))
 					{
-						if (!t.Fields.Any(f => f.TypeInfo.IsStatic && IsInstanceField(f.Name)))
+						try
+						{
+							if (!t.Fields.Any(f => f.TypeInfo.IsStatic && IsInstanceField(f.Name)))
+							{
+								continue;
+							}
+						}
+						catch
 						{
 							continue;
 						}
@@ -366,9 +383,18 @@ namespace RolcsysBGHelper.Game
 					// Services the game looks up at run time (NetCache, BaconLobbyMgr...) instead of a static instance.
 					sb.AppendLine();
 					sb.AppendLine("== static fields of service / manager classes holding Net, Lobby, Bacon or Service objects");
-					foreach (var t in types.Where(t => t.Name.Contains("Service") || t.Name.Contains("Locator") || t.Name == "HearthstoneApplication" || t.Name == "Network").OrderBy(t => t.FullName))
+					foreach (var t in types.Where(t => SafeName(t) is string n && (n.Contains("Service") || n.Contains("Locator") || n == "HearthstoneApplication" || n == "Network")).OrderBy(t => SafeName(t)))
 					{
-						foreach (var f in t.Fields.Where(f => f.TypeInfo.IsStatic))
+						IEnumerable<IFieldDefinition> statics;
+						try
+						{
+							statics = t.Fields.Where(f => f.TypeInfo.IsStatic).ToList();
+						}
+						catch
+						{
+							continue;
+						}
+						foreach (var f in statics)
 						{
 							try
 							{
@@ -409,6 +435,18 @@ namespace RolcsysBGHelper.Game
 			}
 			Log.Core.Info("memory dump written to " + path);
 			return path;
+		}
+
+		private static string SafeName(ITypeDefinition t)
+		{
+			try
+			{
+				return t.FullName;
+			}
+			catch
+			{
+				return null;
+			}
 		}
 
 		private static bool IsInstanceField(string name) => name == "s_instance" || name == "Instance" || name == "m_instance" || name == "s_Instance";
