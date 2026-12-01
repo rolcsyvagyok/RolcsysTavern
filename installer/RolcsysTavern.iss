@@ -45,7 +45,7 @@ Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}\licenses"; Flags: ignorever
 Source: "bepinex\*"; DestDir: "{code:HsDir}"; Excludes: "doorstop_config.ini"; Tasks: dancefix; Check: BepInExMissing; Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall
 Source: "bepinex\doorstop_config.ini"; DestDir: "{code:HsDir}"; Tasks: dancefix; Check: BepInExMissing; Flags: onlyifdoesntexist uninsneveruninstall
 ; Nomi Can't Dance by RainWritesCode (MIT NON-AI License, see licenses\NomisKitchen-LICENSE.txt)
-Source: "nomi\com.community.hs.NomiCantDance.dll"; DestDir: "{code:HsDir}\BepInEx\plugins"; Tasks: dancefix; Flags: ignoreversion
+Source: "nomi\com.community.hs.NomiCantDance.dll"; DestDir: "{code:HsDir}\BepInEx\plugins"; Tasks: dancefix; Check: NoKitchen; Flags: ignoreversion
 
 [Dirs]
 Name: "{code:HsDir}\BepInEx\plugins"; Tasks: dancefix; Flags: uninsneveruninstall
@@ -97,6 +97,12 @@ end;
 function HsDir(Param: String): String;
 begin
   Result := RemoveBackslash(HsPage.Values[0]);
+end;
+
+// Nomi's Kitchen (the newer all-in-one plugin) already has the fix: adding the old one too would run it twice.
+function NoKitchen(): Boolean;
+begin
+  Result := not FileExists(AddBackslash(HsPage.Values[0]) + 'BepInEx\plugins\com.community.hs.NomisKitchen.dll');
 end;
 
 function BepInExMissing(): Boolean;
