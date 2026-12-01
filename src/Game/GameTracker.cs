@@ -103,6 +103,9 @@ namespace RolcsysBGHelper.Game
 		/// </summary>
 		public static event Action CombatBoardsReady;
 
+		/// <summary>True while the app is still reading old lines (after a start or restart), not following the game live.</summary>
+		public static bool CatchingUp { get; private set; }
+
 		private bool combatReadyRaised;
 
 		/// <summary>Raised once per game when it ends, with the log time of the end.</summary>
@@ -173,6 +176,7 @@ namespace RolcsysBGHelper.Game
 				return;
 			}
 			lastLineTime = LogTime(m.Groups["time"].Value);
+			CatchingUp = (DateTime.Now - lastLineTime).TotalSeconds > 15;
 			string body = m.Groups["body"].Value;
 			if (m.Groups["kind"].Value == "DebugPrintGame")
 			{
@@ -469,7 +473,7 @@ namespace RolcsysBGHelper.Game
 			gameOver = true;
 			gameOverAt = DateTime.Now;
 			Log.Core.Info($"game over at {lastLineTime:HH:mm:ss}");
-			if (liveGame)
+			if (liveGame || (DateTime.Now - lastLineTime).TotalMinutes < 2)
 			{
 				try
 				{

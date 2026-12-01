@@ -359,9 +359,8 @@ namespace RolcsysBGHelper.App
 			});
 			install = PrimaryButton("", "Update now", async () =>
 			{
-				if (!Core.Game.IsInMenu)
+				if (!Core.Game.IsInMenu && !Program.ConfirmMidGameUpdate())
 				{
-					Notify("Finish your game first: updating restarts the app.");
 					return;
 				}
 				install.IsEnabled = false;
@@ -377,7 +376,8 @@ namespace RolcsysBGHelper.App
 			head.Children.Add(buttons);
 			card.Children.Add(head);
 			Divider(card);
-			Toggle(card, "Update automatically", "Installs new versions between games (never during a match) and restarts the app.", Settings.Instance.autoUpdate, v => Settings.Instance.autoUpdate = v);
+			Toggle(card, "Update automatically", "Installs new versions between games and restarts the app.", Settings.Instance.autoUpdate, v => Settings.Instance.autoUpdate = v);
+			Toggle(card, "Also during a match", "Lets automatic updates restart the app mid-game. The boards seen so far and the last battle odds are saved and come back. \"Update now\" always works mid-game (it asks first).", Settings.Instance.autoUpdateInGame, v => Settings.Instance.autoUpdateInGame = v);
 			page.Children.Add(Note("", "See what changed in each version.", "Release notes", () => OpenUrl($"https://github.com/{Updater.Repository}/releases")));
 			refreshPage = () =>
 			{

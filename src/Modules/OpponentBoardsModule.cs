@@ -99,6 +99,7 @@ public class OpponentBoardsModule : Module
 			ByPlayer.Clear();
 			ByHero.Clear();
 			wasCombat = false;
+			MatchState.RestoreBoards(gameStart, ByPlayer, ByHero);
 		}
 		Track();
 		Hover();
@@ -106,6 +107,13 @@ public class OpponentBoardsModule : Module
 
 	private void Track()
 	{
+		// While old log lines are being re-read the table changes faster than a fight: boards seen then are not reliable.
+		if (RolcsysBGHelper.Game.GameTracker.CatchingUp)
+		{
+			wasCombat = false;
+			currentFight = null;
+			return;
+		}
 		bool combat = Tier7Data.InCombat();
 		if (combat && !wasCombat)
 		{

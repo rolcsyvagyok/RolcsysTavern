@@ -77,10 +77,40 @@ namespace RolcsysBGHelper.Game
 				gameStart = game.StartTime;
 				lastBoards.Clear();
 				Current = null;
+				PartnerNote = TheirPartnerNote = null;
+				BGCompanion.MatchState.RestoreSim(gameStart);
 			}
-			if (game.IsBattlegroundsMatch && !game.IsInMenu && game.IsBattlegroundsCombatPhase)
+			if (game.IsBattlegroundsMatch && !game.IsInMenu && game.IsBattlegroundsCombatPhase && !GameTracker.CatchingUp)
 			{
 				WatchHandoff();
+			}
+		}
+
+		/// <summary>The boards seen this game, for saving across a restart.</summary>
+		public static List<(int PlayerId, string HeroCardId, int Turn, int Minions, string InfoJson)> Export()
+		{
+			return lastBoards.Values.Select(b =>
+			{
+				var sb = new StringBuilder();
+				BGCompanion.Json.Write(sb, b.Info, 30);
+				return (b.PlayerId, b.HeroCardId, b.Turn, b.Minions, sb.ToString());
+			}).ToList();
+		}
+
+		public static void Import(IEnumerable<(int PlayerId, string HeroCardId, int Turn, int Minions, string InfoJson)> boards, SimResult odds, string partnerNote, string theirNote)
+		{
+			foreach (var b in boards)
+			{
+				if (BGCompanion.MiniJson.Parse(b.InfoJson) is Dictionary<string, object> info)
+				{
+					lastBoards[b.PlayerId] = new SideBoard { PlayerId = b.PlayerId, HeroCardId = b.HeroCardId, Turn = b.Turn, Minions = b.Minions, Info = info };
+				}
+			}
+			if (odds != null)
+			{
+				Current = odds;
+				PartnerNote = partnerNote;
+				TheirPartnerNote = theirNote;
 			}
 		}
 
@@ -484,7 +514,7 @@ namespace RolcsysBGHelper.Game
 			var copy = new Dictionary<string, object>(info);
 			var player = new Dictionary<string, object>((Dictionary<string, object>)info["player"]) { ["friendly"] = friendly };
 			copy["player"] = player;
-			copy["board"] = ((List<object>)info["board"]).Select(o => (object)new Dictionary<string, object>((Dictionary<string, object>)o) { ["friendly"] = friendly }).ToList();
+			copy["board"] = ((System.Collections.IEnumerable)info["board"]).Cast<object>().Select(o => (object)new Dictionary<string, object>((Dictionary<string, object>)o) { ["friendly"] = friendly }).ToList();
 			return copy;
 		}
 

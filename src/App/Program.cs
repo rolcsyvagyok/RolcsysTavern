@@ -167,7 +167,7 @@ namespace RolcsysBGHelper.App
 			{
 				return;
 			}
-			bool safe = Core.Game.IsInMenu;
+			bool safe = Core.Game.IsInMenu || BGCompanion.Settings.Instance.autoUpdateInGame;
 			if (!safe)
 			{
 				nextUpdateCheck = DateTime.Now.AddMinutes(2);
@@ -183,6 +183,8 @@ namespace RolcsysBGHelper.App
 			if (result != null && result.StartsWith("restart:", StringComparison.Ordinal))
 			{
 				tray?.ShowBalloonTip(4000, "Rolcsy's Tavern", "Updated to " + result.Substring(8) + ". Restarting...", Forms.ToolTipIcon.Info);
+				// Mid-game: keep what this match has shown so far (boards, odds) for the restarted app.
+				BGCompanion.MatchState.Save();
 				Updater.Restart();
 				Application.Current.Shutdown();
 			}
@@ -192,11 +194,17 @@ namespace RolcsysBGHelper.App
 			}
 		}
 
+		/// <summary>Asks before restarting the app during a match.</summary>
+		public static bool ConfirmMidGameUpdate()
+		{
+			return MessageBox.Show("You are in a game. Updating restarts the app for a few seconds.\n\nThe boards seen in this match and the last battle odds are saved and come back after the restart.\n\nUpdate now?",
+				"Rolcsy's Tavern", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+		}
+
 		private static async void CheckForUpdatesNow()
 		{
-			if (!Core.Game.IsInMenu)
+			if (!Core.Game.IsInMenu && !ConfirmMidGameUpdate())
 			{
-				tray.ShowBalloonTip(5000, "Rolcsy's Tavern", "Updates install after the game.", Forms.ToolTipIcon.Info);
 				nextUpdateCheck = DateTime.Now;
 				return;
 			}

@@ -187,6 +187,8 @@ public class Settings
 
 	public bool autoUpdate = true;
 
+	public bool autoUpdateInGame;
+
 	public bool showBattleSim = true;
 
 	public double battleSimX = 0.5;
