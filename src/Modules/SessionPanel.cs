@@ -198,6 +198,15 @@ public class SessionPanel
 		border.ToolTip = "Open the stats page (match history, heroes, lobbies)";
 		border.Margin = new Thickness(6.0, 0.0, 5.0, 0.0);
 		stackPanel2.Children.Add(border);
+		Grid modeSwitch = Theme.HexButton("\ue8ab", 20.0, delegate
+		{
+			SessionData.ManualDuos = !SessionData.CurrentDuos;
+			Log.Session.Info("panel switched to " + (SessionData.ManualDuos == true ? "Duos" : "Solo"));
+		});
+		modeSwitch.ToolTip = "Switch between Solo and Duos (your next game switches it by itself)";
+		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)modeSwitch, true);
+		modeSwitch.Margin = new Thickness(0.0, 0.0, 4.0, 0.0);
+		stackPanel2.Children.Add(modeSwitch);
 		Grid grid = Theme.HexButton("\ue711", 20.0, delegate
 		{
 			Settings.Instance.sessionWindowOpen = false;

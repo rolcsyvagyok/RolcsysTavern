@@ -55,6 +55,9 @@ public class SessionData
 
 	public bool Duos { get; private set; }
 
+	/// <summary>The mode the panel is showing right now (for the switch button).</summary>
+	public static bool CurrentDuos { get; private set; }
+
 	public int RatingStart { get; private set; }
 
 	public int RatingCurrent { get; private set; }
@@ -62,6 +65,12 @@ public class SessionData
 	public List<SessionGame> SessionGames { get; private set; } = new List<SessionGame>();
 
 	public string Signature { get; private set; } = "";
+
+	/// <summary>
+	/// Solo/Duos picked with the panel's switch button. The game log does not say which mode is picked in the
+	/// menu, so outside a game the panel shows the last game's mode until the player switches it. Cleared when a game starts.
+	/// </summary>
+	public static bool? ManualDuos { get; set; }
 
 	public static string RemovedPath => Path.Combine(Settings.Folder, "RemovedGames.txt");
 
@@ -82,7 +91,13 @@ public class SessionData
 			lastFileWrite = DateTime.MinValue;
 		}
 		ReadHdtGames();
-		bool duos = ((Core.Game.IsBattlegroundsMatch && !Core.Game.IsInMenu) ? Core.Game.IsBattlegroundsDuosMatch : (MenuDuos() ?? allGames.OrderByDescending((SessionGame g) => g.End).FirstOrDefault()?.Duos ?? false));
+		bool inGame = Core.Game.IsBattlegroundsMatch && !Core.Game.IsInMenu;
+		if (inGame)
+		{
+			ManualDuos = null;
+		}
+		bool duos = (inGame ? Core.Game.IsBattlegroundsDuosMatch : (ManualDuos ?? MenuDuos() ?? allGames.OrderByDescending((SessionGame g) => g.End).FirstOrDefault()?.Duos ?? false));
+		CurrentDuos = duos;
 		string player = allGames.OrderByDescending((SessionGame g) => g.End).FirstOrDefault((SessionGame g) => g.Player != null)?.Player;
 		List<SessionGame> list = (from g in allGames
 			where g.Duos == duos && SamePlayer(g.Player, player)
