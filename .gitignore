@@ -4,8 +4,8 @@ out/
 .vs/
 *.user
 *.zip
-dist/
-App/
+/dist/
+/App/
 setup.bat
 setup.ps1
 setup-log.txt
