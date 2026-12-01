@@ -48,6 +48,15 @@ public class MinionTiersModule : Module
 
 	private Border listSlot;
 
+	private StackPanel slots;
+
+	private StackPanel stack;
+
+	private StackPanel barRow;
+
+	/// <summary>The list opens to the left of the buttons (they sit near the right edge of the screen).</summary>
+	private bool openLeft;
+
 	private Border filtersSlot;
 
 	/// <summary>Lists already built this game, by tier + filters (switching tiers is then instant).</summary>
@@ -120,8 +129,8 @@ public class MinionTiersModule : Module
 		// Below the buttons, left to right: the list, the filters (when open), the card picture. Everything is
 		// left-aligned under the buttons so nothing shifts around when the content changes.
 		listSlot = new Border { VerticalAlignment = VerticalAlignment.Top };
-		filtersSlot = new Border { VerticalAlignment = VerticalAlignment.Top };
-		var slots = new StackPanel { Orientation = Orientation.Horizontal };
+		filtersSlot = new Border { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6.0, 0.0, 0.0, 0.0) };
+		slots = new StackPanel { Orientation = Orientation.Horizontal };
 		slots.Children.Add(listSlot);
 		slots.Children.Add(filtersSlot);
 		slots.Children.Add(previewBox);
@@ -132,7 +141,7 @@ public class MinionTiersModule : Module
 			HorizontalAlignment = HorizontalAlignment.Left,
 			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
 		};
-		var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left };
+		stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left };
 		var barPlate = tierPlate = new Border
 		{
 			Child = bar,
@@ -155,7 +164,7 @@ public class MinionTiersModule : Module
 			Margin = new Thickness(0.0, 0.0, 8.0, 0.0),
 			VerticalAlignment = VerticalAlignment.Center
 		};
-		var barRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+		barRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
 		barRow.Children.Add(turnBox);
 		barRow.Children.Add(barPlate);
 		stack.Children.Add(barRow);
@@ -304,6 +313,27 @@ public class MinionTiersModule : Module
 		// so that the buttons stay exactly where they were put. (Re-centring it made the buttons jump away
 		// from under the mouse, so the next click hit the wrong tier.)
 		double barLeft = Settings.Instance.minionTiersX < 0.0 ? (width - barWidth) / 2.0 : Settings.Instance.minionTiersX * width;
+		// Near the right edge there is no room for the list, filters and card picture to the right of the
+		// buttons: open them to the left instead (mirrored), so nothing is cut off by the screen edge.
+		double contentWidth = listHost.Visibility == Visibility.Visible ? listHost.ActualWidth * scale : 0.0;
+		bool left = contentWidth > 0.0 && barLeft + contentWidth > width && barLeft + barWidth - contentWidth >= 0.0;
+		if (contentWidth > 0.0 && left != openLeft)
+		{
+			openLeft = left;
+			var align = openLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+			stack.HorizontalAlignment = align;
+			barRow.HorizontalAlignment = align;
+			listHost.HorizontalAlignment = align;
+			slots.Children.Clear();
+			var order = openLeft ? new UIElement[] { previewBox, filtersSlot, listSlot } : new UIElement[] { listSlot, filtersSlot, previewBox };
+			foreach (var element in order)
+			{
+				slots.Children.Add(element);
+			}
+			previewBox.Margin = openLeft ? new Thickness(0.0, 0.0, 6.0, 0.0) : new Thickness(6.0, 0.0, 0.0, 0.0);
+			filtersSlot.Margin = previewBox.Margin;
+			root.UpdateLayout();
+		}
 		double offset = BarOffset() * scale;
 		Canvas.SetLeft(root, Math.Round(barLeft - offset));
 		Canvas.SetTop(root, Math.Max(0.0, Settings.Instance.minionTiersY * height));
@@ -642,7 +672,6 @@ public class MinionTiersModule : Module
 			Background = Theme.Body,
 			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1.0),
-			Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
 			VerticalAlignment = VerticalAlignment.Top
 		};
 	}
