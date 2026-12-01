@@ -310,9 +310,13 @@ namespace RolcsysBGHelper.App
 			refreshPage = () =>
 			{
 				var state = DanceFix.Current;
-				status.Text = state == DanceFix.State.NotInstalled
-					? "Not installed. Run RolcsysTavernSetup.exe again and tick \"Fix minion dancing\" to add it."
-					: state == DanceFix.State.On ? "Installed and on." : "Installed, turned off.";
+				string where = DanceFix.PluginsFolder;
+				status.Text = (state == DanceFix.State.NotInstalled
+					? (Hearthstone.InstallFolder == null
+						? "Hearthstone's folder was not found. Start Hearthstone once, or pick its folder under General."
+						: "Not installed. Run RolcsysTavernSetup.exe again and tick \"Fix minion dancing\" to add it.")
+					: state == DanceFix.State.On ? "Installed and on." : "Installed, turned off.")
+					+ (where != null ? "\nChecked: " + where : "");
 				status.Foreground = state == DanceFix.State.On ? Green : state == DanceFix.State.Off ? Muted : Gold;
 				sw.IsEnabled = state != DanceFix.State.NotInstalled;
 			};

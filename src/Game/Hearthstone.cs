@@ -117,6 +117,12 @@ namespace RolcsysBGHelper.Game
 				{
 					Log.Core.Debug("Hearthstone path from the process failed: " + ex.Message);
 				}
+				string fromRegistry = FromRegistry();
+				if (fromRegistry != null)
+				{
+					Log.Core.Info("Hearthstone folder (from Battle.net's install entry): " + fromRegistry);
+					return installFolder = fromRegistry;
+				}
 				foreach (string dir in new[] { @"C:\Program Files (x86)\Hearthstone", @"C:\Program Files\Hearthstone", @"D:\Hearthstone", @"D:\Games\Hearthstone" })
 				{
 					if (File.Exists(Path.Combine(dir, "Hearthstone.exe")))
@@ -129,6 +135,34 @@ namespace RolcsysBGHelper.Game
 		}
 
 		public static void ForgetInstallFolder() => installFolder = null;
+
+		/// <summary>Where Battle.net installed Hearthstone (the same place the setup looks).</summary>
+		private static string FromRegistry()
+		{
+			string[] keys =
+			{
+				@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Hearthstone",
+				@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Hearthstone",
+				@"SOFTWARE\WOW6432Node\Blizzard Entertainment\Hearthstone",
+				@"SOFTWARE\Blizzard Entertainment\Hearthstone"
+			};
+			foreach (string key in keys)
+			{
+				try
+				{
+					using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(key);
+					string dir = (k?.GetValue("InstallLocation") ?? k?.GetValue("InstallPath")) as string;
+					if (!string.IsNullOrWhiteSpace(dir) && File.Exists(Path.Combine(dir, "Hearthstone.exe")))
+					{
+						return dir.TrimEnd('\\');
+					}
+				}
+				catch
+				{
+				}
+			}
+			return null;
+		}
 
 		/// <summary>The log Hearthstone is writing right now (Logs\Hearthstone_*\Power.log), or null.</summary>
 		public static string CurrentLog(string fileName)
