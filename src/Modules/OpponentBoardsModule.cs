@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using Hearthstone_Deck_Tracker.API;
 using Hearthstone_Deck_Tracker.Hearthstone.Entities;
 using RolcsysBGHelper.Game;
@@ -27,6 +28,10 @@ public class OpponentBoardsModule : Module
 		public List<BoardMinion> Board = new List<BoardMinion>();
 
 		public List<Trinket> Trinkets = new List<Trinket>();
+
+		public int Tier;
+
+		public int Health;
 
 		public DateTime Seen;
 	}
@@ -114,6 +119,8 @@ public class OpponentBoardsModule : Module
 			{
 				currentFight.HeroId = hero.CardId;
 				currentFight.PlayerId = TileLabels.Tag(hero, "PLAYER_ID");
+				currentFight.Tier = hero.GetTag(HearthDb.Enums.GameTag.PLAYER_TECH_LEVEL);
+				currentFight.Health = hero.GetTag(HearthDb.Enums.GameTag.HEALTH) + hero.GetTag(HearthDb.Enums.GameTag.ARMOR) - hero.GetTag(HearthDb.Enums.GameTag.DAMAGE);
 			}
 			// The board is complete a moment after combat starts; keep the biggest version from the first 3 seconds.
 			var board = Tier7Data.ReadOpponentBoard();
@@ -282,9 +289,9 @@ public class OpponentBoardsModule : Module
 		}
 		else
 		{
-			double screenRatio = 4.0 / 3.0 / (w / h);
-			left = w * (1.0 - screenRatio) / 2.0 + w * screenRatio * 0.12;
-			top = h * 0.42 - ph / 2.0;
+			// Like HDT: in the middle of the screen, over the opponent's half of the board.
+			left = (w - pw) / 2.0;
+			top = h * 0.16;
 		}
 		Canvas.SetLeft(panel, Math.Max(0.0, Math.Min(w - pw, left)));
 		Canvas.SetTop(panel, Math.Max(8.0, Math.Min(h - ph - 8.0, top)));
@@ -357,34 +364,127 @@ public class OpponentBoardsModule : Module
 		}
 	}
 
+	/// <summary>
+	/// The hovered player's last seen board, drawn like the game (and HDT): full-size minions with their keywords,
+	/// the hero with tavern tier and health, how long ago it was seen, and trinkets.
+	/// </summary>
 	private static FrameworkElement Build(Entity hero, int pid, Snapshot snap)
 	{
 		double scale = Math.Max(0.6, Math.Min(2.0, Settings.Instance.opponentBoardScale));
+		double h = Core.OverlayWindow.Height;
+		double minionWidth = Math.Max(70.0, h * 0.1);
 		var (name, mmr) = LobbyInfo.Player(pid) ?? (null, 0);
 		string heroName = Tier7Data.HeroName(hero.CardId) ?? hero.Name;
-		string title = (name ?? heroName) + (name != null ? " - " + heroName : "") + (mmr > 0 ? $" ({mmr:N0})" : "");
-		var body = new StackPanel { Margin = new Thickness(10, 6, 10, 8) };
-		if (snap == null || snap.Board.Count == 0)
+		var body = new StackPanel { Margin = new Thickness(14, 10, 14, 12) };
+
+		// Header: hero art, player, tier and health.
+		var header = new Grid();
+		header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		header.ColumnDefinitions.Add(new ColumnDefinition());
+		header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		var portrait = new Ellipse
 		{
-			body.Children.Add(Theme.Label("You have not fought this player yet", 13.0, Theme.Muted));
-		}
-		else
+			Width = 52,
+			Height = 52,
+			Fill = DeityIcon.ArtBrush(hero.CardId) ?? (Brush)Theme.Muted,
+			Stroke = Theme.Gold,
+			StrokeThickness = 2
+		};
+		header.Children.Add(portrait);
+		var who = new StackPanel { Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+		var title = Theme.CenteredText(name ?? heroName, Theme.TitleFont, 20.0, Brushes.White, outline: true);
+		((FrameworkElement)title).HorizontalAlignment = HorizontalAlignment.Left;
+		who.Children.Add(title);
+		string sub = (name != null ? heroName : "") + (mmr > 0 ? (name != null ? "  ·  " : "") + $"{mmr:N0} MMR" : "");
+		if (snap != null && snap.Board.Count > 0)
 		{
 			int ago = Core.Game.GetTurnNumber() - snap.Turn;
 			string when = ago <= 0 ? "this turn" : ago == 1 ? "last turn" : $"{ago} turns ago";
-			body.Children.Add(Theme.Label($"Board from turn {snap.Turn} ({when})", 12.0, Theme.Muted));
-			var board = MinionView.Board(snap.Board, 62.0);
-			board.Margin = new Thickness(0, 6, 0, 0);
-			body.Children.Add(board);
-			if (snap.Trinkets.Count > 0)
+			sub += (sub.Length > 0 ? "  ·  " : "") + $"seen turn {snap.Turn} ({when})";
+		}
+		if (sub.Length > 0)
+		{
+			who.Children.Add(new TextBlock { Text = sub, Foreground = Theme.Muted, FontSize = 12.5, Margin = new Thickness(0, 3, 0, 0) });
+		}
+		Grid.SetColumn(who, 1);
+		header.Children.Add(who);
+		int tier = snap?.Tier > 0 ? snap.Tier : hero.GetTag(HearthDb.Enums.GameTag.PLAYER_TECH_LEVEL);
+		var stats = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+		if (tier > 0 && RolcsysBGHelper.App.Art.Get($"tier-{tier}.png") is ImageSource tierIcon)
+		{
+			stats.Children.Add(new Image { Source = tierIcon, Width = 40, Height = 40, Margin = new Thickness(0, 0, 8, 0) });
+		}
+		int health = hero.GetTag(HearthDb.Enums.GameTag.HEALTH) + hero.GetTag(HearthDb.Enums.GameTag.ARMOR) - hero.GetTag(HearthDb.Enums.GameTag.DAMAGE);
+		if (health > 0)
+		{
+			var hp = new Grid { Width = 40, Height = 40 };
+			hp.Children.Add(new Ellipse { Fill = new RadialGradientBrush(Color.FromRgb(230, 70, 60), Color.FromRgb(140, 20, 20)), Stroke = Brushes.Black, StrokeThickness = 1.5 });
+			hp.Children.Add(Theme.CenteredText(health.ToString(), Theme.TitleFont, 17.0, Brushes.White, outline: true));
+			stats.Children.Add(hp);
+		}
+		Grid.SetColumn(stats, 2);
+		header.Children.Add(stats);
+		body.Children.Add(header);
+
+		if (snap == null || snap.Board.Count == 0)
+		{
+			body.Children.Add(new TextBlock
 			{
-				body.Children.Add(Theme.Label("Trinkets: " + string.Join(", ", snap.Trinkets.Select(t => t.Name)), 11.0, Theme.Muted));
+				Text = "You have not fought this player yet.",
+				Foreground = Theme.Muted,
+				FontSize = 15,
+				HorizontalAlignment = HorizontalAlignment.Center,
+				Margin = new Thickness(0, 14, 0, 4)
+			});
+		}
+		else
+		{
+			// One row of full-size minions, left to right as on their board.
+			var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0) };
+			foreach (var m in snap.Board)
+			{
+				var minion = MinionView.Create(m, minionWidth);
+				minion.Margin = new Thickness(minionWidth * 0.02, 0, minionWidth * 0.02, 0);
+				row.Children.Add(minion);
+			}
+			body.Children.Add(row);
+			var extras = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
+			foreach (var t in snap.Trinkets)
+			{
+				extras.Children.Add(Chip(t.CardId, "Trinket: " + t.Name));
+			}
+			foreach (var g in snap.Board.SelectMany(m => m.Gifts ?? new List<DarkGift>()).GroupBy(g => g.Name))
+			{
+				extras.Children.Add(Chip(null, "Dark Gift: " + g.Key + (g.Count() > 1 ? $" x{g.Count()}" : "")));
+			}
+			if (extras.Children.Count > 0)
+			{
+				body.Children.Add(extras);
 			}
 		}
-		var frame = Theme.Frame(title, body, out _);
-		frame.LayoutTransform = new ScaleTransform(scale, scale);
-		frame.IsHitTestVisible = false;
+		var frame = new Border
+		{
+			Child = body,
+			Background = new LinearGradientBrush(Color.FromArgb(242, 34, 37, 41), Color.FromArgb(242, 18, 20, 23), 90.0),
+			BorderBrush = Theme.GoldLine,
+			BorderThickness = new Thickness(1.5),
+			CornerRadius = new CornerRadius(10),
+			MinWidth = 420,
+			LayoutTransform = new ScaleTransform(scale, scale),
+			IsHitTestVisible = false
+		};
 		return frame;
+	}
+
+	private static FrameworkElement Chip(string cardId, string text)
+	{
+		var p = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 2, 6, 2) };
+		if (cardId != null && DeityIcon.ArtBrush(cardId) is Brush art)
+		{
+			p.Children.Add(new Ellipse { Width = 26, Height = 26, Fill = art, Stroke = Theme.GoldLine, StrokeThickness = 1, Margin = new Thickness(0, 0, 6, 0) });
+		}
+		p.Children.Add(new TextBlock { Text = text, Foreground = Brushes.White, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+		return new Border { Child = p, Background = Theme.Frozen(Color.FromArgb(150, 0, 0, 0)), CornerRadius = new CornerRadius(14), Padding = new Thickness(4, 2, 8, 2), Margin = new Thickness(4) };
 	}
 
 	private void RemovePanel()
