@@ -4,3 +4,11 @@ out/
 .vs/
 *.user
 *.zip
+dist/
+App/
+setup.bat
+setup.ps1
+setup-log.txt
+release.bat
+release.ps1
+release-log.txt

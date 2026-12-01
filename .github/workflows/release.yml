@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v2.0.1 and this builds the app and publishes RolcsysTavern.zip as a GitHub release.
+# Push a tag like v2.0.1 and this builds the app and publishes RolcsysTavernSetup.exe (installer) and
+# RolcsysTavern.zip (used by the auto-updater) as a GitHub release.
 # Installed copies pick it up automatically (tray menu > Update automatically).
 on:
   push:
@@ -43,11 +44,22 @@ jobs:
           Remove-Item out\*.pdb -ErrorAction SilentlyContinue
           Compress-Archive -Path out\* -DestinationPath RolcsysTavern.zip
 
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DMyAppVersion=${{ steps.version.outputs.version }}" installer\RolcsysTavern.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item dist\RolcsysTavernSetup.exe .
+
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: RolcsysTavern.zip
+          files: |
+            RolcsysTavernSetup.exe
+            RolcsysTavern.zip
           generate_release_notes: true
 
       - name: Keep build (manual runs)
@@ -55,4 +67,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: RolcsysTavern
-          path: RolcsysTavern.zip
+          path: |
+            RolcsysTavernSetup.exe
+            RolcsysTavern.zip
