@@ -163,6 +163,11 @@ public class SessionData
 			if (flag.HasValue && flag != menuDuos)
 			{
 				Log.Session.Info("Battlegrounds menu: " + text + " picked");
+				// Picking a mode in the game wins over the panel's manual switch.
+				if (menuDuos.HasValue)
+				{
+					ManualDuos = null;
+				}
 			}
 			if (flag.HasValue)
 			{

@@ -17,6 +17,9 @@
     [PublicAPI]
     public static class AssemblyImageFactory
     {
+        /// <summary>Rolcsy's Tavern patch: names of the assemblies seen while looking for the last one opened.</summary>
+        public static System.Collections.Generic.List<string> SeenAssemblies { get; } = new System.Collections.Generic.List<string>();
+
         public static IAssemblyImage Create([NotNull] UnityProcessFacade process, string assemblyName = "Assembly-CSharp")
         {
             if (process == null)
@@ -104,6 +107,8 @@
             }
             //// pointer to array of structs of type _MonoAssembly
             var assemblyArrayAddress = process.ReadPtr(domain + process.MonoLibraryOffsets.ReferencedAssemblies);
+            SeenAssemblies.Clear();
+            var found = IntPtr.Zero;
             for (var assemblyAddress = assemblyArrayAddress;
                 assemblyAddress != IntPtr.Zero;
                 assemblyAddress = process.ReadPtr(assemblyAddress + process.SizeOfPtr))
@@ -111,10 +116,16 @@
                 var assembly = process.ReadPtr(assemblyAddress);
                 var assemblyNameAddress = process.ReadPtr(assembly + (process.SizeOfPtr * 2));
                 var assemblyName = process.ReadAsciiString(assemblyNameAddress);
-                if (assemblyName == name)
+                SeenAssemblies.Add(assemblyName);
+                if (assemblyName == name && found == IntPtr.Zero)
                 {
-                    return new AssemblyImage(process, process.ReadPtr(assembly + process.MonoLibraryOffsets.AssemblyImage));
+                    found = assembly;
                 }
+            }
+
+            if (found != IntPtr.Zero)
+            {
+                return new AssemblyImage(process, process.ReadPtr(found + process.MonoLibraryOffsets.AssemblyImage));
             }
 
             throw new InvalidOperationException($"Unable to find assembly '{name}'");

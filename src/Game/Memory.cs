@@ -64,6 +64,7 @@ namespace RolcsysBGHelper.Game
 				var offsets = MonoLibraryOffsets.GetOffsets(exe, force: true);
 				var facade = new UnityProcessFacade(new ProcessFacadeWindows(process), offsets);
 				image = AssemblyImageFactory.Create(facade, "Assembly-CSharp");
+				facadeForOthers = facade;
 				imagePid = process.Id;
 				Status = "connected";
 				Log.Core.Info("memory: connected to Hearthstone (" + FileVersionInfo.GetVersionInfo(Path.Combine(Path.GetDirectoryName(exe), "UnityPlayer.dll")).FileVersion + ")");
@@ -80,6 +81,21 @@ namespace RolcsysBGHelper.Game
 					lastError = msg;
 					Log.Core.Warn("memory: " + Status);
 				}
+				return null;
+			}
+		}
+
+		private static UnityProcessFacade facadeForOthers;
+
+		/// <summary>Another of the game's assemblies (for example the one with the service registry).</summary>
+		private static IAssemblyImage OtherImage(string name)
+		{
+			try
+			{
+				return facadeForOthers == null ? null : AssemblyImageFactory.Create(facadeForOthers, name);
+			}
+			catch
+			{
 				return null;
 			}
 		}
@@ -112,6 +128,25 @@ namespace RolcsysBGHelper.Game
 		}
 
 		// ---------- what the app reads ----------
+
+		/// <summary>
+		/// The mode picked on the Battlegrounds screen: "SOLO", "DUOS", or null when not on that screen.
+		/// The screen's stats frame carries the game type: 23 on Solo, 37 on Duos (checked against memory dumps
+		/// of both screens).
+		/// </summary>
+		public static string SelectedMode()
+		{
+			object type = Get("BaconDisplay.m_instance.m_statFrameDataModel.m_GameType");
+			switch (ToInt(type))
+			{
+				case 23:
+					return "SOLO";
+				case 37:
+					return "DUOS";
+				default:
+					return null;
+			}
+		}
 
 		/// <summary>
 		/// The lobby's tribes, as card-data names (BEAST, MECHANICAL...), or null when not readable.
@@ -410,6 +445,56 @@ namespace RolcsysBGHelper.Game
 							}
 							catch
 							{
+							}
+						}
+					}
+					// The game's other assemblies: the service registry (where NetCache, with the ratings, is kept
+					// in this build) is not in Assembly-CSharp.
+					var names = AssemblyImageFactory.SeenAssemblies.ToList();
+					sb.AppendLine();
+					sb.AppendLine("== assemblies: " + string.Join(", ", names));
+					foreach (string asm in names.Where(n => n != "Assembly-CSharp" && (n.IndexOf("Service", StringComparison.OrdinalIgnoreCase) >= 0 || n.StartsWith("Blizzard", StringComparison.Ordinal) || n.StartsWith("Hearthstone", StringComparison.Ordinal))))
+					{
+						var other = OtherImage(asm);
+						if (other == null)
+						{
+							continue;
+						}
+						List<ITypeDefinition> otherTypes;
+						try
+						{
+							otherTypes = other.TypeDefinitions.ToList();
+						}
+						catch
+						{
+							continue;
+						}
+						foreach (var t in otherTypes.Where(t => SafeName(t) is string n && (n.Contains("ServiceManager") || n.Contains("ServiceLocator") || n.EndsWith("Services", StringComparison.Ordinal))))
+						{
+							sb.AppendLine();
+							sb.AppendLine($"== [{asm}] {SafeName(t)} statics");
+							try
+							{
+								foreach (var f in t.Fields.Where(f => f.TypeInfo.IsStatic))
+								{
+									try
+									{
+										object v = t.GetStaticValue<object>(f.Name);
+										sb.AppendLine($"  {f.Name} = {Describe(v)}");
+										if (v is IManagedObjectInstance mo)
+										{
+											DumpObject(sb, mo, "      ", -1);
+										}
+									}
+									catch (Exception ex)
+									{
+										sb.AppendLine($"  {f.Name}: ({ex.GetType().Name})");
+									}
+								}
+							}
+							catch (Exception ex)
+							{
+								sb.AppendLine("  (unreadable: " + ex.GetType().Name + ")");
 							}
 						}
 					}

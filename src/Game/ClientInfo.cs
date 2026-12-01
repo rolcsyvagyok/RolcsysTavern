@@ -33,7 +33,7 @@ namespace RolcsysBGHelper.Game
 		public static string BattleTagName() => BattleTag()?.Split('#')[0];
 
 		/// <summary>The Solo/Duos choice in the menu is not in the game log.</summary>
-		public static string SelectedBattlegroundsMode() => null;
+		public static string SelectedBattlegroundsMode() => Memory.SelectedMode();
 
 		/// <summary>The player's rating from the public leaderboard (0 when not on it or not downloaded yet).</summary>
 		public static (int Solo, int Duos) Rating()
