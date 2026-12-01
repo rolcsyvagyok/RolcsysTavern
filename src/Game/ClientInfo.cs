@@ -43,7 +43,7 @@ namespace RolcsysBGHelper.Game
 		}
 
 		/// <summary>The lobby tribes found so far (all 5 once LobbyTribes.Complete).</summary>
-		public static HashSet<Race> AvailableRaces() => new HashSet<Race>(LobbyTribes.Seen);
+		public static HashSet<string> AvailableRaces() => new HashSet<string>(LobbyTribes.Seen);
 	}
 
 	/// <summary>
@@ -55,13 +55,14 @@ namespace RolcsysBGHelper.Game
 	{
 		private const int TribesPerLobby = 5;
 
-		private static readonly HashSet<Race> seen = new HashSet<Race>();
+		// Tribe names as the card data writes them (BEAST, MECHANICAL...): the Race enum has aliases (PET = BEAST).
+		private static readonly HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 		private static readonly HashSet<int> checkedEntities = new HashSet<int>();
 
 		private static DateTime game;
 
-		public static IReadOnlyCollection<Race> Seen => seen;
+		public static IReadOnlyCollection<string> Seen => seen;
 
 		public static void Update()
 		{
@@ -89,7 +90,8 @@ namespace RolcsysBGHelper.Game
 				{
 					continue;
 				}
-				if (Enum.TryParse(card.Races[0], out Race race) && race != Race.ALL && race != Race.INVALID && seen.Add(race))
+				string race = card.Races[0].ToUpperInvariant();
+				if (race != "ALL" && race != "INVALID" && seen.Add(race))
 				{
 					BGCompanion.Log.Tribes.Info($"lobby tribe found: {race} (from {card.Name}), {seen.Count}/{TribesPerLobby}");
 				}
@@ -98,6 +100,6 @@ namespace RolcsysBGHelper.Game
 
 		public static bool Complete => seen.Count >= TribesPerLobby;
 
-		public static HashSet<Race> Known() => Complete ? new HashSet<Race>(seen) : new HashSet<Race>();
+		public static HashSet<string> Known() => Complete ? new HashSet<string>(seen) : new HashSet<string>();
 	}
 }

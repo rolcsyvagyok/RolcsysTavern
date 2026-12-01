@@ -148,7 +148,7 @@ namespace Hearthstone_Deck_Tracker.Hearthstone
 	public static class BattlegroundsUtils
 	{
 		/// <summary>Tribes in this lobby, as HearthDb.Enums.Race values. Read from Hearthstone's memory when possible.</summary>
-		public static HashSet<Race> GetAvailableRaces() => ClientInfo.AvailableRaces();
+		public static HashSet<string> GetAvailableRaces() => ClientInfo.AvailableRaces();
 	}
 
 	public class GameV2
@@ -165,7 +165,10 @@ namespace Hearthstone_Deck_Tracker.Hearthstone
 
 		public Player Opponent { get; private set; }
 
-		public Entity GameEntity => Entities.TryGetValue(1, out var e) ? e : null;
+		/// <summary>The game entity's id: printed as "GameEntity EntityID=N" when the game starts (not always 1).</summary>
+		public int GameEntityId { get; set; } = 1;
+
+		public Entity GameEntity => Entities.TryGetValue(GameEntityId, out var e) ? e : null;
 
 		public Entity PlayerEntity => Entities.Values.FirstOrDefault(e => e.IsPlayer && e.GetTag(GameTag.PLAYER_ID) == Player.Id && Player.Id != 0);
 
@@ -224,6 +227,7 @@ namespace Hearthstone_Deck_Tracker.Hearthstone
 			Player = new Player(this, true);
 			Opponent = new Player(this, false);
 			CurrentGameType = GameType.GT_UNKNOWN;
+			GameEntityId = 1;
 			CurrentBattlegroundsRating = null;
 		}
 	}

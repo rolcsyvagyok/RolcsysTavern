@@ -763,9 +763,8 @@ namespace RolcsysBGHelper.App
 			return canvas;
 		}
 
-		private static string TribeName(HearthDb.Enums.Race race)
+		private static string TribeName(string key)
 		{
-			string key = race.ToString();
 			return TribesStrip.Tribes.TryGetValue(key, out var t) ? t.Label : key.Substring(0, 1) + key.Substring(1).ToLowerInvariant();
 		}
 

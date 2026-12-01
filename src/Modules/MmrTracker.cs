@@ -117,6 +117,7 @@ public class MmrTracker
 			}
 			else
 			{
+				AddFoughtOpponents();
 				tileLabels.Update(idToName, oppDict, region, MyRating());
 			}
 		}
@@ -553,6 +554,28 @@ public class MmrTracker
 		default:
 			return "UNKNOWN";
 		}	}
+
+	/// <summary>
+	/// Opponents you have fought: their names come from the game log, their MMR from the leaderboard.
+	/// (Without memory reading, players you have not fought yet have no name.)
+	/// </summary>
+	private void AddFoughtOpponents()
+	{
+		foreach (KeyValuePair<int, string> item in RolcsysBGHelper.Game.GameTracker.OpponentNames)
+		{
+			if (!idToName.ContainsKey(item.Key))
+			{
+				idToName[item.Key] = item.Value;
+			}
+			if (oppDict != null && !oppDict.ContainsKey(item.Value))
+			{
+				int mmr = (leaderBoard != null && leaderBoard.TryGetValue(item.Value, out var text) && int.TryParse(text, out var r)) ? r : 0;
+				oppDict[item.Value] = mmr;
+				LobbyInfo.SetPlayer(item.Key, item.Value, mmr);
+				Log.Mmr.Info($"{item.Value} (player {item.Key}): " + ((mmr > 0) ? mmr.ToString("N0") : "not on the leaderboard"));
+			}
+		}
+	}
 
 	/// <summary>The player's own name: from Hearthstone's memory when available, otherwise from the game log.</summary>
 	private string MyName => mirror.MyName ?? RolcsysBGHelper.Game.ClientInfo.BattleTagName();

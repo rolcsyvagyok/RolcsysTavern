@@ -19,7 +19,10 @@ namespace RolcsysBGHelper.Game
 	/// </summary>
 	public class GameTracker
 	{
-		private static readonly Regex LineRx = new Regex(@"^D (?<time>[\d:.]+) GameState\.(?<kind>DebugPrintPower|DebugPrintGame)\(\) - (?<body>.*)$", RegexOptions.Compiled);
+		// Game events come from PowerTaskList, which Hearthstone writes as it shows them on screen (a combat takes
+		// seconds there); GameState writes the same events up to 20 s earlier, all at once. Game info (names, type)
+		// only comes from GameState.
+		private static readonly Regex LineRx = new Regex(@"^D (?<time>[\d:.]+) (?<src>GameState|PowerTaskList)\.(?<kind>DebugPrintPower|DebugPrintGame)\(\) - (?<body>.*)$", RegexOptions.Compiled);
 
 		private static readonly Regex GameEntityRx = new Regex(@"^GameEntity EntityID=(?<id>\d+)", RegexOptions.Compiled);
 
@@ -73,6 +76,8 @@ namespace RolcsysBGHelper.Game
 
 		private Entity current;
 
+		private GameType pendingType = GameType.GT_UNKNOWN;
+
 		private DateTime lastLineTime = DateTime.MinValue;
 
 		private DateTime gameOverAt = DateTime.MinValue;
@@ -80,6 +85,14 @@ namespace RolcsysBGHelper.Game
 		private bool gameOver;
 
 		private bool liveGame;
+
+		/// <summary>
+		/// Opponents' names by PLAYER_ID, learned in fights: Bob's side of the board takes the current opponent's
+		/// BattleTag ("TAG_CHANGE Entity=Name tag=BACON_CURRENT_COMBAT_PLAYER_ID value=8").
+		/// </summary>
+		public static Dictionary<int, string> OpponentNames { get; } = new Dictionary<int, string>();
+
+		private string lastUnknownName;
 
 		public event Action GameStarted;
 
@@ -158,6 +171,16 @@ namespace RolcsysBGHelper.Game
 				return;
 			}
 			string trimmed = body.TrimStart();
+			if (m.Groups["src"].Value == "GameState")
+			{
+				// A new game: forget the last game's names before its game info arrives.
+				if (trimmed.StartsWith("CREATE_GAME", StringComparison.Ordinal))
+				{
+					playerIdToName.Clear();
+					pendingType = GameType.GT_UNKNOWN;
+				}
+				return;
+			}
 			if (trimmed.StartsWith("CREATE_GAME", StringComparison.Ordinal))
 			{
 				StartGame();
@@ -214,7 +237,8 @@ namespace RolcsysBGHelper.Game
 			}
 			if ((x = GameEntityRx.Match(trimmed)).Success)
 			{
-				current = GetOrCreate(int.Parse(x.Groups["id"].Value));
+				Game.GameEntityId = int.Parse(x.Groups["id"].Value);
+				current = GetOrCreate(Game.GameEntityId);
 				current.LogName = "GameEntity";
 				return;
 			}
@@ -240,6 +264,14 @@ namespace RolcsysBGHelper.Game
 				if (playerIdToName.TryGetValue(pid, out string name))
 				{
 					NamePlayer(current, name);
+					if (pid == Game.Player.Id)
+					{
+						Game.Player.Name = name;
+					}
+					else if (pid == Game.Opponent.Id)
+					{
+						Game.Opponent.Name = name;
+					}
 				}
 				return;
 			}
@@ -256,6 +288,7 @@ namespace RolcsysBGHelper.Game
 			{
 				if (Enum.TryParse(x.Groups["type"].Value, out GameType type))
 				{
+					pendingType = type;
 					Game.CurrentGameType = type;
 					Log.Core.Info("game type: " + type);
 				}
@@ -296,9 +329,12 @@ namespace RolcsysBGHelper.Game
 		private void StartGame()
 		{
 			Game.Reset();
+			// The game type and player names were printed (by GameState) just before this.
+			Game.CurrentGameType = pendingType;
 			playerNameToEntity.Clear();
-			playerIdToName.Clear();
 			accounts.Clear();
+			OpponentNames.Clear();
+			lastUnknownName = null;
 			current = null;
 			gameOver = false;
 			Game.IsInMenu = false;
@@ -333,7 +369,7 @@ namespace RolcsysBGHelper.Game
 			}
 			if (text == "GameEntity")
 			{
-				return Game.GameEntity ?? GetOrCreate(1);
+				return GetOrCreate(Game.GameEntityId);
 			}
 			if (playerNameToEntity.TryGetValue(text, out int pe))
 			{
@@ -343,6 +379,16 @@ namespace RolcsysBGHelper.Game
 			if (text.IndexOf("UNKNOWN HUMAN PLAYER", StringComparison.OrdinalIgnoreCase) >= 0)
 			{
 				return Game.PlayerEntity;
+			}
+			// Any other unknown name is the opponent side, which takes the name of whoever you are fighting.
+			var opponent = Game.OpponentEntity;
+			if (opponent != null)
+			{
+				lastUnknownName = text;
+				opponent.LogName = text;
+				Game.Opponent.Name = text;
+				playerNameToEntity[text] = opponent.Id;
+				return opponent;
 			}
 			return null;
 		}
@@ -355,6 +401,15 @@ namespace RolcsysBGHelper.Game
 			}
 			int value = ParseValue(tag, valueText);
 			int previous = e.GetTag(tag);
+			if (tag == GameTag.BACON_CURRENT_COMBAT_PLAYER_ID && e.IsPlayer && e.Id == Game.OpponentEntity?.Id && value > 0)
+			{
+				string name = e.LogName ?? lastUnknownName;
+				if (!string.IsNullOrEmpty(name) && (!OpponentNames.TryGetValue(value, out string known) || known != name))
+				{
+					OpponentNames[value] = name;
+					Log.Mmr.Info($"opponent player {value} is {name}");
+				}
+			}
 			e.SetTag(tag, value);
 			if (!change || previous == value)
 			{

@@ -449,7 +449,9 @@ public static class Tier7Data
 			else
 			{
 				Player opponent = game.Opponent;
-				result = ((opponent == null) ? null : opponent.Board?.FirstOrDefault((Func<Entity, bool>)((Entity e) => e.IsHero)));
+				// In combat the opponent's hero is a copy controlled by Bob's side: skip Bob's own hero.
+				result = ((opponent == null) ? null : (opponent.Board?.Where((Entity e) => e.IsHero && !(e.CardId ?? "").StartsWith("TB_BaconShopBob", StringComparison.Ordinal)).OrderByDescending((Entity e) => e.Id).FirstOrDefault()
+					?? opponent.Board?.FirstOrDefault((Func<Entity, bool>)((Entity e) => e.IsHero))));
 			}
 			return (Entity)result;
 		}

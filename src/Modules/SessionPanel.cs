@@ -530,9 +530,10 @@ public class SessionPanel
 
 	public void Display(SessionData data)
 	{
-		((OutlinedTextBlock)startText).Text = data.RatingStart.ToString("N0");
-		((OutlinedTextBlock)currentText).Text = data.RatingCurrent.ToString("N0");
-		int num = data.RatingCurrent - data.RatingStart;
+		// 0 means unknown: the public leaderboard (the only rating source) starts at 8,000 MMR.
+		((OutlinedTextBlock)startText).Text = (data.RatingStart > 0) ? data.RatingStart.ToString("N0") : "–";
+		((OutlinedTextBlock)currentText).Text = (data.RatingCurrent > 0) ? data.RatingCurrent.ToString("N0") : "–";
+		int num = (data.RatingStart > 0 && data.RatingCurrent > 0) ? (data.RatingCurrent - data.RatingStart) : 0;
 		if (titleText != null)
 		{
 			((OutlinedTextBlock)titleText).Text = (data.Duos ? "MMR DUOS" : "MMR SOLO");

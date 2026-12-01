@@ -21,7 +21,7 @@ namespace RolcsysBGHelper.Game
 
 		private readonly bool replayLastGame;
 
-		public PowerLogReader(string fileName = "Power.log", string marker = "GameState.DebugPrint", bool replayLastGame = true)
+		public PowerLogReader(string fileName = "Power.log", string marker = ".DebugPrint", bool replayLastGame = true)
 		{
 			this.fileName = fileName;
 			this.marker = marker;
