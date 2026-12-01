@@ -6,8 +6,8 @@ using System.Reflection;
 namespace BGCompanion;
 
 /// <summary>
-/// Reads Hearthstone's memory through untapped-scry-dotnet, the reader Hearthstone Deck Tracker installs.
-/// Loaded by name from HDT's folder, so everything here is dynamic.
+/// Hearthstone memory access, which the app no longer has (it came from HDT's libraries).
+/// Kept so the lobby-MMR code stays in one piece; Root is always null.
 /// </summary>
 public class Mirror
 {
@@ -31,25 +31,9 @@ public class Mirror
 		{
 			return false;
 		}
-		try
-		{
-			RolcsysBGHelper.Game.HdtLibs.Init();
-			Assembly asm = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault((Assembly a) => a.GetName().Name == "untapped-scry-dotnet")
-				?? Assembly.Load("untapped-scry-dotnet");
-			scryType = asm.GetType("ScryDotNet.Scry");
-			monoScryType = asm.GetType("ScryDotNet.MonoScry");
-			if (scryType == null || monoScryType == null)
-			{
-				throw new Exception("ScryDotNet types not found");
-			}
-			return true;
-		}
-		catch (Exception ex)
-		{
-			loadFailed = true;
-			Log.Mmr.Warn("memory reader (untapped-scry-dotnet from HDT) not available: " + ex.GetBaseException().Message);
-			return false;
-		}
+		// The app does not read Hearthstone's memory (that came from HDT's libraries).
+		loadFailed = true;
+		return false;
 	}
 
 	public dynamic Root

@@ -609,21 +609,24 @@ public class TribesStrip
 		}
 		catch (Exception ex)
 		{
-			Log.Tribes.Warn(text + ": Hearthstone icon could not be loaded, using HDT's picture: " + ex.Message);
+			Log.Tribes.Warn(text + ": icon could not be loaded, using card art: " + ex.Message);
 		}
+		// No bundled icon for this tribe (Mech, Aberration...): use the art of one of its tier 1 minions.
 		try
 		{
-			BitmapImage bitmapImage2 = new BitmapImage(new Uri("pack://application:,,,/HearthstoneDeckTracker;component/Resources/TribeIcons/" + Tribes[race].Icon + ".jpg"));
-			bitmapImage2.Freeze();
-			imageBrush2 = new ImageBrush(bitmapImage2)
+			string tribe = race.StartsWith("ABERRATION", StringComparison.Ordinal) ? "ABERRATION" : race;
+			var card = RolcsysBGHelper.Game.CardDb.All.Where((Hearthstone_Deck_Tracker.Hearthstone.Card c) => c.IsBaconPoolMinion && c.Races.Length == 1 && c.Races[0] == tribe)
+				.OrderBy((Hearthstone_Deck_Tracker.Hearthstone.Card c) => c.TechLevel).ThenBy((Hearthstone_Deck_Tracker.Hearthstone.Card c) => c.DbfId).FirstOrDefault();
+			imageBrush2 = (card == null) ? null : DeityIcon.ArtBrush(card.Id);
+			if (imageBrush2 == null)
 			{
-				Stretch = Stretch.UniformToFill,
-				RelativeTransform = new ScaleTransform(1.15, 1.15, 0.5, 0.5)
-			};
+				// card data not loaded yet: try again later
+				return null;
+			}
 		}
 		catch (Exception ex2)
 		{
-			Log.Tribes.Warn("icon for " + race + " not available in this HDT version: " + ex2.Message);
+			Log.Tribes.Warn("icon for " + race + " not available: " + ex2.Message);
 			imageBrush2 = null;
 		}
 		brushes[race] = imageBrush2;

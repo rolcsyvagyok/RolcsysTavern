@@ -15,8 +15,6 @@ namespace BGCompanion;
 
 public static class MinionView
 {
-	private const string Res = "pack://application:,,,/HearthstoneDeckTracker;component/Resources/";
-
 	private static readonly Dictionary<string, ImageSource> images = new Dictionary<string, ImageSource>();
 
 	private static readonly Brush StatWhite = Frozen(Colors.White);
@@ -208,17 +206,7 @@ public static class MinionView
 		{
 			return value;
 		}
-		ImageSource imageSource = null;
-		try
-		{
-			BitmapImage bitmapImage = new BitmapImage(new Uri("pack://application:,,,/HearthstoneDeckTracker;component/Resources/" + file));
-			bitmapImage.Freeze();
-			imageSource = bitmapImage;
-		}
-		catch (Exception ex)
-		{
-			Log.Core.Debug("HDT picture " + file + " not available: " + ex.Message);
-		}
+		ImageSource imageSource = RolcsysBGHelper.App.Art.Get(file);
 		images[file] = imageSource;
 		return imageSource;
 	}
@@ -282,15 +270,11 @@ public static class MinionView
 		{
 			try
 			{
-				StreamResourceInfo resourceStream = Application.GetResourceStream(new Uri("pack://application:,,,/HearthstoneDeckTracker;component/Resources/" + item.Value));
-				if (resourceStream != null)
+				BitmapSource source = RolcsysBGHelper.App.Art.Get(item.Value);
+				if (source != null)
 				{
-					BitmapSource source;
-					using (Stream bitmapStream = resourceStream.Stream)
-					{
-						source = BitmapDecoder.Create(bitmapStream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
-					}
-					double num = (item.Key.StartsWith("tier") ? 0.6 : 0.5);
+					// the drawn pictures are twice their layout size: 0.5 gives the old 0.5/0.6-scaled size
+					double num = (item.Key.StartsWith("tier") ? 0.6 : 0.5) / 2.0 * (source.PixelWidth / source.Width * 96.0 / source.DpiX);
 					TransformedBitmap source2 = new TransformedBitmap(source, new ScaleTransform(num, num));
 					PngBitmapEncoder pngBitmapEncoder = new PngBitmapEncoder();
 					pngBitmapEncoder.Frames.Add(BitmapFrame.Create(source2));
@@ -306,13 +290,13 @@ public static class MinionView
 		}
 		try
 		{
-			StreamResourceInfo resourceStream2 = Application.GetResourceStream(new Uri("pack://application:,,,/HearthstoneDeckTracker;component/Resources/Chunkfive.otf"));
+			StreamResourceInfo resourceStream2 = Application.GetResourceStream(new Uri(RolcsysBGHelper.App.Fonts.ChunkFiveResource));
 			if (resourceStream2 != null)
 			{
 				using Stream stream = resourceStream2.Stream;
 				using MemoryStream memoryStream2 = new MemoryStream();
 				stream.CopyTo(memoryStream2);
-				list.Add(Json.Str("font") + ":" + Json.Str("data:font/otf;base64," + Convert.ToBase64String(memoryStream2.ToArray())));
+				list.Add(Json.Str("font") + ":" + Json.Str("data:font/ttf;base64," + Convert.ToBase64String(memoryStream2.ToArray())));
 			}
 		}
 		catch (Exception ex2)

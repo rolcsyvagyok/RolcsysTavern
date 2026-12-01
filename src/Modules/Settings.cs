@@ -187,7 +187,7 @@ public class Settings
 
 	public static Settings Instance => _settings ?? (_settings = new Settings());
 
-	public static string Folder => Path.Combine(Config.AppDataPath, "BGCompanion");
+	public static string Folder => Config.AppDataPath;
 
 	private static string FilePath => Path.Combine(Folder, "BGCompanionSettings.xml");
 

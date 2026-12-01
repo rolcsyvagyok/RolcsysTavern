@@ -51,12 +51,26 @@ namespace RolcsysBGHelper.Game
 			{
 				active = true;
 				duos = game.IsBattlegroundsDuosMatch;
-				var (solo, duo) = HdtLibs.Rating();
+				var (solo, duo) = ClientInfo.Rating();
 				ratingBefore = duos ? duo : solo;
 				game.CurrentBattlegroundsRating = ratingBefore > 0 ? ratingBefore : (int?)null;
 				game.BattlegroundsRatingInfo = new Hearthstone_Deck_Tracker.Hearthstone.RatingInfo { Rating = solo, DuosRating = duo };
 				game.BattlegroundsRatingInfoCachedAt = DateTime.Now;
 				Log.Session.Info($"{(duos ? "duos" : "solo")} game, rating before: {ratingBefore}");
+			}
+			if (ratingBefore <= 0)
+			{
+				// The leaderboard downloads a few seconds into the game.
+				var (s, d) = ClientInfo.Rating();
+				int r = duos ? d : s;
+				if (r > 0)
+				{
+					ratingBefore = r;
+					game.CurrentBattlegroundsRating = r;
+					game.BattlegroundsRatingInfo = new Hearthstone_Deck_Tracker.Hearthstone.RatingInfo { Rating = s, DuosRating = d };
+					game.BattlegroundsRatingInfoCachedAt = DateTime.Now;
+					Log.Session.Info($"rating from the leaderboard: {r}");
+				}
 			}
 			var hero = game.Player.Hero;
 			if (hero != null && !string.IsNullOrEmpty(hero.CardId))
@@ -101,7 +115,7 @@ namespace RolcsysBGHelper.Game
 				for (int i = 0; i < 30; i++)
 				{
 					await Task.Delay(2000);
-					var (solo, duo) = HdtLibs.Rating();
+					var (solo, duo) = ClientInfo.Rating();
 					int now = wasDuos ? duo : solo;
 					if (now > 0 && (now != before || i >= 10))
 					{

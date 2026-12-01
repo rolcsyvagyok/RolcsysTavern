@@ -28,8 +28,34 @@ namespace Hearthstone_Deck_Tracker
 {
 	public static class Config
 	{
-		/// <summary>Same folder HDT used, so settings, match history and achievements carry over.</summary>
-		public static string AppDataPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HearthstoneDeckTracker");
+		/// <summary>The app's own data folder (%AppData%\RolcsysTavern): settings, logs, match history, stats.</summary>
+		public static string AppDataPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RolcsysTavern");
+
+		/// <summary>Where the HDT plugin kept its data. Only read once, to bring old data over.</summary>
+		public static string OldPluginPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HearthstoneDeckTracker");
+
+		/// <summary>Copies the plugin's settings and history into the app's folder the first time the app runs.</summary>
+		public static void MigrateOldData()
+		{
+			try
+			{
+				string old = Path.Combine(OldPluginPath, "BGCompanion");
+				if (Directory.Exists(AppDataPath) || !Directory.Exists(old))
+				{
+					Directory.CreateDirectory(AppDataPath);
+					return;
+				}
+				foreach (string file in Directory.GetFiles(old, "*", SearchOption.AllDirectories))
+				{
+					string target = Path.Combine(AppDataPath, file.Substring(old.Length).TrimStart('\\', '/'));
+					Directory.CreateDirectory(Path.GetDirectoryName(target));
+					File.Copy(file, target, false);
+				}
+			}
+			catch
+			{
+			}
+		}
 	}
 
 	public static class XmlManager<T>
