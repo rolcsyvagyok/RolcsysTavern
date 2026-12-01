@@ -32,6 +32,8 @@ public class BattleSimModule : Module
 
 	private Point downPos;
 
+	private const string EditName = "Battle odds";
+
 	public override string Name => "Battle simulator";
 
 	public override ModuleLog Log => BGCompanion.Log.Tier7;
@@ -76,7 +78,7 @@ public class BattleSimModule : Module
 		}
 		// Start Node early in the game so the first fight is not slowed by loading.
 		Simulator.EnsureStarted();
-		bool show = Current != null || Settings.Instance.editOverlays;
+		bool show = Current != null || EditMode.Preview(EditName);
 		if (!show)
 		{
 			RemovePanel();
@@ -112,7 +114,7 @@ public class BattleSimModule : Module
 			Build();
 		}
 		bool hover = Hovered();
-		bool open = hover || Settings.Instance.editOverlays;
+		bool open = hover || EditMode.Preview(EditName);
 		string key = (r == null ? "edit" : $"{r.Done}|{r.Error}|{r.Win:F3}|{r.Tie:F3}|{r.Loss:F3}|{r.WinLethal:F3}|{r.LossLethal:F3}") + $"|{combat}|{BattleCapture.PartnerNote}|{BattleCapture.TheirPartnerNote}|{Settings.Instance.battleSimScale}";
 		if (key != shownKey)
 		{
@@ -192,8 +194,10 @@ public class BattleSimModule : Module
 		root.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
+		root.MouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
 		Panel.SetZIndex(root, 4000);
+		EditMode.Register(root, EditName);
 		expanded = false;
 	}
 
@@ -292,8 +296,9 @@ public class BattleSimModule : Module
 			dragging = true;
 			double width = Core.OverlayWindow.Width;
 			double height = Core.OverlayWindow.Height;
-			double left = Math.Max(0.0, Math.Min(width - root.ActualWidth, downPos.X + p.X - downMouse.X));
-			double top = Math.Max(0.0, Math.Min(height - root.ActualHeight, downPos.Y + p.Y - downMouse.Y));
+			Point snapped = EditMode.Snap(root, downPos.X + p.X - downMouse.X, downPos.Y + p.Y - downMouse.Y, Canvas.GetLeft(root), Canvas.GetTop(root));
+			double left = Math.Max(0.0, Math.Min(width - root.ActualWidth, snapped.X));
+			double top = Math.Max(0.0, Math.Min(height - root.ActualHeight, snapped.Y));
 			Canvas.SetLeft(root, left);
 			Canvas.SetTop(root, top);
 			Settings.Instance.battleSimX = (left + root.ActualWidth / 2.0) / width;
@@ -315,10 +320,23 @@ public class BattleSimModule : Module
 		}
 	}
 
+	private void OnWheel(object sender, MouseWheelEventArgs e)
+	{
+		if (Settings.Instance.editOverlays)
+		{
+			double now = Settings.Instance.battleSimScale;
+			double val = EditMode.SnapScale(root, now, now + (e.Delta > 0 ? 0.1 : -0.1));
+			Settings.Instance.battleSimScale = Math.Round(Math.Max(0.6, Math.Min(2.0, val)), 3);
+			Settings.Save();
+			e.Handled = true;
+		}
+	}
+
 	private void RemovePanel()
 	{
 		if (root != null)
 		{
+			EditMode.Unregister(root);
 			Core.OverlayCanvas?.Children.Remove(root);
 			root = null;
 			table = null;

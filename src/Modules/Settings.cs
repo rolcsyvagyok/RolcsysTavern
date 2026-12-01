@@ -173,6 +173,10 @@ public class Settings
 
 	public double opponentBoardScale = 1.0;
 
+	public double opponentBoardX = -1.0;
+
+	public double opponentBoardY = -1.0;
+
 	public bool fixMinionDance;
 
 	public string hdtFolder = "";
@@ -194,6 +198,8 @@ public class Settings
 	public int battleSimCount = 5000;
 
 	public bool showMinionTiers = true;
+
+	public bool showTurnCounter = true;
 
 	public double minionTiersX = -1.0;
 

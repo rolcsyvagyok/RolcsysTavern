@@ -238,7 +238,9 @@ namespace RolcsysBGHelper.App
 			Toggle(shown, "Player levels", "Tavern tier badges on the leaderboard.", s.showTierBadges, v => s.showTierBadges = v);
 			Toggle(shown, "Tribes", "The lobby's tribes, with your favourites highlighted.", s.showTribes, v => s.showTribes = v);
 			Toggle(shown, "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v);
+			Toggle(shown, "Battle odds", "Win / tie / loss chances; a thin bar that opens when you hover it.", s.showBattleSim, v => s.showBattleSim = v);
 			Toggle(shown, "Opponent boards on hover", "Hover an opponent on the leaderboard to see their board from your last fight.", s.showOpponentBoards, v => s.showOpponentBoards = v);
+			Toggle(shown, "Turn counter", "\"Turn N\" next to the tier buttons, like HDT.", s.showTurnCounter, v => s.showTurnCounter = v);
 			Toggle(shown, "Minion tiers", "Tavern tier buttons at the top: click one to list its minions for this lobby's tribes.", s.showMinionTiers, v => s.showMinionTiers = v);
 			Toggle(shown, "Player MMRs", "Needs the other players' names, which the game log does not have, so this is usually empty.", s.showTileLabels, v => s.showTileLabels = v);
 
@@ -247,7 +249,6 @@ namespace RolcsysBGHelper.App
 			Toggle(stats, "Top compositions", "Popular comps for the lobby, when comp data is available.", s.showCompsPanel, v => s.showCompsPanel = v);
 
 			var duos = Group(page, "Duos only");
-			Toggle(duos, "Battle odds", "Win / tie / loss chances when a fight starts, from Firestone's simulator: your and your teammate's boards against both opponents. Works in Solo too.", s.showBattleSim, v => s.showBattleSim = v);
 			Toggle(duos, "Team MMR", null, s.showTeamPanel, v => s.showTeamPanel = v);
 			Toggle(duos, "Partner's Dark Gift", null, s.showPartnerGifts, v => s.showPartnerGifts = v);
 

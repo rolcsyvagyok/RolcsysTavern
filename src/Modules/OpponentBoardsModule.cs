@@ -50,6 +50,16 @@ public class OpponentBoardsModule : Module
 
 	private int shownSignature;
 
+	private const string EditName = "Opponent boards";
+
+	private bool mouseDown;
+
+	private bool dragging;
+
+	private Point downMouse;
+
+	private Point downPos;
+
 	public override string Name => "Opponent boards";
 
 	public override ModuleLog Log => BGCompanion.Log.Tier7;
@@ -184,6 +194,11 @@ public class OpponentBoardsModule : Module
 
 	private void Hover()
 	{
+		if (EditMode.Preview(EditName))
+		{
+			ShowSample();
+			return;
+		}
 		Entity hero = HeroUnderCursor();
 		int myId = Core.Game.Player.Id;
 		int pid = hero == null ? -1 : TileLabels.Tag(hero, "PLAYER_ID");
@@ -206,17 +221,140 @@ public class OpponentBoardsModule : Module
 		shownFor = pid;
 		shownSignature = signature;
 		panel = Build(hero, pid, snap);
+		AddPanel(false);
+	}
+
+	/// <summary>While moving overlays: a stand-in panel to drag (and scroll to resize).</summary>
+	private void ShowSample()
+	{
+		if (panel != null && shownFor == -2)
+		{
+			if (!mouseDown)
+			{
+				PlacePanel();
+			}
+			return;
+		}
+		RemovePanel();
+		shownFor = -2;
+		double scale = Math.Max(0.6, Math.Min(2.0, Settings.Instance.opponentBoardScale));
+		var body = new StackPanel { Margin = new Thickness(10, 6, 10, 8) };
+		body.Children.Add(Theme.Label("Hover an opponent on the leaderboard to see their board here.", 13.0, Theme.Muted));
+		body.Children.Add(Theme.Label("Drag to move, scroll to resize.", 12.0, Theme.Muted));
+		var frame = Theme.Frame("Opponent board", body, out _);
+		frame.LayoutTransform = new ScaleTransform(scale, scale);
+		frame.Width = 420;
+		panel = frame;
+		AddPanel(true);
+	}
+
+	private void AddPanel(bool editable)
+	{
 		var canvas = Core.OverlayCanvas;
 		canvas.Children.Add(panel);
 		Panel.SetZIndex(panel, 5000);
+		panel.IsHitTestVisible = editable;
+		Hearthstone_Deck_Tracker.Utility.Extensions.OverlayExtensions.SetIsOverlayHitTestVisible(panel, editable);
+		if (editable)
+		{
+			panel.MouseLeftButtonDown += OnDown;
+			panel.MouseMove += OnMove;
+			panel.MouseLeftButtonUp += OnUp;
+			panel.MouseWheel += OnWheel;
+			EditMode.Register(panel, EditName);
+		}
+		PlacePanel();
+	}
+
+	private void PlacePanel()
+	{
 		panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
 		double w = Core.OverlayWindow.Width;
 		double h = Core.OverlayWindow.Height;
-		double screenRatio = 4.0 / 3.0 / (w / h);
-		double left = w * (1.0 - screenRatio) / 2.0 + w * screenRatio * 0.12;
-		double top = Math.Max(8.0, Math.Min(h - panel.DesiredSize.Height - 8.0, h * 0.42 - panel.DesiredSize.Height / 2.0));
-		Canvas.SetLeft(panel, left);
-		Canvas.SetTop(panel, top);
+		double pw = panel.DesiredSize.Width;
+		double ph = panel.DesiredSize.Height;
+		double left;
+		double top;
+		if (Settings.Instance.opponentBoardX >= 0.0)
+		{
+			left = Settings.Instance.opponentBoardX * w;
+			top = Settings.Instance.opponentBoardY * h;
+		}
+		else
+		{
+			double screenRatio = 4.0 / 3.0 / (w / h);
+			left = w * (1.0 - screenRatio) / 2.0 + w * screenRatio * 0.12;
+			top = h * 0.42 - ph / 2.0;
+		}
+		Canvas.SetLeft(panel, Math.Max(0.0, Math.Min(w - pw, left)));
+		Canvas.SetTop(panel, Math.Max(8.0, Math.Min(h - ph - 8.0, top)));
+	}
+
+	private void OnDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+	{
+		if (Settings.Instance.editOverlays && panel != null)
+		{
+			mouseDown = true;
+			dragging = false;
+			downMouse = e.GetPosition(Core.OverlayCanvas);
+			downPos = new Point(Canvas.GetLeft(panel), Canvas.GetTop(panel));
+			panel.CaptureMouse();
+			e.Handled = true;
+		}
+	}
+
+	private void OnMove(object sender, System.Windows.Input.MouseEventArgs e)
+	{
+		if (!mouseDown || panel == null)
+		{
+			return;
+		}
+		if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed)
+		{
+			OnUp(sender, null);
+			return;
+		}
+		Point p = e.GetPosition(Core.OverlayCanvas);
+		if (dragging || Math.Abs(p.X - downMouse.X) + Math.Abs(p.Y - downMouse.Y) >= 4.0)
+		{
+			dragging = true;
+			double w = Core.OverlayWindow.Width;
+			double h = Core.OverlayWindow.Height;
+			Point snapped = EditMode.Snap(panel, downPos.X + p.X - downMouse.X, downPos.Y + p.Y - downMouse.Y, Canvas.GetLeft(panel), Canvas.GetTop(panel));
+			double left = Math.Max(0.0, Math.Min(w - panel.ActualWidth, snapped.X));
+			double top = Math.Max(0.0, Math.Min(h - panel.ActualHeight, snapped.Y));
+			Canvas.SetLeft(panel, left);
+			Canvas.SetTop(panel, top);
+			Settings.Instance.opponentBoardX = left / w;
+			Settings.Instance.opponentBoardY = top / h;
+		}
+	}
+
+	private void OnUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+	{
+		if (!mouseDown)
+		{
+			return;
+		}
+		mouseDown = false;
+		panel?.ReleaseMouseCapture();
+		if (dragging)
+		{
+			Settings.Save();
+		}
+	}
+
+	private void OnWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+	{
+		if (Settings.Instance.editOverlays && panel != null)
+		{
+			double now = Settings.Instance.opponentBoardScale;
+			double val = EditMode.SnapScale(panel, now, now + (e.Delta > 0 ? 0.1 : -0.1));
+			Settings.Instance.opponentBoardScale = Math.Round(Math.Max(0.6, Math.Min(2.0, val)), 3);
+			Settings.Save();
+			shownFor = -1;
+			e.Handled = true;
+		}
 	}
 
 	private static FrameworkElement Build(Entity hero, int pid, Snapshot snap)
@@ -253,6 +391,7 @@ public class OpponentBoardsModule : Module
 	{
 		if (panel != null)
 		{
+			EditMode.Unregister(panel);
 			Core.OverlayCanvas?.Children.Remove(panel);
 			panel = null;
 		}

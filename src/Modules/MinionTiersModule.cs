@@ -36,6 +36,10 @@ public class MinionTiersModule : Module
 
 	private TextBlock turnText;
 
+	private Border turnBox;
+
+	private Border tierPlate;
+
 	private Image preview;
 
 	private Border previewBox;
@@ -72,7 +76,7 @@ public class MinionTiersModule : Module
 
 	public override ModuleLog Log => BGCompanion.Log.Tribes;
 
-	public override bool EnabledInSettings => Settings.Instance.showMinionTiers;
+	public override bool EnabledInSettings => Settings.Instance.showMinionTiers || Settings.Instance.showTurnCounter;
 
 	protected override void OnStart()
 	{
@@ -108,7 +112,7 @@ public class MinionTiersModule : Module
 			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
 		};
 		var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-		var barPlate = new Border
+		var barPlate = tierPlate = new Border
 		{
 			Child = bar,
 			Background = new SolidColorBrush(Color.FromArgb(215, 18, 20, 22)),
@@ -119,7 +123,7 @@ public class MinionTiersModule : Module
 			VerticalAlignment = VerticalAlignment.Center
 		};
 		turnText = new TextBlock { FontFamily = Theme.TitleFont, FontSize = 20.0, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
-		var turnBox = new Border
+		turnBox = new Border
 		{
 			Child = turnText,
 			Background = new SolidColorBrush(Color.FromArgb(235, 22, 24, 27)),
@@ -143,6 +147,17 @@ public class MinionTiersModule : Module
 		root.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
+		root.MouseWheel += (s, e) =>
+		{
+			if (Settings.Instance.editOverlays)
+			{
+				double now = Settings.Instance.minionTiersScale;
+				double val = EditMode.SnapScale(root, now, now + (e.Delta > 0 ? 0.1 : -0.1));
+				Settings.Instance.minionTiersScale = Math.Round(Math.Max(0.5, Math.Min(2.0, val)), 3);
+				Settings.Save();
+				e.Handled = true;
+			}
+		};
 		OverlayExtensions.SetIsOverlayHitTestVisible(root, true);
 		Core.OverlayCanvas.Children.Add(root);
 		Panel.SetZIndex(root, 900);
@@ -189,6 +204,23 @@ public class MinionTiersModule : Module
 		if (turnText.Text != turn)
 		{
 			turnText.Text = turn;
+		}
+		// The turn counter and the tier buttons can be switched on and off separately.
+		var turnVis = Settings.Instance.showTurnCounter ? Visibility.Visible : Visibility.Collapsed;
+		if (turnBox.Visibility != turnVis)
+		{
+			turnBox.Visibility = turnVis;
+		}
+		var tierVis = Settings.Instance.showMinionTiers ? Visibility.Visible : Visibility.Collapsed;
+		if (tierPlate.Visibility != tierVis)
+		{
+			tierPlate.Visibility = tierVis;
+			if (tierVis != Visibility.Visible)
+			{
+				selectedTier = 0;
+				listHost.Visibility = Visibility.Collapsed;
+				PaintButtons();
+			}
 		}
 		if (scroller != null)
 		{

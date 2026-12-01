@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Hearthstone_Deck_Tracker.API;
@@ -81,6 +82,7 @@ public class TileLabels
 			};
 			badges.Add(border);
 			texts.Add(textBlock);
+			Draggable(border, tier: false);
 			Core.OverlayCanvas.Children.Add(border);
 			TextBlock textBlock2 = new TextBlock
 			{
@@ -103,6 +105,7 @@ public class TileLabels
 			};
 			tierBadges.Add(border2);
 			tierTexts.Add(textBlock2);
+			Draggable(border2, tier: true);
 			tierImages.Add(new Image
 			{
 				Stretch = Stretch.Uniform,
@@ -110,6 +113,109 @@ public class TileLabels
 			});
 			RenderOptions.SetBitmapScalingMode(tierImages[i], BitmapScalingMode.HighQuality);
 			Core.OverlayCanvas.Children.Add(border2);
+		}
+		EditMode.Register(badges[0], "Player MMRs");
+		EditMode.Register(tierBadges[0], "Player levels");
+	}
+
+	// While moving overlays, any MMR label or level badge can be dragged (all of them move together, since they sit
+	// on the leaderboard tiles) and scrolled to resize.
+	private static double lastTileHeight = 1.0;
+
+	private Border dragged;
+
+	private bool dragTier;
+
+	private Point dragStart;
+
+	private double startX;
+
+	private double startY;
+
+	private void Draggable(Border border, bool tier)
+	{
+		border.MouseLeftButtonDown += (s, e) =>
+		{
+			if (!Settings.Instance.editOverlays)
+			{
+				return;
+			}
+			dragged = border;
+			dragTier = tier;
+			dragStart = e.GetPosition(Core.OverlayCanvas);
+			startX = tier ? Settings.Instance.tierBadgeOffsetX : Settings.Instance.tileLabelOffsetX;
+			startY = tier ? Settings.Instance.tierBadgeOffsetY : Settings.Instance.tileLabelOffsetY;
+			border.CaptureMouse();
+			e.Handled = true;
+		};
+		border.MouseMove += (s, e) =>
+		{
+			if (dragged != border)
+			{
+				return;
+			}
+			if (e.LeftButton != MouseButtonState.Pressed)
+			{
+				EndDrag();
+				return;
+			}
+			Point p = e.GetPosition(Core.OverlayCanvas);
+			double dx = (p.X - dragStart.X) / lastTileHeight;
+			double dy = (p.Y - dragStart.Y) / lastTileHeight;
+			if (dragTier)
+			{
+				Settings.Instance.tierBadgeOffsetX = Math.Round(startX + dx, 3);
+				Settings.Instance.tierBadgeOffsetY = Math.Round(startY + dy, 3);
+			}
+			else
+			{
+				Settings.Instance.tileLabelOffsetX = Math.Round(startX + dx, 3);
+				Settings.Instance.tileLabelOffsetY = Math.Round(startY + dy, 3);
+			}
+		};
+		border.MouseLeftButtonUp += (s, e) => EndDrag();
+		border.MouseWheel += (s, e) =>
+		{
+			if (!Settings.Instance.editOverlays)
+			{
+				return;
+			}
+			double step = e.Delta > 0 ? 1.1 : 1.0 / 1.1;
+			if (tier)
+			{
+				Settings.Instance.tierIconHeight = Math.Round(Math.Max(0.2, Math.Min(1.2, Settings.Instance.tierIconHeight * step)), 3);
+			}
+			else
+			{
+				Settings.Instance.tileLabelScale = Math.Round(Math.Max(0.5, Math.Min(2.5, Settings.Instance.tileLabelScale * step)), 3);
+			}
+			Settings.Save();
+			e.Handled = true;
+		};
+	}
+
+	private void EndDrag()
+	{
+		if (dragged != null)
+		{
+			dragged.ReleaseMouseCapture();
+			dragged = null;
+			Settings.Save();
+		}
+	}
+
+	/// <summary>Labels only catch the mouse while overlays are being moved.</summary>
+	private void SetEditable()
+	{
+		bool edit = Settings.Instance.editOverlays;
+		foreach (Border b in badges.Concat(tierBadges))
+		{
+			if (b.IsHitTestVisible != edit)
+			{
+				b.IsHitTestVisible = edit;
+				b.Cursor = edit ? Cursors.SizeAll : null;
+				Hearthstone_Deck_Tracker.Utility.Extensions.OverlayExtensions.SetIsOverlayHitTestVisible(b, edit);
+			}
 		}
 	}
 
@@ -182,6 +288,8 @@ public class TileLabels
 		double num2 = (duos ? (height * 0.69 * 0.863 / 8.0) : (height * 0.69 / 8.0));
 		double duosSpacing = height * 0.69 * 0.137 / 3.0;
 		double fontSize = Math.Max(9.0, num2 * 0.16 * Settings.Instance.tileLabelScale);
+		lastTileHeight = Math.Max(1.0, num2);
+		SetEditable();
 		string text = ((region == "CN") ? "–" : "<8000");
 		bool[] used = new bool[8];
 		int nextOpponentPlace = 0;

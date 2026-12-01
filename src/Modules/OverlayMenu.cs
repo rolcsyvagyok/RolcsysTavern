@@ -336,10 +336,18 @@ public class OverlayMenu
 		items.Children.Add(Switch("Opponent boards on hover", instance.showOpponentBoards, delegate(bool on)
 		{
 			Settings.Instance.showOpponentBoards = on;
-		}, null, null));
+		}, null, "Opponent boards"));
+		items.Children.Add(Switch("Battle odds", instance.showBattleSim, delegate(bool on)
+		{
+			Settings.Instance.showBattleSim = on;
+		}, "Win / tie / loss, opens on hover", "Battle odds"));
 		items.Children.Add(Switch("Minion tiers", instance.showMinionTiers, delegate(bool on)
 		{
 			Settings.Instance.showMinionTiers = on;
+		}, null, "Minion tiers"));
+		items.Children.Add(Switch("Turn counter", instance.showTurnCounter, delegate(bool on)
+		{
+			Settings.Instance.showTurnCounter = on;
 		}, null, "Minion tiers"));
 		items.Children.Add(Section("STATISTICS"));
 		items.Children.Add(Switch("Top compositions", instance.showCompsPanel, delegate(bool on)
@@ -390,6 +398,23 @@ public class OverlayMenu
 		instance.partnerGiftsScale = 1.0;
 		instance.sessionOverlayLeft = (instance.sessionOverlayTop = -1.0);
 		instance.sessionScale = 1.0;
+		instance.minionTiersX = -1.0;
+		instance.minionTiersY = 0.004;
+		instance.minionTiersScale = 1.0;
+		instance.battleSimX = 0.5;
+		instance.battleSimY = 0.055;
+		instance.battleSimScale = 1.0;
+		instance.opponentBoardX = (instance.opponentBoardY = -1.0);
+		instance.opponentBoardScale = 1.0;
+		instance.tileLabelOffsetX = 0.0;
+		instance.tileLabelOffsetY = 0.8;
+		instance.tileLabelScale = 1.0;
+		instance.tierBadgeOffsetX = 0.92;
+		instance.tierBadgeOffsetY = 0.12;
+		instance.tierIconHeight = 0.42;
+		instance.darkGiftBadgeX = 0.6;
+		instance.darkGiftBadgeY = 0.33;
+		instance.darkGiftLabelScale = 1.0;
 		instance.ifLoad = false;
 		Settings.Save();
 		Log.Core.Info("overlay positions reset (panels move now; the Team MMR panel from the next game)");
