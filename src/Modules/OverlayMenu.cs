@@ -375,7 +375,7 @@ public class OverlayMenu
 		}));
 	}
 
-	private static void ResetPositions()
+	internal static void ResetPositions()
 	{
 		Settings instance = Settings.Instance;
 		instance.tribesLeft = (instance.tribesTop = -1.0);

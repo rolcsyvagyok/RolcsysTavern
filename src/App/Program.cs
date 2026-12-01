@@ -33,6 +33,25 @@ namespace RolcsysBGHelper.App
 
 		private static Forms.ToolStripMenuItem danceItem;
 
+		private const string ShowEventName = "RolcsysTavern.ShowWindow";
+
+		public static string LogFile => powerLog?.CurrentFile;
+
+		/// <summary>Opens the main window when the exe is started again while the app already runs.</summary>
+		private static void ListenForShow()
+		{
+			var signal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+			var dispatcher = Application.Current.Dispatcher;
+			new Thread(() =>
+			{
+				while (true)
+				{
+					signal.WaitOne();
+					dispatcher.BeginInvoke(new Action(() => MainWindow.ShowWindow()));
+				}
+			}) { IsBackground = true, Name = "show window" }.Start();
+		}
+
 		private static DateTime nextUpdateCheck = DateTime.Now.AddSeconds(20);
 
 		private static bool updateReady;
@@ -41,6 +60,18 @@ namespace RolcsysBGHelper.App
 		public static int Main(string[] args)
 		{
 			singleInstance = new Mutex(true, "RolcsysTavern.SingleInstance", out bool first);
+			if (!first && !args.Contains("--updated"))
+			{
+				// Already running: bring its window up instead.
+				try
+				{
+					EventWaitHandle.OpenExisting(ShowEventName).Set();
+				}
+				catch
+				{
+				}
+				return 0;
+			}
 			if (!first && args.Contains("--updated"))
 			{
 				// The previous version is closing after an update: wait for it.
@@ -70,7 +101,16 @@ namespace RolcsysBGHelper.App
 				}
 				e.Handled = true;
 			};
-			app.Startup += delegate { Start(); };
+			bool quiet = args.Contains("--tray") || args.Contains("--updated");
+			app.Startup += delegate
+			{
+				Start();
+				ListenForShow();
+				if (!quiet)
+				{
+					MainWindow.ShowWindow();
+				}
+			};
 			app.Exit += delegate { Stop(); };
 			return app.Run();
 		}
@@ -138,7 +178,7 @@ namespace RolcsysBGHelper.App
 			FinishUpdate(result);
 		}
 
-		private static void FinishUpdate(string result)
+		public static void FinishUpdate(string result)
 		{
 			if (result != null && result.StartsWith("restart:", StringComparison.Ordinal))
 			{
@@ -184,7 +224,7 @@ namespace RolcsysBGHelper.App
 		private static void CreateTray()
 		{
 			var menu = new Forms.ContextMenuStrip();
-			menu.Items.Add("Settings && tools", null, delegate { ToolsWindow.ShowWindow(); });
+			menu.Items.Add("Open Rolcsy's Tavern", null, delegate { MainWindow.ShowWindow(); });
 			menu.Items.Add("Open stats page", null, delegate { StatsPage.Open(); });
 			menu.Items.Add(new Forms.ToolStripSeparator());
 			danceItem = new Forms.ToolStripMenuItem("Fix minion dancing") { CheckOnClick = true };
@@ -207,7 +247,7 @@ namespace RolcsysBGHelper.App
 				BGCompanion.Settings.Save();
 			};
 			menu.Items.Add(autoUpdate);
-			menu.Items.Add("Check for updates", null, delegate { CheckForUpdatesNow(); });
+			menu.Items.Add("Check for updates", null, delegate { MainWindow.ShowWindow("Updates"); });
 			menu.Items.Add(new Forms.ToolStripSeparator());
 			menu.Items.Add("Open log folder", null, delegate
 			{
@@ -235,7 +275,7 @@ namespace RolcsysBGHelper.App
 				ContextMenuStrip = menu,
 				Visible = true
 			};
-			tray.DoubleClick += delegate { ToolsWindow.ShowWindow(); };
+			tray.DoubleClick += delegate { MainWindow.ShowWindow(); };
 		}
 
 		private static void ToggleDance(bool on)
@@ -315,7 +355,7 @@ namespace RolcsysBGHelper.App
 				using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key);
 				if (value)
 				{
-					k.SetValue(Name, "\"" + Process.GetCurrentProcess().MainModule.FileName + "\"");
+					k.SetValue(Name, "\"" + Process.GetCurrentProcess().MainModule.FileName + "\" --tray");
 				}
 				else
 				{
