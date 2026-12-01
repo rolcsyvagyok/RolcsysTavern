@@ -12,9 +12,9 @@
     <StartupObject>RolcsysBGHelper.App.Program</StartupObject>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>2.0.2</Version>
-    <AssemblyVersion>2.0.2.0</AssemblyVersion>
-    <FileVersion>2.0.2.0</FileVersion>
+    <Version>2.1.0</Version>
+    <AssemblyVersion>2.1.0.0</AssemblyVersion>
+    <FileVersion>2.1.0.0</FileVersion>
     <ApplicationIcon>src\Resources\app.ico</ApplicationIcon>
     <Product>Rolcsy's Tavern</Product>
     <Company>Rolcsy</Company>
@@ -29,6 +29,7 @@
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
   <ItemGroup>
+    <Resource Include="src\Resources\Fonts\ChunkFive-Regular.ttf" Link="Fonts\ChunkFive-Regular.ttf" />
     <EmbeddedResource Include="src\Resources\StatsPage.html" LogicalName="BGCompanion.StatsPage.html" />
     <EmbeddedResource Include="src\Resources\TribeIcons\*.png" LogicalName="BGCompanion.TribeIcons.%(Filename)%(Extension)" />
   </ItemGroup>

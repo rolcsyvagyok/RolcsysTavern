@@ -188,9 +188,9 @@ public class MmrTracker
 				{
 					return;
 				}
-				if (myMmr < 0 && leaderBoard != null && mirror.MyName != null)
+				if (myMmr < 0 && leaderBoard != null && MyName != null)
 				{
-					myMmr = ((leaderBoard.TryGetValue(mirror.MyName, out var value) && int.TryParse(value, out var result)) ? result : 0);
+					myMmr = ((leaderBoard.TryGetValue(MyName, out var value) && int.TryParse(value, out var result)) ? result : 0);
 				}
 				List<string> lobbyNames = GetLobbyNames();
 				int num = lobbyNames?.Count() ?? 0;
@@ -221,7 +221,7 @@ public class MmrTracker
 				bool flag = false;
 				foreach (string item3 in list)
 				{
-					if (!(item3 != mirror.MyName) || oppDict.ContainsKey(item3))
+					if (!(item3 != MyName) || oppDict.ContainsKey(item3))
 					{
 						continue;
 					}
@@ -269,12 +269,12 @@ public class MmrTracker
 		string url;
 		if (Core.Game.IsBattlegroundsSoloMatch)
 		{
-			path = Path.Combine(Config.AppDataPath, "BGCompanion", "LeaderBoard_" + regionStr + ".txt");
+			path = Path.Combine(Settings.Folder, "LeaderBoard_" + regionStr + ".txt");
 			url = "https://bgrank.fly.dev/" + regionStr + "/";
 		}
 		else
 		{
-			path = Path.Combine(Config.AppDataPath, "BGCompanion", "LeaderBoard_" + regionStr + "_duo.txt");
+			path = Path.Combine(Settings.Folder, "LeaderBoard_" + regionStr + "_duo.txt");
 			url = "https://bgrank.fly.dev/" + regionStr + "_duo/";
 		}
 		while (num_tries < max_tries && !leaderBoardReady)
@@ -310,6 +310,7 @@ public class MmrTracker
 				{
 					Log.Mmr.Info("Success to get the leaderboard from " + url);
 					leaderBoardReady = true;
+					PublishBoard();
 				}
 			}
 			catch (Exception ex)
@@ -354,6 +355,8 @@ public class MmrTracker
 					{
 						Log.Mmr.Info("Success to get the leaderboard from local!");
 						leaderBoardReady = true;
+						PublishBoard();
+					PublishBoard();
 					}
 					else
 					{
@@ -551,6 +554,23 @@ public class MmrTracker
 			return "UNKNOWN";
 		}	}
 
+	/// <summary>The player's own name: from Hearthstone's memory when available, otherwise from the game log.</summary>
+	private string MyName => mirror.MyName ?? RolcsysBGHelper.Game.ClientInfo.BattleTagName();
+
+	/// <summary>The last downloaded leaderboard (name -> rating), for the player's own rating.</summary>
+	public static Dictionary<string, string> LastBoard { get; private set; }
+
+	public static bool LastBoardDuos { get; private set; }
+
+	public static DateTime LastBoardAt { get; private set; }
+
+	private void PublishBoard()
+	{
+		LastBoard = leaderBoard;
+		LastBoardDuos = Core.Game.IsBattlegroundsDuosMatch;
+		LastBoardAt = DateTime.Now;
+	}
+
 	private void ScanPlayerIds()
 	{
 		if (idScansAfterDone != int.MaxValue)
@@ -615,7 +635,7 @@ public class MmrTracker
 				}
 				string text = val6["m_name"] ?? string.Empty;
 				list.Add(text);
-				if (!(text != string.Empty) || !(text != mirror.MyName))
+				if (!(text != string.Empty) || !(text != MyName))
 				{
 					continue;
 				}

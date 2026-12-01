@@ -56,7 +56,7 @@
                   <Polygon Points="7,0.7 13.3,4.3 13.3,11.7 7,15.3 0.7,11.7 0.7,4.3" Stroke="{StaticResource Accent}" StrokeThickness="1.4" StrokeLineJoin="Round" Fill="#40F2B33D" />
                   <Polygon Points="7,4.6 10,6.3 10,9.7 7,11.4 4,9.7 4,6.3" Fill="{StaticResource Accent}" />
                 </Grid>
-                <TextBlock Name="TitleText" Text="MMR" Foreground="{StaticResource TextMain}" FontSize="13" FontFamily="/HearthstoneDeckTracker;component/Resources/#Chunkfive" VerticalAlignment="Center">
+                <TextBlock Name="TitleText" Text="MMR" Foreground="{StaticResource TextMain}" FontSize="13" FontFamily="/RolcsysTavern;component/Fonts/#ChunkFive" VerticalAlignment="Center">
                   <UIElement.Effect>
                     <DropShadowEffect Color="Black" BlurRadius="3" ShadowDepth="0" Opacity="1" />
                   </UIElement.Effect>

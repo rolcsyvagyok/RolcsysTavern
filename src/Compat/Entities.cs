@@ -148,7 +148,7 @@ namespace Hearthstone_Deck_Tracker.Hearthstone
 	public static class BattlegroundsUtils
 	{
 		/// <summary>Tribes in this lobby, as HearthDb.Enums.Race values. Read from Hearthstone's memory when possible.</summary>
-		public static HashSet<Race> GetAvailableRaces() => HdtLibs.AvailableRaces();
+		public static HashSet<Race> GetAvailableRaces() => ClientInfo.AvailableRaces();
 	}
 
 	public class GameV2

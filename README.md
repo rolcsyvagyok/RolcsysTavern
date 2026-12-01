@@ -1,6 +1,6 @@
 # Rolcsy's Tavern
 
-Runs on its own, without Hearthstone Deck Tracker's plugin system.
+A Battlegrounds companion for Hearthstone that runs on its own.
 
 ## Install
 Download **RolcsysTavernSetup.exe** from the [latest release](../../releases/latest) and run it. It installs for
@@ -37,15 +37,18 @@ The first time, restart Hearthstone once: the app turns on Hearthstone's game lo
 game only reads that file when it starts.
 
 ## What it needs
-- Windows 10/11 with .NET Framework 4.8 (already part of Windows) and the .NET SDK to build.
-- Hearthstone Deck Tracker installed (it does not need to be running). Its memory-reading libraries
-  are used for lobby MMRs, your BattleTag, the Solo/Duos menu choice, the lobby's tribes and the
-  partner's Dark Gift screen, and its fonts and card frames are used for the Hearthstone look.
-  Without HDT everything else still works.
+Windows 10/11 (.NET Framework 4.8 is part of Windows) and Hearthstone. Nothing else: it does not use
+Hearthstone Deck Tracker and does not read the game's memory. It works from Hearthstone's own log files,
+public card data (HearthstoneJSON) and the public Battlegrounds leaderboard:
+- **Your MMR** comes from the leaderboard, by your name from the game log. It only works if you are on the
+  leaderboard, and the leaderboard updates with a delay, so a game's change can show up a game later.
+- **Lobby tribes** are worked out from the minions you see (Bob's shop, boards), usually within the first turns.
+- **Not available without memory reading:** the other players' MMRs in the lobby, the Solo/Duos choice in the
+  menu, and the partner's Dark Gift screen.
 
 ## Where things are saved
-Same folder as before (`%APPDATA%\HearthstoneDeckTracker\BGCompanion`), so settings, match history and
-achievements carry over. New games are saved to `Games.xml` there; HDT's old `BgsLastGames.xml` is still read.
+`%APPDATA%\RolcsysTavern`: settings, logs, match history (`Games.xml`) and achievements. The first start
+copies them over from the old HDT plugin folder, and HDT's old `BgsLastGames.xml` is still read for older games.
 
 ## Credits
 - Game enums from HearthDb (MIT, HearthSim): src/Compat/HearthDbEnums.cs

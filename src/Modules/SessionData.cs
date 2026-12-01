@@ -48,7 +48,8 @@ public class SessionData
 
 	private int seenRemovals;
 
-	private static string HdtGamesPath => Path.Combine(Config.AppDataPath, "BgsLastGames.xml");
+	/// <summary>Games HDT recorded before the switch to this app (read only).</summary>
+	private static string HdtGamesPath => Path.Combine(Config.OldPluginPath, "BgsLastGames.xml");
 
 	public static string HistoryPath => Path.Combine(Settings.Folder, "MatchHistory.json");
 
@@ -142,7 +143,7 @@ public class SessionData
 		lastModeRead = DateTime.Now;
 		try
 		{
-			string text = RolcsysBGHelper.Game.HdtLibs.SelectedBattlegroundsMode();
+			string text = RolcsysBGHelper.Game.ClientInfo.SelectedBattlegroundsMode();
 			bool? flag = ((text == "DUOS") ? new bool?(true) : ((text == "SOLO") ? new bool?(false) : ((bool?)null)));
 			if (flag.HasValue && flag != menuDuos)
 			{

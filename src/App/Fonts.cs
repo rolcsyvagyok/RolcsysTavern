@@ -4,28 +4,18 @@ using System.Windows.Media;
 namespace RolcsysBGHelper.App
 {
 	/// <summary>
-	/// Hearthstone-style fonts. When Hearthstone Deck Tracker is installed its Belwe and Chunkfive fonts are used
-	/// (loaded from HDT's program file); otherwise a similar system font.
+	/// Fonts shipped with the app: ChunkFive (SIL Open Font License, The League of Moveable Type) for titles,
+	/// stats and the Hearthstone-style outlined text.
 	/// </summary>
 	public static class Fonts
 	{
-		private static FontFamily belwe;
+		public const string ChunkFiveResource = "pack://application:,,,/RolcsysTavern;component/Fonts/ChunkFive-Regular.ttf";
 
-		public static FontFamily Belwe => belwe ??= Make("./#Belwe Bd BT, Georgia");
+		private static FontFamily title;
 
-		private static FontFamily Make(string families)
-		{
-			try
-			{
-				if (Game.HdtLibs.Folder != null)
-				{
-					return new FontFamily(new Uri("pack://application:,,,/HearthstoneDeckTracker;component/Resources/"), families);
-				}
-			}
-			catch
-			{
-			}
-			return new FontFamily("Georgia");
-		}
+		public static FontFamily Title => title ??= new FontFamily(new Uri("pack://application:,,,/RolcsysTavern;component/"), "./Fonts/#ChunkFive, Georgia");
+
+		/// <summary>The outlined "Hearthstone" text.</summary>
+		public static FontFamily Belwe => Title;
 	}
 }

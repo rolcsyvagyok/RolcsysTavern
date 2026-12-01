@@ -729,9 +729,9 @@ function renderHeroes(v,slots){
 
 const tileUrl=id=>id?`https://art.hearthstonejson.com/v1/tiles/${encodeURIComponent(id)}.png`:"";
 const MINION=window.BGC_MINION&&window.BGC_MINION.border?window.BGC_MINION:null;
-// HDT's Hearthstone-style title font (Chunkfive), embedded by the plugin like the minion frames
+// The Hearthstone-style title font (ChunkFive, SIL OFL), embedded by the app like the minion frames
 if(window.BGC_PLAYER){$("who").textContent=window.BGC_PLAYER;document.title=window.BGC_PLAYER+" · Battlegrounds stats"}
-if(window.BGC_MINION&&window.BGC_MINION.font){const st=document.createElement("style");st.textContent=`@font-face{font-family:"BGH Title";src:url(${window.BGC_MINION.font}) format("opentype");font-display:swap;ascent-override:85%;descent-override:15%;line-gap-override:0%}:root{--title:"BGH Title","Barlow Condensed","Arial Narrow",system-ui,sans-serif}`;document.head.appendChild(st)}
+if(window.BGC_MINION&&window.BGC_MINION.font){const st=document.createElement("style");st.textContent=`@font-face{font-family:"BGH Title";src:url(${window.BGC_MINION.font}) format("truetype");font-display:swap;ascent-override:85%;descent-override:15%;line-gap-override:0%}:root{--title:"BGH Title","Barlow Condensed","Arial Narrow",system-ui,sans-serif}`;document.head.appendChild(st)}
 // a minion drawn like Hearthstone (HDT's own frame pictures, embedded by BGCompanion); a plain oval without them
 // big Battlegrounds stats: 1.2k, 15k, 1.3M, so they fit on the gem
 function statText(n){

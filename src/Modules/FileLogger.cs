@@ -46,7 +46,7 @@ public class FileLogger
 	{
 		if (_instance == null)
 		{
-			_instance = new FileLogger(Path.Combine(Config.AppDataPath, "BGCompanion"), minLevel, retainedDays);
+			_instance = new FileLogger(Config.AppDataPath, minLevel, retainedDays);
 		}
 	}
 

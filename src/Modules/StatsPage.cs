@@ -73,7 +73,7 @@ public static class StatsPage
 	{
 		try
 		{
-			string text = RolcsysBGHelper.Game.HdtLibs.BattleTagName();
+			string text = RolcsysBGHelper.Game.ClientInfo.BattleTagName();
 			if (!string.IsNullOrWhiteSpace(text) && text != Settings.Instance.playerName)
 			{
 				Settings.Instance.playerName = text;

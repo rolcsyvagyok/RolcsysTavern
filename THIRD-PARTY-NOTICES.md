@@ -19,11 +19,18 @@ All credit for the fix goes to its author. Problems with the fix itself belong o
   [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) (MIT) and [UniTask](https://github.com/Cysharp/UniTask) (MIT),
   in the build that Hearthstone mods use (Firestone engine revision 3).
 
+## ChunkFive font
+`src/Resources/Fonts/ChunkFive-Regular.ttf` by [The League of Moveable Type](https://github.com/theleagueof/chunk),
+SIL Open Font License 1.1: see `licenses/ChunkFive-OFL.md`.
+
 ## HearthDb enums
 `src/Compat/HearthDbEnums.cs` from [HearthDb](https://github.com/HearthSim/HearthDb), MIT License, Copyright (c) 2016 HearthSim.
 
-## Card data
+## Card data and art
 Downloaded at runtime from [HearthstoneJSON](https://hearthstonejson.com/).
+
+## Leaderboard ratings
+Downloaded at runtime from the public Battlegrounds leaderboard mirror at bgrank.fly.dev.
 
 ## Note
 BepInEx mods change the Hearthstone client, which Blizzard's terms of service do not allow.

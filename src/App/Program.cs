@@ -77,10 +77,10 @@ namespace RolcsysBGHelper.App
 
 		private static void Start()
 		{
+			Hearthstone_Deck_Tracker.Config.MigrateOldData();
 			FileLogger.Initialize();
 			BGCompanion.Settings.Load();
 			Updater.CleanUp();
-			HdtLibs.Init();
 			Hearthstone.EnsureLogConfig();
 			_ = CardDb.LoadAsync();
 			Core.OverlayWindow = new OverlayWindow();
@@ -108,6 +108,7 @@ namespace RolcsysBGHelper.App
 			try
 			{
 				tracker.Update();
+				LobbyTribes.Update();
 				recorder.Update();
 				Core.OverlayWindow.Follow();
 				host.OnUpdate();
@@ -212,7 +213,7 @@ namespace RolcsysBGHelper.App
 			{
 				try
 				{
-					Process.Start("explorer.exe", Path.Combine(Hearthstone_Deck_Tracker.Config.AppDataPath, "BGCompanion"));
+					Process.Start("explorer.exe", Hearthstone_Deck_Tracker.Config.AppDataPath);
 				}
 				catch
 				{
@@ -258,7 +259,8 @@ namespace RolcsysBGHelper.App
 				"Reading: " + (powerLog.CurrentFile ?? "no Power.log yet") + $" ({powerLog.LinesRead:N0} lines)",
 				"Screen: " + (game.CurrentMode ?? "?") + (game.IsInMenu ? "" : $", in a game ({game.CurrentGameType}, turn {game.GetTurnNumber()})"),
 				"Card data: " + (CardDb.Loaded ? $"{CardDb.Count:N0} cards" : "loading..."),
-				"HDT memory reader: " + (HdtLibs.Folder != null ? HdtLibs.Folder : "not found (lobby MMRs, BattleTag and tribes are off)"),
+				"You: " + (ClientInfo.BattleTag() ?? "not seen yet") + (ClientInfo.Rating() is var r && (r.Solo > 0 || r.Duos > 0) ? $", rating {Math.Max(r.Solo, r.Duos):N0}" : ""),
+				"Lobby tribes: " + (LobbyTribes.Seen.Count > 0 ? string.Join(", ", LobbyTribes.Seen) + (LobbyTribes.Seen.Count < 5 ? " (still looking)" : "") : "not seen yet"),
 				DanceFix.Describe(),
 				"Updates: " + Updater.Status
 			});

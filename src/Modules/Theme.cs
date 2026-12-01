@@ -46,7 +46,7 @@ public static class Theme
 
 	public const double Cut = 9.0;
 
-	public static readonly FontFamily TitleFont = new FontFamily(new Uri("pack://application:,,,/HearthstoneDeckTracker;component/"), "./Resources/#Chunkfive");
+	public static readonly FontFamily TitleFont = RolcsysBGHelper.App.Fonts.Title;
 
 	public static readonly FontFamily GlyphFont = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol, Segoe UI");
 

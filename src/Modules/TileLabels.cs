@@ -37,7 +37,7 @@ public class TileLabels
 
 	private readonly List<Image> tierImages = new List<Image>();
 
-	private static readonly Dictionary<int, BitmapImage> tierIconCache = new Dictionary<int, BitmapImage>();
+	private static readonly Dictionary<int, BitmapSource> tierIconCache = new Dictionary<int, BitmapSource>();
 
 	private static readonly Brush TierBadgeBg = Frozen(Color.FromArgb(230, 59, 30, 92));
 
@@ -335,7 +335,7 @@ public class TileLabels
 	private void PlaceTierBadge(int index, int tier, double tileLeft, double top, double tileHeight, double fontSize)
 	{
 		Border border = tierBadges[index];
-		BitmapImage tierIcon = GetTierIcon(tier);
+		BitmapSource tierIcon = GetTierIcon(tier);
 		if (tierIcon != null)
 		{
 			Image image = tierImages[index];
@@ -361,27 +361,13 @@ public class TileLabels
 		Canvas.SetTop(border, top + tileHeight * Settings.Instance.tierBadgeOffsetY);
 	}
 
-	private static BitmapImage GetTierIcon(int tier)
+	private static BitmapSource GetTierIcon(int tier)
 	{
 		if (tierIconCache.TryGetValue(tier, out var value))
 		{
 			return value;
 		}
-		BitmapImage bitmapImage = null;
-		try
-		{
-			bitmapImage = new BitmapImage();
-			bitmapImage.BeginInit();
-			bitmapImage.UriSource = new Uri($"pack://application:,,,/HearthstoneDeckTracker;component/Resources/tier-{tier}.png");
-			bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-			bitmapImage.EndInit();
-			bitmapImage.Freeze();
-		}
-		catch (Exception ex)
-		{
-			Log.Mmr.Warn($"Tier {tier} icon not available in this HDT version, using text: {ex.Message}");
-			bitmapImage = null;
-		}
+		BitmapSource bitmapImage = RolcsysBGHelper.App.Art.Get($"tier-{tier}.png");
 		tierIconCache[tier] = bitmapImage;
 		return bitmapImage;
 	}
