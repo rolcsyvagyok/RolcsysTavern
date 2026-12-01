@@ -343,14 +343,14 @@ namespace RolcsysBGHelper.Game
 					}
 					foreach (var t in types.Where(t => t.Name.StartsWith("Bacon", StringComparison.Ordinal) || t.Name.Contains("Battlegrounds")).OrderBy(t => t.Name))
 					{
-						if (!t.Fields.Any(f => f.TypeInfo.IsStatic && (f.Name == "s_instance" || f.Name == "Instance")))
+						if (!t.Fields.Any(f => f.TypeInfo.IsStatic && IsInstanceField(f.Name)))
 						{
 							continue;
 						}
 						object inst = null;
 						try
 						{
-							inst = t.GetStaticValue<object>(t.Fields.First(f => f.TypeInfo.IsStatic && (f.Name == "s_instance" || f.Name == "Instance")).Name);
+							inst = t.GetStaticValue<object>(t.Fields.First(f => f.TypeInfo.IsStatic && IsInstanceField(f.Name)).Name);
 						}
 						catch
 						{
@@ -358,8 +358,33 @@ namespace RolcsysBGHelper.Game
 						if (inst is IManagedObjectInstance o)
 						{
 							sb.AppendLine();
-							sb.AppendLine("== " + t.Name + ".s_instance");
-							DumpObject(sb, o, "  ", 0);
+							sb.AppendLine("== " + t.Name + " (instance)");
+							// The Battlegrounds screen itself: dig deeper, the selected mode and the ratings live here.
+							DumpObject(sb, o, "  ", t.Name == "BaconDisplay" ? -2 : 0);
+						}
+					}
+					// Services the game looks up at run time (NetCache, BaconLobbyMgr...) instead of a static instance.
+					sb.AppendLine();
+					sb.AppendLine("== static fields of service / manager classes holding Net, Lobby, Bacon or Service objects");
+					foreach (var t in types.Where(t => t.Name.Contains("Service") || t.Name.Contains("Locator") || t.Name == "HearthstoneApplication" || t.Name == "Network").OrderBy(t => t.FullName))
+					{
+						foreach (var f in t.Fields.Where(f => f.TypeInfo.IsStatic))
+						{
+							try
+							{
+								object v = t.GetStaticValue<object>(f.Name);
+								if (v is IManagedObjectInstance mo)
+								{
+									sb.AppendLine($"  {t.FullName}.{f.Name} = {Describe(v)}");
+									if (mo.TypeDefinition.Name.Contains("Dictionary") || mo.TypeDefinition.Name.Contains("Service"))
+									{
+										DumpObject(sb, mo, "      ", 0);
+									}
+								}
+							}
+							catch
+							{
+							}
 						}
 					}
 					var cache = Get("NetCache.s_instance.m_netCache") as IManagedObjectInstance;
@@ -374,9 +399,19 @@ namespace RolcsysBGHelper.Game
 			}
 			Directory.CreateDirectory(Settings.Folder);
 			File.WriteAllText(path, sb.ToString());
+			// Keep each dump too, so two dumps (Solo screen, Duos screen) can be compared.
+			try
+			{
+				File.WriteAllText(Path.Combine(Settings.Folder, $"MemoryDump-{DateTime.Now:HHmmss}.txt"), sb.ToString());
+			}
+			catch
+			{
+			}
 			Log.Core.Info("memory dump written to " + path);
 			return path;
 		}
+
+		private static bool IsInstanceField(string name) => name == "s_instance" || name == "Instance" || name == "m_instance" || name == "s_Instance";
 
 		private static bool Interesting(string name) =>
 			new[] { "Bacon", "Battleground", "Leaderboard", "Rating", "Race", "Lobby", "Teammate" }.Any(k => name.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0);
@@ -395,10 +430,12 @@ namespace RolcsysBGHelper.Game
 				{
 					object v = o.GetValue<object>(f.Name);
 					text = Describe(v);
-					if (depth < 1 && v is IManagedObjectInstance child && Interesting(f.Name + child.TypeDefinition.Name))
+					bool deep = depth < 0 && v is IManagedObjectInstance dc && !dc.TypeDefinition.Name.StartsWith("UnityEngine", StringComparison.Ordinal)
+						&& (Interesting(f.Name + dc.TypeDefinition.Name) || dc.TypeDefinition.Name.Contains("DataModel") || f.Name.IndexOf("mode", StringComparison.OrdinalIgnoreCase) >= 0 || f.Name.IndexOf("rating", StringComparison.OrdinalIgnoreCase) >= 0 || f.Name.IndexOf("duo", StringComparison.OrdinalIgnoreCase) >= 0);
+					if (deep || (depth >= 0 && depth < 1 && v is IManagedObjectInstance child0 && Interesting(f.Name + child0.TypeDefinition.Name)))
 					{
 						sb.AppendLine($"{indent}{f.Name} = {text}");
-						DumpObject(sb, child, indent + "    ", depth + 1);
+						DumpObject(sb, (IManagedObjectInstance)v, indent + "    ", depth + 1);
 						continue;
 					}
 				}
