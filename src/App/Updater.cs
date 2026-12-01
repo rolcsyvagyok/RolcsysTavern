@@ -19,7 +19,7 @@ namespace RolcsysBGHelper.App
 	public static class Updater
 	{
 		/// <summary>GitHub "owner/repository" that publishes the releases.</summary>
-		public const string Repository = "Rolcsy/RolcsysBGHelper";
+		public const string Repository = "rolcsyvagyok/RolcsysTavern";
 
 		private const string AssetName = "RolcsysTavern.zip";
 
