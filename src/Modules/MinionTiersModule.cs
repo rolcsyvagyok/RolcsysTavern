@@ -46,6 +46,19 @@ public class MinionTiersModule : Module
 
 	private ScrollViewer scroller;
 
+	private Border listSlot;
+
+	private Border filtersSlot;
+
+	/// <summary>Lists already built this game, by tier + filters (switching tiers is then instant).</summary>
+	private readonly Dictionary<string, (FrameworkElement Frame, ScrollViewer Scroller, List<string> Types, List<string> Keywords)> built = new Dictionary<string, (FrameworkElement, ScrollViewer, List<string>, List<string>)>();
+
+	private string builtFor;
+
+	private int prebuildNext = 1;
+
+	private DateTime gameStart;
+
 	/// <summary>Card type filter: a tribe, "ALL", "NEUTRAL", "SPELL", or null for everything.</summary>
 	private string typeFilter;
 
@@ -54,7 +67,6 @@ public class MinionTiersModule : Module
 
 	private static readonly Regex Bold = new Regex(@"<b>(.*?)</b>", RegexOptions.Compiled);
 
-	private static readonly Dictionary<string, ImageSource> tiles = new Dictionary<string, ImageSource>();
 
 	private readonly List<Border> tierButtons = new List<Border>();
 
@@ -92,7 +104,7 @@ public class MinionTiersModule : Module
 			TextWrapping = TextWrapping.Wrap,
 			Margin = new Thickness(8.0, 6.0, 8.0, 8.0)
 		};
-		preview = new Image { Width = 210.0, Stretch = Stretch.Uniform };
+		preview = new Image { Width = 210.0, Height = 290.0, Stretch = Stretch.Uniform };
 		var previewStack = new StackPanel();
 		previewStack.Children.Add(preview);
 		previewStack.Children.Add(details);
@@ -105,13 +117,22 @@ public class MinionTiersModule : Module
 			Margin = new Thickness(6.0, 0.0, 0.0, 0.0),
 			IsHitTestVisible = false
 		};
+		// Below the buttons, left to right: the list, the filters (when open), the card picture. Everything is
+		// left-aligned under the buttons so nothing shifts around when the content changes.
+		listSlot = new Border { VerticalAlignment = VerticalAlignment.Top };
+		filtersSlot = new Border { VerticalAlignment = VerticalAlignment.Top };
+		var slots = new StackPanel { Orientation = Orientation.Horizontal };
+		slots.Children.Add(listSlot);
+		slots.Children.Add(filtersSlot);
+		slots.Children.Add(previewBox);
 		listHost = new Border
 		{
+			Child = slots,
 			Visibility = Visibility.Collapsed,
-			HorizontalAlignment = HorizontalAlignment.Center,
+			HorizontalAlignment = HorizontalAlignment.Left,
 			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
 		};
-		var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+		var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left };
 		var barPlate = tierPlate = new Border
 		{
 			Child = bar,
@@ -134,7 +155,7 @@ public class MinionTiersModule : Module
 			Margin = new Thickness(0.0, 0.0, 8.0, 0.0),
 			VerticalAlignment = VerticalAlignment.Center
 		};
-		var barRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+		var barRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
 		barRow.Children.Add(turnBox);
 		barRow.Children.Add(barPlate);
 		stack.Children.Add(barRow);
@@ -234,13 +255,35 @@ public class MinionTiersModule : Module
 			shownMyTier = myTier;
 			PaintButtons();
 		}
+		// A new game or new tribes: forget the built lists, fetch the art for this lobby, and build every tier ahead
+		// of time (one per tick, so the game never stutters) so opening one is instant.
+		string lobby = string.Join(",", LobbyTribes.Seen.OrderBy(t => t)) + "|" + game.IsBattlegroundsDuosMatch;
+		if (lobby != builtFor || game.StartTime != gameStart)
+		{
+			builtFor = lobby;
+			gameStart = game.StartTime;
+			built.Clear();
+			prebuildNext = 1;
+			shownKey = null;
+			if (inGame)
+			{
+				var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
+				bool duos = game.IsBattlegroundsDuosMatch;
+				ArtCache.Prefetch(CardDb.All.Where(c => c.TechLevel > 0 && (c.IsBaconPoolMinion || c.IsBaconPoolSpell) && (duos || !c.IsDuosExclusive) && InLobby(c, tribes, true)).Select(c => c.Id).ToList());
+			}
+		}
+		else if (inGame && prebuildNext <= 7 && Settings.Instance.showMinionTiers && LobbyTribes.Seen.Count > 0)
+		{
+			GetList(prebuildNext, game.IsBattlegroundsDuosMatch, null, null);
+			prebuildNext++;
+		}
 		if (selectedTier > 0)
 		{
-			string key = selectedTier + "|" + typeFilter + "|" + keywordFilter + "|" + filtersOpen + "|" + string.Join(",", LobbyTribes.Seen.OrderBy(t => t)) + "|" + game.IsBattlegroundsDuosMatch;
+			string key = selectedTier + "|" + typeFilter + "|" + keywordFilter + "|" + filtersOpen + "|" + lobby;
 			if (key != shownKey)
 			{
 				shownKey = key;
-				BuildList(selectedTier, game.IsBattlegroundsDuosMatch);
+				ShowList(selectedTier, game.IsBattlegroundsDuosMatch);
 			}
 		}
 		if (!mouseDown)
@@ -342,8 +385,38 @@ public class MinionTiersModule : Module
 		return card.AssociatedRaces.Length == 0 || card.AssociatedRaces.Any(tribes.Contains);
 	}
 
-	private void BuildList(int tier, bool duos)
+	private void ShowList(int tier, bool duos)
 	{
+		var list = GetList(tier, duos, typeFilter, keywordFilter);
+		if (typeFilter != null && !list.Types.Contains(typeFilter) || keywordFilter != null && !list.Keywords.Contains(keywordFilter))
+		{
+			typeFilter = null;
+			keywordFilter = null;
+			list = GetList(tier, duos, null, null);
+		}
+		if (listSlot.Child != list.Frame)
+		{
+			if (list.Frame.Parent is Border previous && previous != listSlot)
+			{
+				previous.Child = null;
+			}
+			listSlot.Child = list.Frame;
+		}
+		scroller = list.Scroller;
+		scroller.ScrollToVerticalOffset(0.0);
+		filtersSlot.Child = filtersOpen ? Filters(list.Types, list.Keywords) : null;
+		previewBox.Visibility = Visibility.Hidden;
+	}
+
+	/// <summary>The list for a tier and filters, built once and then reused.</summary>
+	private (FrameworkElement Frame, ScrollViewer Scroller, List<string> Types, List<string> Keywords) GetList(int tier, bool duos, string type, string keyword)
+	{
+		string cacheKey = tier + "|" + type + "|" + keyword;
+		if (built.TryGetValue(cacheKey, out var done))
+		{
+			return done;
+		}
+		var started = DateTime.Now;
 		var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
 		bool complete = LobbyTribes.Complete;
 		var pool = CardDb.All.Where(c => c.TechLevel == tier && (c.IsBaconPoolMinion || c.IsBaconPoolSpell) && (duos || !c.IsDuosExclusive) && InLobby(c, tribes, complete)).ToList();
@@ -357,15 +430,7 @@ public class MinionTiersModule : Module
 		sections.Add(("NEUTRAL", "Neutral", pool.Where(c => c.IsBaconPoolMinion && c.Races.Length == 0 && c.AssociatedRaces.Length == 0).OrderBy(c => c.Name).ToList()));
 		sections.Add(("SPELL", "Spells", pool.Where(c => c.IsBaconPoolSpell).OrderBy(c => c.Cost).ThenBy(c => c.Name).ToList()));
 		sections.RemoveAll(x => x.Cards.Count == 0);
-		if (typeFilter != null && !sections.Any(x => x.Key == typeFilter))
-		{
-			typeFilter = null;
-		}
 		var keywords = pool.SelectMany(Keywords).Distinct().OrderBy(k => k).ToList();
-		if (keywordFilter != null && !keywords.Contains(keywordFilter))
-		{
-			keywordFilter = null;
-		}
 
 		var list = new StackPanel { Width = 250.0 };
 		if (!complete)
@@ -376,17 +441,17 @@ public class MinionTiersModule : Module
 				Foreground = Theme.Muted,
 				FontSize = 11.0,
 				TextWrapping = TextWrapping.Wrap,
-				Margin = new Thickness(6.0, 0.0, 6.0, 4.0)
+				Margin = new Thickness(6.0, 4.0, 6.0, 4.0)
 			});
 		}
 		int shown = 0;
 		foreach (var (key, title, cards) in sections)
 		{
-			if (typeFilter != null && key != typeFilter)
+			if (type != null && key != type)
 			{
 				continue;
 			}
-			var rows = cards.Where(c => keywordFilter == null || Keywords(c).Contains(keywordFilter)).ToList();
+			var rows = cards.Where(c => keyword == null || Keywords(c).Contains(keyword)).ToList();
 			if (rows.Count == 0)
 			{
 				continue;
@@ -402,17 +467,20 @@ public class MinionTiersModule : Module
 		{
 			list.Children.Add(new TextBlock { Text = "Nothing matches the filters.", Foreground = Theme.Muted, Margin = new Thickness(8.0) });
 		}
-		scroller = new ScrollViewer
+		var sc = new ScrollViewer
 		{
 			Content = list,
 			VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
 			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
 			MaxHeight = Math.Max(200.0, Core.OverlayWindow.Height * 0.82)
 		};
-		SmoothScroll(scroller);
+		// Keep the rows as one ready-made bitmap that scrolling only moves, instead of redrawing every row.
+		list.CacheMode = new BitmapCache { EnableClearType = false, RenderAtScale = 1.0, SnapsToDevicePixels = true };
+		SmoothScroll(sc);
 		var listStack = new StackPanel();
-		listStack.Children.Add(ListHeader(tier, shown, sections.Count > 0));
-		listStack.Children.Add(scroller);
+		listStack.Children.Add(ListHeader(tier, shown, sections.Count > 0, type, keyword));
+		listStack.Children.Add(sc);
+		// No drop shadow here: an effect on a scrolling panel makes every scroll step expensive.
 		var listFrame = new Border
 		{
 			Child = listStack,
@@ -421,36 +489,26 @@ public class MinionTiersModule : Module
 			BorderThickness = new Thickness(1.0),
 			CornerRadius = new CornerRadius(4.0),
 			Padding = new Thickness(1.0),
-			VerticalAlignment = VerticalAlignment.Top,
-			Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 2, Direction = 270, Opacity = 0.75 }
+			VerticalAlignment = VerticalAlignment.Top
 		};
-		var row = new StackPanel { Orientation = Orientation.Horizontal };
-		if (filtersOpen)
-		{
-			row.Children.Add(Filters(sections.Select(x => x.Key).ToList(), keywords));
-		}
-		row.Children.Add(listFrame);
-		// The card picture box is reused: take it out of the previous list first. (Not doing this made every
-		// rebuild after the first fail, so clicking another tier kept showing the first tier's minions.)
-		(previewBox.Parent as Panel)?.Children.Remove(previewBox);
-		row.Children.Add(previewBox);
-		previewBox.Visibility = Visibility.Hidden;
-		listHost.Child = row;
-		Log.Debug($"minion tiers: tier {tier}, {pool.Count} cards, tribes {string.Join(",", tribes)}, filter {typeFilter ?? "-"}/{keywordFilter ?? "-"}");
+		var result = (listFrame, sc, sections.Select(x => x.Key).ToList(), keywords);
+		built[cacheKey] = result;
+		Log.Debug($"minion tiers: built tier {tier} ({type ?? "-"}/{keyword ?? "-"}), {pool.Count} cards, {(DateTime.Now - started).TotalMilliseconds:0} ms");
+		return result;
 	}
 
 	/// <summary>Filters (card types, keywords) stay closed until asked for.</summary>
 	private bool filtersOpen;
 
-	private FrameworkElement ListHeader(int tier, int count, bool any)
+	private FrameworkElement ListHeader(int tier, int count, bool any, string type, string keyword)
 	{
 		var grid = new Grid { Background = new SolidColorBrush(Color.FromRgb(22, 24, 27)), Height = 30.0 };
 		var title = Theme.CenteredText($"Tier {tier}", Theme.TitleFont, 15.0, Brushes.White, outline: true);
 		((FrameworkElement)title).HorizontalAlignment = HorizontalAlignment.Left;
 		((FrameworkElement)title).Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
 		grid.Children.Add(title);
-		int active = (typeFilter != null ? 1 : 0) + (keywordFilter != null ? 1 : 0);
-		var tint = active > 0 || filtersOpen ? Theme.Gold : Theme.Muted;
+		int active = (type != null ? 1 : 0) + (keyword != null ? 1 : 0);
+		var tint = active > 0 ? Theme.Gold : Theme.Muted;
 		var label = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 		label.Children.Add(new TextBlock { Text = "\uE71C", FontFamily = Theme.GlyphFont, FontSize = 12.0, Foreground = tint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 1.0, 5.0, 0.0) });
 		label.Children.Add(new TextBlock { Text = "Filters" + (active > 0 ? $" ({active})" : ""), FontFamily = Theme.Ui, FontSize = 12.0, Foreground = tint, VerticalAlignment = VerticalAlignment.Center });
@@ -714,35 +772,11 @@ public class MinionTiersModule : Module
 		return b;
 	}
 
-	private static ImageSource Tile(string cardId)
-	{
-		if (tiles.TryGetValue(cardId, out var img))
-		{
-			return img;
-		}
-		try
-		{
-			var bmp = new System.Windows.Media.Imaging.BitmapImage();
-			bmp.BeginInit();
-			// The card's own art (the deck "tiles" have a grey band baked into their left edge).
-			bmp.UriSource = new Uri("https://art.hearthstonejson.com/v1/256x/" + cardId + ".jpg");
-			bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-			bmp.EndInit();
-			img = bmp;
-		}
-		catch
-		{
-			img = null;
-		}
-		tiles[cardId] = img;
-		return img;
-	}
-
 	private FrameworkElement Row(Card card)
 	{
 		const double height = 38.0;
 		var grid = new Grid { Height = height, ClipToBounds = true, Background = RowBack, Cursor = Cursors.Hand };
-		var art = Tile(card.Id);
+		var art = ArtCache.Art(card.Id);
 		if (art != null)
 		{
 			// A strip across the middle of the art, fading out smoothly towards the name.
@@ -809,31 +843,10 @@ public class MinionTiersModule : Module
 	{
 		string text = Markup.Replace(card.Text ?? "", "").Replace("\n", " ").Replace("  ", " ").Trim();
 		details.Text = card.Name + (card.IsBaconPoolMinion ? $"  {card.Attack}/{card.Health}" : "") + (text.Length > 0 ? "\n" + text : "");
-		try
-		{
-			var bmp = new System.Windows.Media.Imaging.BitmapImage();
-			bmp.BeginInit();
-			bmp.UriSource = new Uri("https://art.hearthstonejson.com/v1/bgs/latest/enUS/256x/" + card.Id + ".png");
-			bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-			bmp.EndInit();
-			preview.Source = bmp;
-			preview.Visibility = Visibility.Visible;
-			bmp.DownloadFailed += delegate { preview.Visibility = Visibility.Collapsed; };
-		}
-		catch
-		{
-			preview.Visibility = Visibility.Collapsed;
-		}
+		var picture = ArtCache.Card(card.Id);
+		preview.Source = picture;
+		preview.Visibility = picture != null ? Visibility.Visible : Visibility.Collapsed;
 		previewBox.Background = Theme.Body;
-		// Line the card up with the hovered row.
-		try
-		{
-			double y = row.TranslatePoint(new Point(0.0, 0.0), listHost).Y;
-			previewBox.Margin = new Thickness(6.0, Math.Max(0.0, y - 60.0), 0.0, 0.0);
-		}
-		catch
-		{
-		}
 		previewBox.Visibility = Visibility.Visible;
 	}
 
