@@ -430,6 +430,9 @@ public class MinionTiersModule : Module
 			row.Children.Add(Filters(sections.Select(x => x.Key).ToList(), keywords));
 		}
 		row.Children.Add(listFrame);
+		// The card picture box is reused: take it out of the previous list first. (Not doing this made every
+		// rebuild after the first fail, so clicking another tier kept showing the first tier's minions.)
+		(previewBox.Parent as Panel)?.Children.Remove(previewBox);
 		row.Children.Add(previewBox);
 		previewBox.Visibility = Visibility.Hidden;
 		listHost.Child = row;
@@ -447,14 +450,10 @@ public class MinionTiersModule : Module
 		((FrameworkElement)title).Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
 		grid.Children.Add(title);
 		int active = (typeFilter != null ? 1 : 0) + (keywordFilter != null ? 1 : 0);
-		var label = new TextBlock
-		{
-			Text = "\uE71C  Filters" + (active > 0 ? $" ({active})" : ""),
-			FontFamily = Theme.GlyphFont,
-			FontSize = 12.0,
-			Foreground = active > 0 || filtersOpen ? Theme.Gold : Theme.Muted,
-			VerticalAlignment = VerticalAlignment.Center
-		};
+		var tint = active > 0 || filtersOpen ? Theme.Gold : Theme.Muted;
+		var label = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+		label.Children.Add(new TextBlock { Text = "\uE71C", FontFamily = Theme.GlyphFont, FontSize = 12.0, Foreground = tint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 1.0, 5.0, 0.0) });
+		label.Children.Add(new TextBlock { Text = "Filters" + (active > 0 ? $" ({active})" : ""), FontFamily = Theme.Ui, FontSize = 12.0, Foreground = tint, VerticalAlignment = VerticalAlignment.Center });
 		var button = new Border
 		{
 			Child = label,
@@ -747,20 +746,23 @@ public class MinionTiersModule : Module
 		if (art != null)
 		{
 			// A strip across the middle of the art, fading out smoothly towards the name.
-			var image = new Image
+			// Only the inner part of the picture: some card art has a white edge.
+			var brush = new ImageBrush(art)
 			{
-				Source = art,
 				Stretch = Stretch.UniformToFill,
-				Width = 160.0,
-				Height = 160.0,
+				ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
+				Viewbox = new Rect(0.1, 0.25, 0.8, 0.3),
+				AlignmentY = AlignmentY.Center
+			};
+			RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality);
+			grid.Children.Add(new Rectangle
+			{
+				Fill = brush,
+				Width = 170.0,
 				HorizontalAlignment = HorizontalAlignment.Right,
-				VerticalAlignment = VerticalAlignment.Center,
-				Margin = new Thickness(0.0, -50.0, 0.0, -72.0),
 				OpacityMask = ArtMask,
 				IsHitTestVisible = false
-			};
-			RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-			grid.Children.Add(image);
+			});
 		}
 		// A soft dark band behind the name keeps it readable over bright art.
 		grid.Children.Add(new Rectangle { Fill = NameShade, IsHitTestVisible = false });
