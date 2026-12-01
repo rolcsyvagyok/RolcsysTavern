@@ -7,6 +7,10 @@ Download **RolcsysTavernSetup.exe** from the [latest release](../../releases/lat
 your Windows user (no admin needed), adds a Start menu shortcut, can add a desktop shortcut and start with
 Windows, and comes with an uninstaller (Settings > Apps).
 
+The setup can also install the **minion dancing fix** (optional, unticked by default; see Credits).
+It finds your Hearthstone folder by itself and only adds BepInEx if it is not there yet. Close Hearthstone first.
+The tray menu's "Fix minion dancing" turns it on or off later.
+
 Windows may show "Windows protected your PC" because the installer is not code-signed: click
 More info > Run anyway.
 
@@ -46,5 +50,7 @@ achievements carry over. New games are saved to `Games.xml` there; HDT's old `Bg
 ## Credits
 - Game enums from HearthDb (MIT, HearthSim): src/Compat/HearthDbEnums.cs
 - Card data from HearthstoneJSON (api.hearthstonejson.com)
-- The minion dancing fix is Nomi's Kitchen's BepInEx mod; this app only turns an installed copy on or off.
+- **Minion dancing fix: "Nomi Can't Dance" by RainWritesCode, from [Nomi's Kitchen](https://github.com/RainWritesCode/NomisKitchenHDT)**
+  (MIT NON-AI License). The installer includes their DLL unchanged, plus BepInEx to load it, as an optional
+  component that is off by default. All credit for the fix goes to them. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
   BepInEx mods change the Hearthstone client, which Blizzard's terms do not allow. Use at your own risk.
