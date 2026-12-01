@@ -3,8 +3,12 @@
 Runs on its own, without Hearthstone Deck Tracker's plugin system.
 
 ## Install
-Download `RolcsysTavern.zip` from the latest [release](../../releases/latest), extract it to a folder of
-your choice (for example `%LOCALAPPDATA%\RolcsysTavern`) and run `RolcsysTavern.exe`.
+Download **RolcsysTavernSetup.exe** from the [latest release](../../releases/latest) and run it. It installs for
+your Windows user (no admin needed), adds a Start menu shortcut, can add a desktop shortcut and start with
+Windows, and comes with an uninstaller (Settings > Apps).
+
+Windows may show "Windows protected your PC" because the installer is not code-signed: click
+More info > Run anyway.
 
 ## Updates
 The app checks GitHub for a new release every few hours and installs it between games (never during a match),
@@ -17,8 +21,8 @@ Bump `<Version>` in `RolcsysTavern.csproj`, commit, then tag and push:
     git tag v2.0.1
     git push origin main --tags
 
-GitHub Actions (`.github/workflows/release.yml`) builds the app and publishes `RolcsysTavern.zip`
-on the release; every installed copy updates itself from there.
+GitHub Actions (`.github/workflows/release.yml`) builds the app and publishes `RolcsysTavernSetup.exe` and
+`RolcsysTavern.zip` on the release; every installed copy updates itself from the zip.
 
 ## Build it yourself
 Double-click `build.bat`. It builds the app into `%LOCALAPPDATA%\RolcsysTavern` and starts it.
