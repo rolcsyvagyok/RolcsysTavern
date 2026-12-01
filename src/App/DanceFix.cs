@@ -7,9 +7,9 @@ using BGCompanion;
 namespace RolcsysBGHelper.App
 {
 	/// <summary>
-	/// Turns the "Nomi Can't Dance" fix (from the Nomi's Kitchen project) on or off, if it is installed.
-	/// The fix itself is a BepInEx mod that lives in Hearthstone's folder and is not part of this app;
-	/// this only renames its file to enable or disable it. Takes effect the next time Hearthstone starts.
+	/// Turns the "Nomi Can't Dance" fix (by RainWritesCode, from Nomi's Kitchen) on or off. The installer can put it,
+	/// and BepInEx to load it, into Hearthstone's folder (optional). This only renames its file to enable or disable it.
+	/// Takes effect the next time Hearthstone starts.
 	/// </summary>
 	public static class DanceFix
 	{
@@ -54,7 +54,7 @@ namespace RolcsysBGHelper.App
 				case State.Off:
 					return "Minion dancing fix: off";
 				default:
-					return "Minion dancing fix: not installed (install Nomi's Kitchen once)";
+					return "Minion dancing fix: not installed (run the setup again and tick it)";
 			}
 		}
 
@@ -65,7 +65,7 @@ namespace RolcsysBGHelper.App
 			var state = Current;
 			if (state == State.NotInstalled)
 			{
-				return "The minion dancing fix is not installed. Install it once with the Nomi's Kitchen installer (it lives in Hearthstone's BepInEx\\plugins folder), then turn it on here.";
+				return "The minion dancing fix is not installed. Run RolcsysTavernSetup.exe again and tick \"Fix minion dancing\" (close Hearthstone first).";
 			}
 			if ((state == State.On) == wanted)
 			{

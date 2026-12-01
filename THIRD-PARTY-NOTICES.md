@@ -1,0 +1,31 @@
+# Third-party components
+
+Rolcsy's Tavern's own code is in this repository. The installer can also put these components on your PC:
+
+## Nomi Can't Dance (minion dancing fix), optional
+`installer/nomi/com.community.hs.NomiCantDance.dll`, by **RainWritesCode**, from
+[Nomi's Kitchen](https://github.com/RainWritesCode/NomisKitchenHDT). Included unchanged, byte for byte
+the same file as in their repository.
+Copyright (c) 2026 RainWritesCode. MIT NON-AI License: see `licenses/NomisKitchen-LICENSE.txt`.
+All credit for the fix goes to its author. Problems with the fix itself belong on their GitHub page.
+
+## BepInEx 5 and the libraries it loads, optional (installed only with the fix above)
+`installer/bepinex/`, the same set Nomi's Kitchen installs into Hearthstone's folder:
+- [BepInEx](https://github.com/BepInEx/BepInEx) and Unity Doorstop (`winhttp.dll`): LGPL-2.1. Source code: https://github.com/BepInEx/BepInEx
+- [HarmonyX](https://github.com/BepInEx/HarmonyX) (`0Harmony*.dll`): MIT
+- [MonoMod](https://github.com/MonoMod/MonoMod): MIT
+- [Mono.Cecil](https://github.com/jbevain/cecil): MIT
+- `BepInEx/unstripped_corlib`: unstripped Mono class libraries (MIT, from the [Mono project](https://github.com/mono/mono)),
+  [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) (MIT) and [UniTask](https://github.com/Cysharp/UniTask) (MIT),
+  in the build that Hearthstone mods use (Firestone engine revision 3).
+
+## HearthDb enums
+`src/Compat/HearthDbEnums.cs` from [HearthDb](https://github.com/HearthSim/HearthDb), MIT License, Copyright (c) 2016 HearthSim.
+
+## Card data
+Downloaded at runtime from [HearthstoneJSON](https://hearthstonejson.com/).
+
+## Note
+BepInEx mods change the Hearthstone client, which Blizzard's terms of service do not allow.
+The minion dancing fix is off unless you tick it in the installer, and the app can turn it on or off at any time.
+Rolcsy's Tavern is a fan project and is not affiliated with or endorsed by Blizzard Entertainment.

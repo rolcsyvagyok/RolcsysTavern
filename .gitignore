@@ -12,3 +12,6 @@ setup-log.txt
 release.bat
 release.ps1
 release-log.txt
+release-watcher.bat
+watcher-log.txt
+tavern-update*.bundle
