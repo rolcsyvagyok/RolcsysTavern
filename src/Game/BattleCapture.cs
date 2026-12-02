@@ -195,10 +195,12 @@ namespace RolcsysBGHelper.Game
 			}
 		}
 
-		/// <summary>Until the first player (team) of the lobby dies, a hero takes at most this much damage in a fight.</summary>
+		/// <summary>While the damage cap applies (see <see cref="DamageCapActive"/>), a hero takes at most this much damage in a fight.</summary>
 		public const int DamageCap = 15;
 
-		/// <summary>Whether the damage cap still applies: nobody in the lobby has died yet.</summary>
+		/// <summary>
+		/// Whether the damage cap still applies. Solo: until the first player dies. Duos: until only two teams are left.
+		/// </summary>
 		public static bool DamageCapActive()
 		{
 			var heroes = Core.Game.Entities.Values.Where(e => e.IsHero && e.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE) > 0).ToList();
@@ -206,7 +208,14 @@ namespace RolcsysBGHelper.Game
 			{
 				return false;
 			}
-			return !heroes.Any(h => h.GetTag(GameTag.HEALTH) > 0 && h.GetTag(GameTag.HEALTH) + h.GetTag(GameTag.ARMOR) - h.GetTag(GameTag.DAMAGE) <= 0);
+			bool Dead(Entity h) => h.GetTag(GameTag.HEALTH) > 0 && h.GetTag(GameTag.HEALTH) + h.GetTag(GameTag.ARMOR) - h.GetTag(GameTag.DAMAGE) <= 0;
+			if (Core.Game.IsBattlegroundsDuosMatch)
+			{
+				// Players still in the game (by player id: teammates can share a leaderboard place); two per team.
+				int alive = heroes.Where(h => !Dead(h)).Select(h => h.GetTag(GameTag.PLAYER_ID)).Where(id => id > 0).Distinct().Count();
+				return (alive + 1) / 2 > 2;
+			}
+			return !heroes.Any(Dead);
 		}
 
 		private static int HeroHp(int controller)
