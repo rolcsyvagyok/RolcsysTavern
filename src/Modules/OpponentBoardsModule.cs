@@ -421,13 +421,14 @@ public class OpponentBoardsModule : Module
 			}
 			rows.Children.Add(BandRow(players[i].Hero, players[i].Pid, players[i].Snap, minionWidth));
 		}
+		// A little see-through so the game shows behind it; follows the Panel opacity setting (Look page).
+		double opacity = Math.Max(0.4, Math.Min(1.0, Settings.Instance.panelOpacity)) * 0.85;
 		var fade = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-		fade.GradientStops.Add(new GradientStop(Color.FromArgb(250, 16, 18, 21), 0.0));
-		fade.GradientStops.Add(new GradientStop(Color.FromArgb(240, 22, 24, 28), 1.0));
+		fade.GradientStops.Add(new GradientStop(Color.FromArgb((byte)Math.Round(255 * opacity), 16, 18, 21), 0.0));
+		fade.GradientStops.Add(new GradientStop(Color.FromArgb((byte)Math.Round(240 * opacity), 22, 24, 28), 1.0));
 		return new Border
 		{
 			Child = rows,
-			// Always solid (whatever the panel style): it has to read well over the board.
 			Background = fade,
 			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1.5, 0, 1.5, 1.5),
