@@ -322,24 +322,12 @@ public class OpponentBoardsModule : Module
 		}
 		else
 		{
-			// Right next to the leaderboard, level with the hovered player.
-			double screenRatio = 4.0 / 3.0 / (w / h);
-			left = w * (1.0 - screenRatio) / 2.0 + w * screenRatio * 0.115;
-			double cursorY = h * 0.4;
-			if (Hearthstone.GetCursorPos(out var cp))
-			{
-				try
-				{
-					cursorY = Core.OverlayWindow.PointFromScreen(new Point(cp.X, cp.Y)).Y;
-				}
-				catch
-				{
-				}
-			}
-			top = cursorY - ph / 2.0;
+			// A band across the top of the screen, centred (the game shows its own card by the leaderboard).
+			left = (w - pw) / 2.0;
+			top = 0.0;
 		}
 		Canvas.SetLeft(panel, Math.Max(0.0, Math.Min(w - pw, left)));
-		Canvas.SetTop(panel, Math.Max(8.0, Math.Min(h - ph - 8.0, top)));
+		Canvas.SetTop(panel, Math.Max(0.0, Math.Min(h - ph - 8.0, top)));
 	}
 
 	private void OnDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -416,36 +404,99 @@ public class OpponentBoardsModule : Module
 	private static readonly Brush Readable = Theme.Frozen(Color.FromRgb(214, 218, 222));
 
 	/// <summary>
-	/// The hovered player's board, and in Duos their teammate's too, one above the other: like HDT, with
-	/// full-size minions, on a solid dark panel so it reads well over the game.
+	/// The hovered player's board (in Duos the whole team, one row each) in a band across the top of the screen,
+	/// like HDT/Firestone: the game shows its own player card next to the leaderboard, so the top is free.
 	/// </summary>
 	private static FrameworkElement Build(List<(Entity Hero, int Pid, Snapshot Snap)> players)
 	{
 		double scale = Math.Max(0.6, Math.Min(2.0, Settings.Instance.opponentBoardScale));
 		double h = Core.OverlayWindow.Height;
-		double minionWidth = Math.Max(64.0, h * (players.Count > 1 ? 0.085 : 0.1));
-		var all = new StackPanel { Margin = new Thickness(16, 12, 16, 14) };
+		double minionWidth = Math.Max(56.0, h * (players.Count > 1 ? 0.068 : 0.08));
+		var rows = new StackPanel { Margin = new Thickness(14, 8, 14, 10) };
 		for (int i = 0; i < players.Count; i++)
 		{
 			if (i > 0)
 			{
-				all.Children.Add(new Border { Height = 1, Background = Theme.GoldLine, Margin = new Thickness(0, 14, 0, 12) });
+				rows.Children.Add(new Border { Height = 1, Background = Theme.GoldLine, Margin = new Thickness(0, 6, 0, 6) });
 			}
-			all.Children.Add(Section(players[i].Hero, players[i].Pid, players[i].Snap, minionWidth));
+			rows.Children.Add(BandRow(players[i].Hero, players[i].Pid, players[i].Snap, minionWidth));
 		}
+		var fade = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+		fade.GradientStops.Add(new GradientStop(Color.FromArgb(250, 16, 18, 21), 0.0));
+		fade.GradientStops.Add(new GradientStop(Color.FromArgb(240, 22, 24, 28), 1.0));
 		return new Border
 		{
-			Child = all,
-			// Always solid (whatever the panel style): this one has to be readable over a busy board.
-			Background = Theme.Frozen(Color.FromArgb(248, 20, 22, 25)),
+			Child = rows,
+			// Always solid (whatever the panel style): it has to read well over the board.
+			Background = fade,
 			BorderBrush = Theme.Outline,
-			Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 20, ShadowDepth = 3, Direction = 270, Opacity = 0.85 },
-			BorderThickness = new Thickness(1.5),
-			CornerRadius = new CornerRadius(10),
-			MinWidth = 440,
+			BorderThickness = new Thickness(1.5, 0, 1.5, 1.5),
+			CornerRadius = new CornerRadius(0, 0, 12, 12),
+			Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 20, ShadowDepth = 3, Direction = 270, Opacity = 0.8 },
+			MinWidth = 640,
 			LayoutTransform = new ScaleTransform(scale, scale),
 			IsHitTestVisible = false
 		};
+	}
+
+	/// <summary>One player: a compact label on the left (who, hero, MMR, when seen, tier and health), the board on the right.</summary>
+	private static FrameworkElement BandRow(Entity hero, int pid, Snapshot snap, double minionWidth)
+	{
+		var (name, mmr) = LobbyInfo.Player(pid) ?? (null, 0);
+		string heroName = Tier7Data.HeroName(hero.CardId) ?? hero.Name;
+		var grid = new Grid();
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+		grid.ColumnDefinitions.Add(new ColumnDefinition());
+		var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+		var top = new StackPanel { Orientation = Orientation.Horizontal };
+		top.Children.Add(new Ellipse { Width = 34, Height = 34, Fill = DeityIcon.ArtBrush(hero.CardId) ?? (Brush)Theme.Muted, Stroke = Theme.Gold, StrokeThickness = 1.5, Margin = new Thickness(0, 0, 8, 0) });
+		var title = Theme.CenteredText(name ?? heroName, Theme.TitleFont, 18.0, Brushes.White, outline: true);
+		((FrameworkElement)title).HorizontalAlignment = HorizontalAlignment.Left;
+		((FrameworkElement)title).VerticalAlignment = VerticalAlignment.Center;
+		top.Children.Add(title);
+		label.Children.Add(top);
+		string line2 = (name != null ? heroName : "") + (mmr > 0 ? (name != null ? " · " : "") + $"{mmr:N0} MMR" : "");
+		if (line2.Length > 0)
+		{
+			label.Children.Add(new TextBlock { Text = line2, Foreground = Readable, FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+		}
+		int tier = snap?.Tier > 0 ? snap.Tier : hero.GetTag(HearthDb.Enums.GameTag.PLAYER_TECH_LEVEL);
+		int health = hero.GetTag(HearthDb.Enums.GameTag.HEALTH) + hero.GetTag(HearthDb.Enums.GameTag.ARMOR) - hero.GetTag(HearthDb.Enums.GameTag.DAMAGE);
+		string when = "";
+		if (snap != null && snap.Board.Count > 0)
+		{
+			int ago = Core.Game.GetTurnNumber() - snap.Turn;
+			when = ago <= 0 ? "seen this turn" : ago == 1 ? "seen last turn" : $"seen {ago} turns ago";
+		}
+		string line3 = string.Join(" · ", new[] { tier > 0 ? $"Tier {tier}" : null, health > 0 ? $"{health} health" : null, when.Length > 0 ? when : null }.Where(x => x != null));
+		if (line3.Length > 0)
+		{
+			label.Children.Add(new TextBlock { Text = line3, Foreground = Theme.Gold, FontSize = 12.5, Margin = new Thickness(0, 2, 0, 0) });
+		}
+		if (snap != null && snap.Trinkets.Count > 0)
+		{
+			label.Children.Add(new TextBlock { Text = string.Join(", ", snap.Trinkets.Select(t => t.Name)), Foreground = Readable, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+		}
+		grid.Children.Add(label);
+		FrameworkElement boardView;
+		if (snap == null || snap.Board.Count == 0)
+		{
+			boardView = new TextBlock { Text = "Not fought yet", Foreground = Readable, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+		}
+		else
+		{
+			var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+			foreach (var m in snap.Board)
+			{
+				var minion = MinionView.Create(m, minionWidth);
+				minion.Margin = new Thickness(minionWidth * 0.03, 0, minionWidth * 0.03, 0);
+				row.Children.Add(minion);
+			}
+			boardView = row;
+		}
+		Grid.SetColumn(boardView, 1);
+		grid.Children.Add(boardView);
+		return grid;
 	}
 
 	private static FrameworkElement Section(Entity hero, int pid, Snapshot snap, double minionWidth)

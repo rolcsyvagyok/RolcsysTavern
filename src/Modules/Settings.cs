@@ -244,10 +244,10 @@ public class Settings
 		try
 		{
 			_settings = XmlManager<Settings>.Load(FilePath);
-			// 2.6.1: the opponent board moved next to the leaderboard; drop the old saved spot once.
-			if (_settings.opponentBoardLayout < 2)
+			// 2.6.3: the opponent board moved to a band at the top; drop the old saved spot once.
+			if (_settings.opponentBoardLayout < 3)
 			{
-				_settings.opponentBoardLayout = 2;
+				_settings.opponentBoardLayout = 3;
 				_settings.opponentBoardX = -1.0;
 				_settings.opponentBoardY = -1.0;
 			}

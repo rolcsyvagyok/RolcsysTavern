@@ -3,11 +3,9 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.2
+- Hovering an enemy shows their board in a band across the top of the screen (in Duos the whole team), easier to read.
 - Settings window reorganised: overlays grouped by when you see them, each with its own size; new Look page.
 - Updates: "Check now" answers straight away ("You have the latest version"), and you can read what's new.
-
-## 2.6.1
-- Hovering an enemy shows the whole team in Duos, right next to the leaderboard, and is easier to read.
 
 ## 2.6.0
 - Panels only show when they are useful (menu, shop, combat) and fade in and out.
