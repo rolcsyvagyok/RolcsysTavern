@@ -14,6 +14,9 @@ namespace RolcsysBGHelper.Game
 	{
 		public double Win, Tie, Loss, WinLethal, LossLethal, DamageWon, DamageLost;
 
+		/// <summary>The damage cap applied (no one in the lobby has died yet).</summary>
+		public bool Capped;
+
 		public bool Done;
 
 		public string Error;

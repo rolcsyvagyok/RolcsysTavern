@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.13
+- Battle odds take the damage cap into account: until someone in the lobby dies, a fight deals at most 15 damage, so lethal is only possible against a hero on 15 health or less.
+- Duos: no odds are shown during a fight until every board in it has been seen ("Waiting for the second board..."); then they appear.
+
 ## 2.6.12
 - Panels react to a click straight away: moving onto a comp (or any panel) and clicking at once no longer clicks the game instead.
 - At the start of a season, player and team MMRs are marked "last season" (and greyed out): Blizzard's leaderboard lists hardly anyone yet, so the only ratings there are from last season.

@@ -229,6 +229,14 @@ public class BattleSimModule : Module
 	{
 		table.Children.Clear();
 		bool done = r != null && r.Done && r.Error == null;
+		// Duos: no odds until every board of the fight is known (a guess about an unseen board is no chance at all).
+		// (After the fight, if a second board never came in, the bounded numbers are shown with their ≤ / ≥.)
+		bool waiting = combat && (BattleCapture.PartnerUnknown || BattleCapture.TheirPartnerUnknown);
+		if (waiting && r != null && r.Error == null)
+		{
+			r = new SimResult { Done = false };
+			done = false;
+		}
 		// Boards simulated as empty because they were never seen turn the numbers into bounds (like HDT's "≥").
 		bool upper = BattleCapture.TheirPartnerUnknown && !BattleCapture.PartnerUnknown;
 		bool lower = BattleCapture.PartnerUnknown && !BattleCapture.TheirPartnerUnknown;
@@ -236,11 +244,11 @@ public class BattleSimModule : Module
 		string good = both ? "~" : upper ? "\u2264" : lower ? "\u2265" : "";
 		string bad = both ? "~" : upper ? "\u2265" : lower ? "\u2264" : "";
 		string tie = both || upper || lower ? "~" : "";
-		Column(0, "LETHAL", r == null || r.Error != null ? "-" : good + Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
-		Column(1, "WIN", r == null || r.Error != null ? "-" : good + Pct(r.Win, done), Theme.Win, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
-		Column(2, "TIE", r == null || r.Error != null ? "-" : tie + Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
-		Column(3, "LOSS", r == null || r.Error != null ? "-" : bad + Pct(r.Loss, done), Theme.Loss, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
-		Column(4, "LETHAL", r == null || r.Error != null ? "-" : bad + Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
+		Column(0, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
+		Column(1, "WIN", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.Win, done), Theme.Win, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
+		Column(2, "TIE", r == null || r.Error != null ? "-" : waiting ? "…" : tie + Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
+		Column(3, "LOSS", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.Loss, done), Theme.Loss, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
+		Column(4, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
 
 		var lines = new List<string>();
 		int unseen = 0, old = 0;
@@ -262,6 +270,7 @@ public class BattleSimModule : Module
 		}
 		string what = r == null ? "Battle odds: shown when a fight starts (drag to move)"
 			: r.Error != null ? "Simulator: " + r.Error
+			: waiting ? "Waiting for the second board..."
 			: !r.Done ? "Simulating..."
 			: combat ? "Current combat" : "Last combat";
 		string warn = unseen > 0 ? $" ({unseen} board{(unseen > 1 ? "s" : "")} not seen)" : old > 0 ? $" ({old} board{(old > 1 ? "s" : "")} from earlier turns)" : "";
@@ -269,7 +278,7 @@ public class BattleSimModule : Module
 		status.Foreground = r != null && r.Error != null ? Theme.Loss : Brushes.White;
 		if (done)
 		{
-			lines.Add($"Average damage: +{r.DamageWon:0.#} dealt / -{r.DamageLost:0.#} taken");
+			lines.Add($"Average damage: +{r.DamageWon:0.#} dealt / -{r.DamageLost:0.#} taken" + (r.Capped ? $" (capped at {BattleCapture.DamageCap} until someone dies)" : ""));
 		}
 		notes.Text = string.Join("\n", lines);
 		notes.Visibility = expanded && notes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

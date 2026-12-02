@@ -195,14 +195,53 @@ namespace RolcsysBGHelper.Game
 			}
 		}
 
+		/// <summary>Until the first player (team) of the lobby dies, a hero takes at most this much damage in a fight.</summary>
+		public const int DamageCap = 15;
+
+		/// <summary>Whether the damage cap still applies: nobody in the lobby has died yet.</summary>
+		public static bool DamageCapActive()
+		{
+			var heroes = Core.Game.Entities.Values.Where(e => e.IsHero && e.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE) > 0).ToList();
+			if (heroes.Count == 0)
+			{
+				return false;
+			}
+			return !heroes.Any(h => h.GetTag(GameTag.HEALTH) > 0 && h.GetTag(GameTag.HEALTH) + h.GetTag(GameTag.ARMOR) - h.GetTag(GameTag.DAMAGE) <= 0);
+		}
+
+		private static int HeroHp(int controller)
+		{
+			Entity hero = FightingHero(controller);
+			return hero == null ? int.MaxValue : hero.GetTag(GameTag.HEALTH) + hero.GetTag(GameTag.ARMOR) - hero.GetTag(GameTag.DAMAGE);
+		}
+
 		private static void Run(string json, int turn)
 		{
 			int fight = ++currentFight;
 			Current = new SimResult();
 			Updated?.Invoke();
 			SaveForDebugging(turn, json);
+			// The simulator does not know the damage cap: with it, a fight can only be lethal to a hero with
+			// no more health than the cap.
+			bool cap = DamageCapActive();
+			int myHp = HeroHp(Core.Game.Player.Id);
+			int theirHp = HeroHp(Core.Game.Opponent.Id);
 			Simulator.Simulate(json, LobbyTribes.Seen, r =>
 			{
+				if (r != null && cap)
+				{
+					if (theirHp > DamageCap)
+					{
+						r.WinLethal = 0.0;
+					}
+					if (myHp > DamageCap)
+					{
+						r.LossLethal = 0.0;
+					}
+					r.DamageWon = Math.Min(r.DamageWon, DamageCap);
+					r.DamageLost = Math.Min(r.DamageLost, DamageCap);
+					r.Capped = true;
+				}
 				if (fight == currentFight)
 				{
 					Current = r;
