@@ -86,7 +86,7 @@ namespace RolcsysBGHelper.App
 			}
 			if (!first)
 			{
-				MessageBox.Show("Rolcsy's Tavern is already running (look for its icon next to the clock).", "Rolcsy's Tavern");
+				MessageBox.Show("Bob's Grotto is already running (look for its icon next to the clock).", "Bob's Grotto");
 				return 0;
 			}
 			var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -106,6 +106,7 @@ namespace RolcsysBGHelper.App
 			app.Startup += delegate
 			{
 				Start();
+				RenameOldShortcuts();
 				ListenForShow();
 				if (updated)
 				{
@@ -191,7 +192,7 @@ namespace RolcsysBGHelper.App
 		{
 			if (result != null && result.StartsWith("restart:", StringComparison.Ordinal))
 			{
-				tray?.ShowBalloonTip(4000, "Rolcsy's Tavern", "Updated to " + result.Substring(8) + ". Restarting...", Forms.ToolTipIcon.Info);
+				tray?.ShowBalloonTip(4000, "Bob's Grotto", "Updated to " + result.Substring(8) + ". Restarting...", Forms.ToolTipIcon.Info);
 				// Mid-game: keep what this match has shown so far (boards, odds) for the restarted app.
 				BGCompanion.MatchState.Save();
 				Updater.Restart();
@@ -199,7 +200,7 @@ namespace RolcsysBGHelper.App
 			}
 			else if (result != null)
 			{
-				tray?.ShowBalloonTip(5000, "Rolcsy's Tavern", result, Forms.ToolTipIcon.Info);
+				tray?.ShowBalloonTip(5000, "Bob's Grotto", result, Forms.ToolTipIcon.Info);
 			}
 		}
 
@@ -207,7 +208,7 @@ namespace RolcsysBGHelper.App
 		public static bool ConfirmMidGameUpdate()
 		{
 			return MessageBox.Show("You are in a game. Updating restarts the app for a few seconds.\n\nThe boards seen in this match and the last battle odds are saved and come back after the restart.\n\nUpdate now?",
-				"Rolcsy's Tavern", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+				"Bob's Grotto", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
 		}
 
 		private static async void CheckForUpdatesNow()
@@ -239,10 +240,49 @@ namespace RolcsysBGHelper.App
 			}
 		}
 
+		/// <summary>
+		/// 2.6.6: the app is now called Bob's Grotto. Copies that updated themselves (not through the installer) still
+		/// have "Rolcsy's Tavern" shortcuts and an entry under that name in Windows' installed apps: rename them.
+		/// </summary>
+		private static void RenameOldShortcuts()
+		{
+			try
+			{
+				foreach (var folder in new[] { Environment.SpecialFolder.Programs, Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.Startup })
+				{
+					string dir = Environment.GetFolderPath(folder);
+					string old = Path.Combine(dir, "Rolcsy's Tavern.lnk");
+					string now = Path.Combine(dir, "Bob's Grotto.lnk");
+					if (File.Exists(old))
+					{
+						if (File.Exists(now))
+						{
+							File.Delete(old);
+						}
+						else
+						{
+							File.Move(old, now);
+						}
+					}
+				}
+				using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F4C2A61-5B7E-4C1D-9E3A-2B6D7F0A1C55}_is1", true);
+				if (key != null && (key.GetValue("DisplayName") as string) != "Bob's Grotto")
+				{
+					key.SetValue("DisplayName", "Bob's Grotto");
+					key.SetValue("Publisher", "Bob's Grotto");
+					Log.Core.Info("renamed: shortcuts and the installed-apps entry are now Bob's Grotto");
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Debug("renaming old shortcuts: " + ex.Message);
+			}
+		}
+
 		private static void CreateTray()
 		{
 			var menu = new Forms.ContextMenuStrip();
-			menu.Items.Add("Open Rolcsy's Tavern", null, delegate { MainWindow.ShowWindow(); });
+			menu.Items.Add("Open Bob's Grotto", null, delegate { MainWindow.ShowWindow(); });
 			menu.Items.Add("Open stats page", null, delegate { StatsPage.Open(); });
 			menu.Items.Add(new Forms.ToolStripSeparator());
 			danceItem = new Forms.ToolStripMenuItem("Fix minion dancing") { CheckOnClick = true };
@@ -288,7 +328,7 @@ namespace RolcsysBGHelper.App
 			};
 			tray = new Forms.NotifyIcon
 			{
-				Text = "Rolcsy's Tavern",
+				Text = "Bob's Grotto",
 				Icon = MakeIcon(),
 				ContextMenuStrip = menu,
 				Visible = true
@@ -324,7 +364,7 @@ namespace RolcsysBGHelper.App
 				"Battle simulator: " + SimRuntime.Status + " / " + Simulator.Status,
 				"Updates: " + Updater.Status
 			});
-			MessageBox.Show(text, "Rolcsy's Tavern");
+			MessageBox.Show(text, "Bob's Grotto");
 		}
 
 		/// <summary>A small gold hexagon for the tray.</summary>

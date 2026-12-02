@@ -17,7 +17,7 @@
     [PublicAPI]
     public static class AssemblyImageFactory
     {
-        /// <summary>Rolcsy's Tavern patch: names of the assemblies seen while looking for the last one opened.</summary>
+        /// <summary>Bob's Grotto patch: names of the assemblies seen while looking for the last one opened.</summary>
         public static System.Collections.Generic.List<string> SeenAssemblies { get; } = new System.Collections.Generic.List<string>();
 
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, IntPtr> rootDomainCache = new System.Collections.Concurrent.ConcurrentDictionary<IntPtr, IntPtr>();
@@ -31,7 +31,7 @@
 
             var monoModule = process.GetMonoModule();
             IntPtr rootDomainFunctionAddress;
-            // Rolcsy's Tavern patch: remember the lookup per loaded mono module (re-reading the module is slow).
+            // Bob's Grotto patch: remember the lookup per loaded mono module (re-reading the module is slow).
             if (rootDomainCache.TryGetValue(monoModule.BaseAddress, out var cachedRoot))
             {
                 rootDomainFunctionAddress = cachedRoot;

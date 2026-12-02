@@ -1,8 +1,8 @@
-; Installer for Rolcsy's Tavern (Inno Setup 6). GitHub Actions builds it on every release:
+; Installer for Bob's Grotto (Inno Setup 6). GitHub Actions builds it on every release:
 ;   ISCC.exe /DMyAppVersion=2.0.1 installer\RolcsysTavern.iss
 ; It installs for the current user only (no admin prompt), into a folder the app can update itself in.
 
-#define MyAppName "Rolcsy's Tavern"
+#define MyAppName "Bob's Grotto"
 #define MyAppExe "RolcsysTavern.exe"
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
@@ -13,7 +13,7 @@ AppId={{8F4C2A61-5B7E-4C1D-9E3A-2B6D7F0A1C55}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
-AppPublisher=Rolcsy
+AppPublisher=Bob's Grotto
 AppPublisherURL=https://github.com/rolcsyvagyok/RolcsysTavern
 AppSupportURL=https://github.com/rolcsyvagyok/RolcsysTavern/issues
 AppUpdatesURL=https://github.com/rolcsyvagyok/RolcsysTavern/releases
@@ -22,7 +22,7 @@ DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=RolcsysTavernSetup
+OutputBaseFilename=BobsGrottoSetup
 SetupIconFile=..\src\Resources\app.ico
 UninstallDisplayIcon={app}\{#MyAppExe}
 UninstallDisplayName={#MyAppName}

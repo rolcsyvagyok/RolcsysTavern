@@ -257,7 +257,7 @@ namespace HackF5.UnitySpy.Offsets
                 throw new ArgumentNullException("gameExecutableFilePath parameter cannot be null");
             }
 
-            // Rolcsy's Tavern: the Unity version comes from UnityPlayer.dll's file version next to the game
+            // Bob's Grotto: the Unity version comes from UnityPlayer.dll's file version next to the game
             // (no PeNet dependency); Hearthstone is a 64-bit Windows game.
             string dir = Path.GetDirectoryName(gameExecutableFilePath);
             string player = Path.Combine(dir, "UnityPlayer.dll");

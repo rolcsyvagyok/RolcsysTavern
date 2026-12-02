@@ -139,7 +139,7 @@ public class OverlayMenu
 			Background = Brushes.Transparent,
 			Cursor = Cursors.Hand,
 			Child = StoneGear(52.0, out gearRim),
-			ToolTip = "Rolcsy's Tavern",
+			ToolTip = "Bob's Grotto",
 			Visibility = Visibility.Collapsed
 		};
 		button.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
@@ -215,7 +215,7 @@ public class OverlayMenu
 		menu = new Border
 		{
 			Background = Brushes.Transparent,
-			Child = Theme.Frame("Rolcsy's Tavern", items, out var _, null, 260.0),
+			Child = Theme.Frame("Bob's Grotto", items, out var _, null, 260.0),
 			Visibility = Visibility.Collapsed
 		};
 		Core.OverlayCanvas.Children.Add(button);

@@ -27,7 +27,7 @@ public class BGCompanionPlugin
 
 	private bool menuFailed;
 
-	public string Name => "Rolcsy's Tavern";
+	public string Name => "Bob's Grotto";
 
 	public string ButtonText => "Tools";
 
@@ -117,7 +117,7 @@ public class BGCompanionPlugin
 	{
 		Settings instance = Settings.Instance;
 		Log.Core.Info(new string('=', 60));
-		Log.Core.Info($"Rolcsy's Tavern {PluginVersion} started");
+		Log.Core.Info($"Bob's Grotto {PluginVersion} started");
 		Log.Core.Info("Modules: MMR=" + (instance.enableMmr ? "on" : "off") + ", Deity=" + (instance.enableDeity ? "on" : "off") + ", DarkGift=" + (instance.enableDarkGift ? "on" : "off") + ", Tribes=" + (instance.enableTribes ? "on" : "off") + ", Session=" + (instance.enableSession ? "on" : "off") + ", Tier7=" + (instance.enableTier7 ? "on" : "off"));
 		List<string> list = (from d in new(string, bool)[7]
 			{

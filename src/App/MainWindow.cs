@@ -67,7 +67,7 @@ namespace RolcsysBGHelper.App
 
 		private MainWindow()
 		{
-			Title = "Rolcsy's Tavern";
+			Title = "Bob's Grotto";
 			Width = 920;
 			Height = 640;
 			MinWidth = 760;
@@ -117,7 +117,7 @@ namespace RolcsysBGHelper.App
 			// Title bar: logo + name on the left, window buttons on the right
 			var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
 			brand.Children.Add(Logo(22));
-			brand.Children.Add(new TextBlock { Text = "Rolcsy's Tavern", FontFamily = Fonts.Title, FontSize = 17, Foreground = Gold, Margin = new Thickness(10, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+			brand.Children.Add(new TextBlock { Text = "Bob's Grotto", FontFamily = Fonts.Title, FontSize = 17, Foreground = Gold, Margin = new Thickness(10, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center });
 			root.Children.Add(brand);
 
 			var caption = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
@@ -355,21 +355,21 @@ namespace RolcsysBGHelper.App
 					}
 					catch (Exception ex)
 					{
-						MessageBox.Show("That did not work: " + ex.Message, "Rolcsy's Tavern");
+						MessageBox.Show("That did not work: " + ex.Message, "Bob's Grotto");
 					}
 				});
 				b.Margin = new Thickness(0, 0, 8, 8);
 				panel.Children.Add(b);
 			}
-			void Imported(int n) => MessageBox.Show(n > 0 ? $"Comps list imported: {n} comps. It shows in your next game (your old list is saved as comps.backup.txt)." : "That is not a comps list.", "Rolcsy's Tavern");
+			void Imported(int n) => MessageBox.Show(n > 0 ? $"Comps list imported: {n} comps. It shows in your next game (your old list is saved as comps.backup.txt)." : "That is not a comps list.", "Bob's Grotto");
 			Add("\uE70F", "Edit list", () => { ManualComps.Load(); Process.Start("notepad.exe", "\"" + ManualComps.FilePath + "\""); });
 			Add("\uE72D", "Share as file", () =>
 			{
-				var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "Rolcsys Tavern comps.txt", Filter = "Comps list (*.txt)|*.txt", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop) };
+				var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "Bob's Grotto comps.txt", Filter = "Comps list (*.txt)|*.txt", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop) };
 				if (dialog.ShowDialog() == true)
 				{
 					File.WriteAllText(dialog.FileName, ManualComps.ExportText());
-					MessageBox.Show("Saved. Send this file to your friend; they click \"Import file\" in the same place.", "Rolcsy's Tavern");
+					MessageBox.Show("Saved. Send this file to your friend; they click \"Import file\" in the same place.", "Bob's Grotto");
 				}
 			});
 			Add("\uE8B5", "Import file", () =>
@@ -383,7 +383,7 @@ namespace RolcsysBGHelper.App
 			Add("\uE8C8", "Copy", () =>
 			{
 				Clipboard.SetText(ManualComps.ExportText());
-				MessageBox.Show("Comps list copied. Paste it to your friend (e.g. on Discord); they copy it and click \"Paste\".", "Rolcsy's Tavern");
+				MessageBox.Show("Comps list copied. Paste it to your friend (e.g. on Discord); they copy it and click \"Paste\".", "Bob's Grotto");
 			});
 			Add("\uE77F", "Paste", () => Imported(ManualComps.Import(Clipboard.GetText())));
 			return panel;
@@ -578,7 +578,7 @@ namespace RolcsysBGHelper.App
 			refreshPage = () =>
 			{
 				bool available = Updater.Available != null;
-				title.Text = available ? $"Version {Updater.Available} is available" : $"Rolcsy's Tavern {BGCompanionPlugin.PluginVersion}";
+				title.Text = available ? $"Version {Updater.Available} is available" : $"Bob's Grotto {BGCompanionPlugin.PluginVersion}";
 				title.Foreground = available ? Gold : Text;
 				if (!working)
 				{
@@ -656,7 +656,7 @@ namespace RolcsysBGHelper.App
 			}, false);
 			ActionRow(data, "", "Reset settings", "Every setting back to its default.", "Reset", () =>
 			{
-				if (MessageBox.Show(this, "Reset all settings to their defaults?", "Rolcsy's Tavern", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+				if (MessageBox.Show(this, "Reset all settings to their defaults?", "Bob's Grotto", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 				{
 					Settings.Reset();
 					Notify("Settings reset.");
@@ -697,8 +697,8 @@ namespace RolcsysBGHelper.App
 			var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
 			head.Children.Add(Logo(56));
 			var name = new StackPanel { Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-			name.Children.Add(new TextBlock { Text = "Rolcsy's Tavern", FontFamily = Fonts.Title, FontSize = 26, Foreground = Gold });
-			name.Children.Add(new TextBlock { Text = "Version " + BGCompanionPlugin.PluginVersion + "  ·  a Battlegrounds companion by Rolcsy", Foreground = Muted, Margin = new Thickness(0, 4, 0, 0) });
+			name.Children.Add(new TextBlock { Text = "Bob's Grotto", FontFamily = Fonts.Title, FontSize = 26, Foreground = Gold });
+			name.Children.Add(new TextBlock { Text = "Version " + BGCompanionPlugin.PluginVersion + "  ·  a Battlegrounds companion", Foreground = Muted, Margin = new Thickness(0, 4, 0, 0) });
 			head.Children.Add(name);
 			page.Children.Add(head);
 			var links = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
@@ -1023,7 +1023,7 @@ namespace RolcsysBGHelper.App
 			return TribesStrip.Tribes.TryGetValue(key, out var t) ? t.Label : key.Substring(0, 1) + key.Substring(1).ToLowerInvariant();
 		}
 
-		private void Notify(string text) => MessageBox.Show(this, text, "Rolcsy's Tavern", MessageBoxButton.OK, MessageBoxImage.Information);
+		private void Notify(string text) => MessageBox.Show(this, text, "Bob's Grotto", MessageBoxButton.OK, MessageBoxImage.Information);
 
 		private static void OpenFolder(string path)
 		{

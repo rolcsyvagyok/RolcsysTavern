@@ -1,9 +1,9 @@
-# Rolcsy's Tavern
+# Bob's Grotto
 
 A Battlegrounds companion for Hearthstone that runs on its own.
 
 ## Install
-Download **RolcsysTavernSetup.exe** from the [latest release](../../releases/latest) and run it. It installs for
+Download **BobsGrottoSetup.exe** from the [latest release](../../releases/latest) and run it. It installs for
 your Windows user (no admin needed), adds a Start menu shortcut, can add a desktop shortcut and start with
 Windows, and comes with an uninstaller (Settings > Apps).
 
@@ -25,7 +25,7 @@ Bump `<Version>` in `RolcsysTavern.csproj`, commit, then tag and push:
     git tag v2.0.1
     git push origin main --tags
 
-GitHub Actions (`.github/workflows/release.yml`) builds the app and publishes `RolcsysTavernSetup.exe` and
+GitHub Actions (`.github/workflows/release.yml`) builds the app and publishes `BobsGrottoSetup.exe` and
 `RolcsysTavern.zip` on the release; every installed copy updates itself from the zip.
 
 ## Build it yourself

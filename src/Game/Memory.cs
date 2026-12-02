@@ -599,7 +599,7 @@ namespace RolcsysBGHelper.Game
 				// Its own fresh view of the game (classes loaded since the last read would otherwise be read from
 				// stale addresses), separate from the one the overlays use, so the app keeps running meanwhile.
 				var img = OpenFresh();
-				sb.AppendLine($"Rolcsy's Tavern memory dump {DateTime.Now:yyyy-MM-dd HH:mm:ss}, status: {Status}");
+				sb.AppendLine($"Bob's Grotto memory dump {DateTime.Now:yyyy-MM-dd HH:mm:ss}, status: {Status}");
 				if (img != null)
 				{
 					var types = img.TypeDefinitions.ToList();

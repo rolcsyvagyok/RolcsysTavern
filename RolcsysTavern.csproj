@@ -16,8 +16,10 @@
     <AssemblyVersion>2.4.0.0</AssemblyVersion>
     <FileVersion>2.4.0.0</FileVersion>
     <ApplicationIcon>src\Resources\app.ico</ApplicationIcon>
-    <Product>Rolcsy's Tavern</Product>
-    <Company>Rolcsy</Company>
+    <Product>Bob's Grotto</Product>
+    <Company>Bob's Grotto</Company>
+    <AssemblyTitle>Bob's Grotto</AssemblyTitle>
+    <Description>Bob's Grotto</Description>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- installer/ holds BepInEx's own mscorlib/System copies for Hearthstone: keep them out of the build -->
     <DefaultItemExcludes>$(DefaultItemExcludes);installer/**;licenses/**;dist/**;out/**;App/**</DefaultItemExcludes>

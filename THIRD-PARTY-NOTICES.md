@@ -1,6 +1,6 @@
 # Third-party components
 
-Rolcsy's Tavern's own code is in this repository. The installer can also put these components on your PC:
+Bob's Grotto's own code is in this repository. The installer can also put these components on your PC:
 
 ## Nomi Can't Dance (minion dancing fix), optional
 `installer/nomi/com.community.hs.NomiCantDance.dll`, by **RainWritesCode**, from
@@ -46,4 +46,4 @@ Downloaded at runtime from the public Battlegrounds leaderboard mirror at bgrank
 ## Note
 BepInEx mods change the Hearthstone client, which Blizzard's terms of service do not allow.
 The minion dancing fix is off unless you tick it in the installer, and the app can turn it on or off at any time.
-Rolcsy's Tavern is a fan project and is not affiliated with or endorsed by Blizzard Entertainment.
+Bob's Grotto is a fan project and is not affiliated with or endorsed by Blizzard Entertainment.

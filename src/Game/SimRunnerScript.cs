@@ -7,7 +7,7 @@ namespace RolcsysBGHelper.Game
 	internal static class SimRunnerScript
 	{
 		public const string Text = @"'use strict';
-// Rolcsy's Tavern battle simulator runner. Talks JSON lines over stdin/stdout.
+// Bob's Grotto battle simulator runner. Talks JSON lines over stdin/stdout.
 // Simulation by Firestone's @firestone-hs/simulate-bgs-battle (MIT), downloaded from npm on this PC.
 const fs = require('fs');
 const path = require('path');

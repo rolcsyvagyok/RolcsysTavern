@@ -39,7 +39,7 @@ public class ToolsWindow : Window
 
 	private ToolsWindow()
 	{
-		base.Title = "Rolcsy's Tavern tools";
+		base.Title = "Bob's Grotto tools";
 		base.SizeToContent = SizeToContent.WidthAndHeight;
 		base.ResizeMode = ResizeMode.NoResize;
 		base.WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -51,7 +51,7 @@ public class ToolsWindow : Window
 		};
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"Rolcsy's Tavern {BGCompanionPlugin.PluginVersion}",
+			Text = $"Bob's Grotto {BGCompanionPlugin.PluginVersion}",
 			FontWeight = FontWeights.Bold,
 			Margin = new Thickness(0.0, 0.0, 0.0, 10.0)
 		});
@@ -197,7 +197,7 @@ public class ToolsWindow : Window
 		}
 		else
 		{
-			MessageBox.Show("No match history yet: it's created after your first Battlegrounds game with Rolcsy's Tavern running.", "Rolcsy's Tavern", MessageBoxButton.OK, MessageBoxImage.Asterisk);
+			MessageBox.Show("No match history yet: it's created after your first Battlegrounds game with Bob's Grotto running.", "Bob's Grotto", MessageBoxButton.OK, MessageBoxImage.Asterisk);
 		}
 		Log.Session.Info("Tools: opened match history");
 	}
@@ -218,7 +218,7 @@ public class ToolsWindow : Window
 
 	private void ResetSettings()
 	{
-		if (MessageBox.Show(this, "Reset all Rolcsy's Tavern settings to their defaults?", "Rolcsy's Tavern", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+		if (MessageBox.Show(this, "Reset all Bob's Grotto settings to their defaults?", "Bob's Grotto", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 		{
 			Settings.Reset();
 			deityButton.Content = DeityLabel();
