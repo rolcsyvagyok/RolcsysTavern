@@ -90,11 +90,12 @@ public class TribesStrip
 
 	private const double BannedGap = 3.0;
 
-	private static readonly Color GoldColor = Color.FromRgb(242, 179, 61);
+	// The theme's colours: favourites in the accent (gold / turquoise / grey), the others with a light rim and a soft accent glow.
+	private static Color GoldColor => Theme.GoldColor;
 
-	private static readonly Brush Gold = Frozen(GoldColor);
+	private static readonly Brush Gold = Theme.Gold;
 
-	private static readonly Brush PlainRim = Frozen(Color.FromRgb(230, 220, 228));
+	private static readonly Brush PlainRim = Theme.Text;
 
 	private static readonly Brush Shade = Frozen(Color.FromArgb(112, 0, 0, 0));
 
@@ -277,7 +278,7 @@ public class TribesStrip
 				FontFamily = new FontFamily("Segoe UI"),
 				FontWeight = FontWeights.Bold,
 				FontSize = 11.0,
-				Foreground = (primary ? Frozen(Color.FromRgb(28, 22, 8)) : Brushes.White)
+				Foreground = (primary ? Theme.OnAccent : Theme.Text)
 			}
 		};
 	}
@@ -357,7 +358,8 @@ public class TribesStrip
 			List<string> list2 = lobby.Where(hashSet.Contains).Select(Label).ToList();
 			Log.Tribes.Info("lobby tribes: " + string.Join(", ", lobby.Select(Label)) + "; favourites in the game: " + ((list2.Count > 0) ? string.Join(", ", list2) : "none"));
 		}
-		string text = string.Join(",", list) + "|" + string.Join(",", hashSet.OrderBy((string f) => f));
+		// (The theme's accent is part of the key: the tiles' glow is redrawn when the theme changes.)
+		string text = string.Join(",", list) + "|" + string.Join(",", hashSet.OrderBy((string f) => f)) + "|" + Theme.GoldColor;
 		if (text != shownKey)
 		{
 			if (list.Any((string r) => r == "ABERRATION_CTHUN" || r == "ABERRATION_YSHAARJ") && shownKey != null && !shownKey.Contains("ABERRATION_"))
@@ -387,7 +389,7 @@ public class TribesStrip
 	{
 		HashSet<string> hashSet = Favourites();
 		List<string> list = Tribes.Keys.Where((string r) => r != "ABERRATION").Take(5).ToList();
-		string text = "sample|" + string.Join(",", hashSet.OrderBy((string f) => f));
+		string text = "sample|" + string.Join(",", hashSet.OrderBy((string f) => f)) + "|" + Theme.GoldColor;
 		if (text != shownKey)
 		{
 			shownKey = text;
@@ -562,10 +564,10 @@ public class TribesStrip
 			StrokeLineJoin = PenLineJoin.Round,
 			Effect = new DropShadowEffect
 			{
-				Color = (favourite ? GoldColor : Color.FromRgb(201, 124, 184)),
+				Color = GoldColor,
 				BlurRadius = (favourite ? 14 : 8),
 				ShadowDepth = 0.0,
-				Opacity = (favourite ? 1.0 : 0.55)
+				Opacity = (favourite ? 1.0 : 0.35)
 			}
 		};
 		grid.Children.Add(element);
