@@ -38,6 +38,14 @@ public class MinionTiersModule : Module
 
 	private Border turnBox;
 
+	private TextBlock timewarpText;
+
+	private int timewarpsPassed;
+
+	private int lastTimewarpCount = -1;
+
+	private DateTime timewarpGame;
+
 	private Border tierPlate;
 
 	private Image preview;
@@ -152,10 +160,15 @@ public class MinionTiersModule : Module
 			Padding = new Thickness(8.0, 2.0, 8.0, 2.0),
 			VerticalAlignment = VerticalAlignment.Center
 		};
-		turnText = new TextBlock { FontFamily = Theme.TitleFont, FontSize = 20.0, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+		turnText = new TextBlock { FontFamily = Theme.TitleFont, FontSize = 20.0, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center };
+		// The next Timewarp, small under the turn number.
+		timewarpText = new TextBlock { FontSize = 11.0, Foreground = Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed };
+		var turnStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+		turnStack.Children.Add(turnText);
+		turnStack.Children.Add(timewarpText);
 		turnBox = new Border
 		{
-			Child = turnText,
+			Child = turnStack,
 			Background = Theme.Header,
 			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1.0),
@@ -238,6 +251,7 @@ public class MinionTiersModule : Module
 		{
 			turnText.Text = turn;
 		}
+		UpdateTimewarp(inGame);
 		// The turn counter and the tier buttons can be switched on and off separately.
 		var turnVis = Settings.Instance.showTurnCounter ? Visibility.Visible : Visibility.Collapsed;
 		if (turnBox.Visibility != turnVis)
@@ -300,6 +314,83 @@ public class MinionTiersModule : Module
 		{
 			Place();
 		}
+	}
+
+	/// <summary>
+	/// "Timewarp in 2 turns": the game counts down (in half-turns) to its next Timewarp shop on the game entity
+	/// (BACON_TURNS_UNTIL_ALT_TAVERN). The first one of a game is a Minor Timewarp, the next a Major one.
+	/// </summary>
+	private void UpdateTimewarp(bool inGame)
+	{
+		var game = Core.Game;
+		var ge = game.GameEntity;
+		if (!inGame || ge == null || ge.GetTag((HearthDb.Enums.GameTag)RolcsysBGHelper.Game.GameTracker.TagId("BACON_ALT_TAVERN_SYSTEM_ACTIVE")) == 0)
+		{
+			timewarpText.Visibility = Visibility.Collapsed;
+			return;
+		}
+		if (game.StartTime != timewarpGame)
+		{
+			timewarpGame = game.StartTime;
+			timewarpsPassed = 0;
+			lastTimewarpCount = -1;
+		}
+		int halfTurns = ge.GetTag((HearthDb.Enums.GameTag)RolcsysBGHelper.Game.GameTracker.TagId("BACON_TURNS_UNTIL_ALT_TAVERN"));
+		int total = ge.GetTag((HearthDb.Enums.GameTag)RolcsysBGHelper.Game.GameTracker.TagId("BACON_TOTAL_TIMEWARPS_FOR_GAME"));
+		// The countdown jumps back up after a Timewarp: count them.
+		if (lastTimewarpCount >= 0 && halfTurns > lastTimewarpCount + 1)
+		{
+			timewarpsPassed++;
+		}
+		lastTimewarpCount = halfTurns;
+		string text;
+		Brush brush = Theme.Muted;
+		string kind = timewarpsPassed == 0 ? "Minor Timewarp" : "Major Timewarp";
+		if (total > 0 && timewarpsPassed >= total)
+		{
+			text = null;
+		}
+		else if (halfTurns <= 0)
+		{
+			// No countdown on the game entity (yet): go by the usual schedule, turns 6 and 9.
+			int gameTurn = (ge.GetTag(HearthDb.Enums.GameTag.TURN) + 1) / 2;
+			int next = gameTurn <= 6 ? 6 : gameTurn <= 9 ? 9 : 0;
+			kind = next == 9 ? "Major Timewarp" : "Minor Timewarp";
+			if (next == 0)
+			{
+				text = null;
+			}
+			else if (next == gameTurn)
+			{
+				text = kind + " now";
+				brush = Theme.Gold;
+			}
+			else
+			{
+				text = next - gameTurn == 1 ? kind + " next turn" : $"{kind} in {next - gameTurn} turns";
+				if (next - gameTurn == 1)
+				{
+					brush = Theme.Gold;
+				}
+			}
+		}
+		else
+		{
+			int turns = (halfTurns + 1) / 2;
+			text = turns <= 1 ? kind + " next turn" : $"{kind} in {turns} turns";
+			if (turns <= 1)
+			{
+				brush = Theme.Gold;
+			}
+		}
+		if (text == null)
+		{
+			timewarpText.Visibility = Visibility.Collapsed;
+			return;
+		}
+		timewarpText.Text = text;
+		timewarpText.Foreground = brush;
+		timewarpText.Visibility = Visibility.Visible;
 	}
 
 	private void Place()

@@ -493,7 +493,36 @@ namespace RolcsysBGHelper.Game
 				tag = (GameTag)n;
 				return true;
 			}
-			return Enum.TryParse(text, out tag);
+			if (Enum.TryParse(text, out tag))
+			{
+				return true;
+			}
+			// Tags newer than our list (the game names them in the log): keep them under an id of our own.
+			if (text.Length > 0 && char.IsLetter(text[0]))
+			{
+				tag = (GameTag)TagId(text);
+				return true;
+			}
+			return false;
+		}
+
+		private static readonly Dictionary<string, int> extraTags = new Dictionary<string, int>();
+
+		/// <summary>The id the app uses for a tag by its log name (also for tags newer than its list).</summary>
+		public static int TagId(string name)
+		{
+			if (Enum.TryParse(name, out GameTag known))
+			{
+				return (int)known;
+			}
+			lock (extraTags)
+			{
+				if (!extraTags.TryGetValue(name, out int id))
+				{
+					extraTags[name] = id = 1_000_000 + extraTags.Count;
+				}
+				return id;
+			}
 		}
 
 		private static int ParseValue(GameTag tag, string text)

@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.4
+- The turn counter shows when the next Timewarp opens (gold the turn before).
+- The board at the top is a little see-through.
+
 ## 2.6.3
 - The board at the top keeps the same size for every player.
 
