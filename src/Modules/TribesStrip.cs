@@ -102,6 +102,9 @@ public class TribesStrip
 
 	private readonly Border root;
 
+	/// <summary>Where the strip is on the overlay (empty when hidden): the anomaly icon sits after it.</summary>
+	public static Rect Bounds { get; private set; } = Rect.Empty;
+
 	private readonly Canvas board;
 
 	private readonly TextBlock caption;
@@ -218,6 +221,7 @@ public class TribesStrip
 	public void Hide()
 	{
 		root.Visibility = Visibility.Collapsed;
+		Bounds = Rect.Empty;
 		CloseConfirm();
 	}
 
@@ -364,6 +368,14 @@ public class TribesStrip
 			Draw(hashSet, list);
 		}
 		Position();
+		try
+		{
+			Bounds = root.IsVisible ? root.TransformToAncestor(Core.OverlayCanvas).TransformBounds(new Rect(0, 0, root.ActualWidth, root.ActualHeight)) : Rect.Empty;
+		}
+		catch
+		{
+			Bounds = Rect.Empty;
+		}
 		if (pendingTribe != null && (DateTime.Now - pendingSince).TotalSeconds > 6.0)
 		{
 			CloseConfirm();

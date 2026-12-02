@@ -44,6 +44,13 @@ public class Settings
 
 	public bool showTribes = true;
 
+	/// <summary>The lobby's anomaly next to the tribe strip (card on hover), and its banner at the start of a game.</summary>
+	public bool showAnomaly = true;
+
+	public bool anomalyBanner = true;
+
+	public double anomalyScale = 1.0;
+
 	public bool ifLoad;
 
 	public double scaleRatio = 1.0;

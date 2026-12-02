@@ -318,6 +318,7 @@ public class OverlayMenu
 			Tile("Player MMRs", instance.showTileLabels, on => Settings.Instance.showTileLabels = on),
 			Tile("Player levels", instance.showTierBadges, on => Settings.Instance.showTierBadges = on),
 			Tile("Tribes", instance.showTribes, on => Settings.Instance.showTribes = on, "Tribes"),
+			Tile("Anomaly", instance.showAnomaly, on => Settings.Instance.showAnomaly = on, "Tribes"),
 			Tile("Dark Gifts", instance.showDarkGiftCounter, on => Settings.Instance.showDarkGiftCounter = on, "Dark Gift counter"),
 			Tile("Enemy boards", instance.showOpponentBoards, on => Settings.Instance.showOpponentBoards = on, "Opponent boards"),
 			Tile("Battle odds", instance.showBattleSim, on => Settings.Instance.showBattleSim = on, "Battle odds"),

@@ -52,6 +52,7 @@ public class BGCompanionPlugin
 		modules.Add(new DeityModule());
 		modules.Add(new DarkGiftModule());
 		modules.Add(new TribesModule());
+		modules.Add(new AnomalyModule());
 		modules.Add(new SessionModule());
 		modules.Add(new Tier7Module());
 		modules.Add(new OpponentBoardsModule());
