@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.9
+- In the shop, the last fight's odds stay as a small bar at the top and open when you hover it.
+
 ## 2.6.8
 - Fixed: choosing the Grotto or Midnight theme did nothing (and logged an error).
 

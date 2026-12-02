@@ -119,10 +119,9 @@ public class BattleSimModule : Module
 		bool editing = Settings.Instance.editOverlays;
 		bool always = Settings.Instance.battleSimAlwaysOpen;
 		bool open = hover || always || EditMode.Preview(EditName);
-		// In the shop (after a fight) the odds stay out of sight until the mouse goes to the top of the screen,
-		// unless they are set to always open.
 		bool inShop = !combat && !editing;
-		var wanted = inShop && !always && !hover ? Visibility.Hidden : Visibility.Visible;
+		// In the shop the last fight's odds stay as the thin bar (minimised) and open when hovered, like in combat.
+		var wanted = Visibility.Visible;
 		if (inShop && (r == null || r.Error != null))
 		{
 			wanted = Visibility.Hidden;
