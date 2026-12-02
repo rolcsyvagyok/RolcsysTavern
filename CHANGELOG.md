@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.7
+- New comps lists from updates reach you automatically, as long as you have not edited your list.
+
 ## 2.6.6
 - The app is now called Bob's Grotto (shortcuts are renamed too). Settings and history stay as they are.
 - Comps: clicking a comp opens its minions (clicks were lost before); "more comps for this lobby" lists the A tier ones too.

@@ -1,0 +1,11 @@
+# Notes for working on Bob's Grotto
+
+## Before every release
+1. Refresh the default comps list (`DefaultList` in `src/Modules/ManualComps.cs`):
+   - Take the newest list from `C:\RolcsysTavern\comps-latest.txt` on the owner's PC (written by the weekly
+     scheduled "comps update" task), or read https://hsreplay.net/battlegrounds/comps/ again (S and A comps,
+     core cards and add-on cards of each comp page).
+   - Check every card name against the Battlegrounds card list.
+   - If the list changed: move the old `DefaultList` text into `PreviousDefaults` (so untouched lists upgrade),
+     update the "as of" date in the `# Source:` line, and add a line to `CHANGELOG.md`.
+2. Only release when the owner says "release".

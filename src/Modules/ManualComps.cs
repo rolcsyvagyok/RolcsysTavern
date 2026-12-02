@@ -115,7 +115,7 @@ public static class ManualComps
 		lastCheck = DateTime.UtcNow;
 		try
 		{
-			if (!File.Exists(FilePath) || File.ReadAllText(FilePath) == OldDefaultList)
+			if (!File.Exists(FilePath) || IsOldDefault(File.ReadAllText(FilePath)))
 			{
 				Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
 				File.WriteAllText(FilePath, DefaultList);
@@ -236,6 +236,20 @@ public static class ManualComps
 		lastCheck = DateTime.MinValue;
 		Log.Core.Info($"comps: imported a list of {comps} comps");
 		return comps;
+	}
+
+	/// <summary>
+	/// Lists earlier versions shipped as their default. A file that still is one of them (never edited) gets the
+	/// current default, so new comps reach everyone with the update. When the default changes, its old text goes here.
+	/// </summary>
+	private static readonly string[] PreviousDefaults = { OldDefaultList };
+
+	private static string Normal(string text) => string.Join("\n", (text ?? "").Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0));
+
+	private static bool IsOldDefault(string text)
+	{
+		string t = Normal(text);
+		return t != Normal(DefaultList) && PreviousDefaults.Any(d => Normal(d) == t);
 	}
 
 	/// <summary>Where the list comes from (its "# Source:" line), shown under the comps panel.</summary>
