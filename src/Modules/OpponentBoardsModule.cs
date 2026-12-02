@@ -433,7 +433,6 @@ public class OpponentBoardsModule : Module
 			BorderThickness = new Thickness(1.5, 0, 1.5, 1.5),
 			CornerRadius = new CornerRadius(0, 0, 12, 12),
 			Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 20, ShadowDepth = 3, Direction = 270, Opacity = 0.8 },
-			MinWidth = 640,
 			LayoutTransform = new ScaleTransform(scale, scale),
 			IsHitTestVisible = false
 		};
@@ -444,7 +443,8 @@ public class OpponentBoardsModule : Module
 	{
 		var (name, mmr) = LobbyInfo.Player(pid) ?? (null, 0);
 		string heroName = Tier7Data.HeroName(hero.CardId) ?? hero.Name;
-		var grid = new Grid();
+		// Same size every time (a full board's worth), whatever the board, so the band never jumps around.
+		var grid = new Grid { Height = Math.Round(minionWidth * 1.02 + 4), Width = 210 + Math.Round(7 * minionWidth * 1.06) };
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
 		grid.ColumnDefinitions.Add(new ColumnDefinition());
 		var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };

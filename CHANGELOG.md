@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.3
+- The board at the top keeps the same size for every player.
+
 ## 2.6.2
 - Hovering an enemy shows their board in a band across the top of the screen (in Duos the whole team), easier to read.
 - Settings window reorganised: overlays grouped by when you see them, each with its own size; new Look page.
