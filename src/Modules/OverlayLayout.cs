@@ -153,12 +153,12 @@ public static class OverlayLayout
 	{
 		var s = Settings.Instance;
 		double opacity = Math.Max(0.4, Math.Min(1.0, s.panelOpacity));
-		string key = s.panelStyle + "|" + opacity.ToString("0.00");
+		string key = s.panelStyle + "|" + opacity.ToString("0.00") + "|" + s.panelTheme;
 		if (key == appliedStyle)
 		{
 			return;
 		}
 		appliedStyle = key;
-		Theme.ApplyLook(s.panelStyle == "glass", opacity);
+		Theme.ApplyLook(s.panelStyle == "glass", opacity, s.panelTheme);
 	}
 }

@@ -22,15 +22,15 @@ namespace RolcsysBGHelper.App
 	{
 		private static MainWindow instance;
 
-		private static readonly Brush Bg = Br("#FF141618");
-		private static readonly Brush Side = Br("#FF1A1D20");
-		private static readonly Brush CardBg = Br("#FF202327");
-		private static readonly Brush CardLine = Br("#FF2E3237");
-		private static readonly Brush Hover = Br("#FF2A2E33");
-		private static readonly Brush Text = Br("#FFEDEFF4");
-		private static readonly Brush Muted = Br("#FF9AA3A7");
-		private static readonly Brush Gold = Br("#FFF2B33D");
-		private static readonly Brush GoldSoft = Br("#33F2B33D");
+		private static readonly Brush Bg = BGCompanion.Theme.WinBg;
+		private static readonly Brush Side = BGCompanion.Theme.WinSide;
+		private static readonly Brush CardBg = BGCompanion.Theme.WinCard;
+		private static readonly Brush CardLine = BGCompanion.Theme.WinCardLine;
+		private static readonly Brush Hover = BGCompanion.Theme.WinHover;
+		private static readonly Brush Text = BGCompanion.Theme.Text;
+		private static readonly Brush Muted = BGCompanion.Theme.Muted;
+		private static readonly Brush Gold = BGCompanion.Theme.Gold;
+		private static readonly Brush GoldSoft = BGCompanion.Theme.GoldSoft;
 		private static readonly Brush Green = Br("#FF5BD27A");
 		private static readonly Brush Red = Br("#FFEC6969");
 		private static readonly Brush TrackOff = Br("#FF3A3F45");
@@ -290,6 +290,50 @@ namespace RolcsysBGHelper.App
 			var s = Settings.Instance;
 			var page = Page("Look", "How every overlay looks. Changes show straight away.");
 			var style = Group(page, "Style");
+			// Theme: the colours of every panel and of this window.
+			var themeRow = new Grid { Margin = new Thickness(16, 12, 16, 4) };
+			themeRow.ColumnDefinitions.Add(new ColumnDefinition());
+			themeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+			var themeText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+			themeText.Children.Add(new TextBlock { Text = "Theme" });
+			themeText.Children.Add(new TextBlock { Text = "Classic: dark with gold. Grotto: cave teal. Midnight: plain black and white.", Foreground = Muted, FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
+			themeRow.Children.Add(themeText);
+			var themeSegments = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+			var themeButtons = new System.Collections.Generic.List<(Border Button, string Value)>();
+			void PaintThemes()
+			{
+				foreach (var (b, v) in themeButtons)
+				{
+					bool on = (s.panelTheme ?? "classic") == v;
+					b.Background = on ? Gold : Brushes.Transparent;
+					((TextBlock)b.Child).Foreground = on ? Brushes.Black : Text;
+				}
+			}
+			foreach (var (label, value, corners) in new[] { ("Classic", "classic", new CornerRadius(8, 0, 0, 8)), ("Grotto", "grotto", new CornerRadius(0)), ("Midnight", "midnight", new CornerRadius(0, 8, 8, 0)) })
+			{
+				var b = new Border
+				{
+					Child = new TextBlock { Text = label, Margin = new Thickness(14, 6, 14, 6) },
+					BorderBrush = Gold,
+					BorderThickness = new Thickness(1),
+					CornerRadius = corners,
+					Cursor = Cursors.Hand
+				};
+				b.MouseLeftButtonUp += delegate
+				{
+					s.panelTheme = value;
+					Settings.Save();
+					// Straight away (the overlays follow on their next tick).
+					Theme.ApplyLook(s.panelStyle == "glass", Math.Max(0.4, Math.Min(1.0, s.panelOpacity)), value);
+					PaintThemes();
+				};
+				themeButtons.Add((b, value));
+				themeSegments.Children.Add(b);
+			}
+			PaintThemes();
+			Grid.SetColumn(themeSegments, 1);
+			themeRow.Children.Add(themeSegments);
+			style.Children.Add(themeRow);
 			var styleRow = new Grid { Margin = new Thickness(16, 12, 16, 12) };
 			styleRow.ColumnDefinitions.Add(new ColumnDefinition());
 			styleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1056,7 +1100,7 @@ namespace RolcsysBGHelper.App
 	/// <summary>A Windows 11 style on/off switch.</summary>
 	public class ToggleSwitch : Border
 	{
-		private static readonly Brush On = new SolidColorBrush(Color.FromRgb(242, 179, 61));
+		private static readonly Brush On = BGCompanion.Theme.Gold;
 		private static readonly Brush Off = new SolidColorBrush(Color.FromRgb(58, 63, 69));
 		private readonly Border knob;
 		private readonly TranslateTransform move = new TranslateTransform();

@@ -24,7 +24,7 @@ public class SessionPanel
 
 	private static readonly Brush RowBg = Frozen("#AA000000");
 
-	private static readonly Brush RowHover = Frozen("#55F2B33D");
+	private static readonly Brush RowHover = Theme.RowHover;
 
 	private static readonly Brush Win = Frozen("#6DEB6C");
 
@@ -34,7 +34,7 @@ public class SessionPanel
 
 	private static readonly Brush White = Frozen("#FFFFFF");
 
-	private static readonly Brush Gold = Frozen("#F2B33D");
+	private static readonly Brush Gold = Theme.Gold;
 
 	private const int MaxGames = 8;
 

@@ -129,6 +129,8 @@ namespace RolcsysBGHelper.App
 			Hearthstone_Deck_Tracker.Config.MigrateOldData();
 			FileLogger.Initialize();
 			BGCompanion.Settings.Load();
+			// The chosen theme from the start (the settings window can open before the overlay runs).
+			BGCompanion.Theme.ApplyLook(BGCompanion.Settings.Instance.panelStyle == "glass", Math.Max(0.4, Math.Min(1.0, BGCompanion.Settings.Instance.panelOpacity)), BGCompanion.Settings.Instance.panelTheme);
 			Updater.CleanUp();
 			Hearthstone.EnsureLogConfig();
 			_ = CardDb.LoadAsync();

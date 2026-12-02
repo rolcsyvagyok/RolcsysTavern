@@ -516,7 +516,7 @@ public class MinionTiersModule : Module
 		foreach (var b in tierButtons)
 		{
 			int tier = (int)b.Tag;
-			b.Background = (tier == selectedTier) ? new SolidColorBrush(Color.FromArgb(90, 242, 179, 61)) : Brushes.Transparent;
+			b.Background = (tier == selectedTier) ? new SolidColorBrush(Theme.AccentAlpha(90)) : Brushes.Transparent;
 			// Your current tavern tier is underlined.
 			b.BorderBrush = (tier == shownMyTier) ? Theme.Gold : Brushes.Transparent;
 			b.Opacity = (shownMyTier > 0 && tier > shownMyTier + 1 && tier != selectedTier) ? 0.65 : 1.0;
@@ -852,7 +852,7 @@ public class MinionTiersModule : Module
 		bool on = keywordFilter == keyword;
 		var b = new Border
 		{
-			Background = on ? new SolidColorBrush(Color.FromArgb(110, 242, 179, 61)) : new SolidColorBrush(Color.FromRgb(38, 42, 46)),
+			Background = on ? new SolidColorBrush(Theme.AccentAlpha(110)) : new SolidColorBrush(Color.FromRgb(38, 42, 46)),
 			BorderBrush = Brushes.Black,
 			BorderThickness = new Thickness(0.0, 0.0, 0.0, 1.0),
 			Padding = new Thickness(0.0, 6.0, 0.0, 6.0),

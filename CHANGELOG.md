@@ -3,6 +3,7 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.7
+- Themes: Classic (gold), Grotto (cave teal) and Midnight (black and white), for the overlays and the settings window (Settings, Look).
 - The battle odds move below the enemy board while it shows, instead of being covered.
 - The minion list buttons no longer shift when the Timewarp line appears.
 - A long comps list (A comps opened) scrolls instead of running off the screen.

@@ -211,6 +211,9 @@ public class Settings
 
 	public string panelStyle = "solid";
 
+	/// <summary>Colours of the panels and the settings window: "classic" (gold), "grotto" (aqua), "midnight" (black and white).</summary>
+	public string panelTheme = "classic";
+
 	public bool autoUpdateInGame;
 
 	public bool showBattleSim = true;

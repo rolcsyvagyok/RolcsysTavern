@@ -15,7 +15,7 @@ namespace BGCompanion;
 
 public class CompsPanel
 {
-	private static readonly Brush Gold = Frozen(Color.FromRgb(242, 179, 61));
+	private static readonly Brush Gold = Theme.Gold;
 
 	private static readonly Brush TextBrush = Frozen(Color.FromRgb(237, 239, 244));
 
@@ -23,7 +23,7 @@ public class CompsPanel
 
 	private static readonly Brush RowBg = Frozen(Color.FromArgb(102, 0, 0, 0));
 
-	private static readonly Brush MatchBg = Frozen(Color.FromArgb(85, 242, 179, 61));
+	private static readonly Brush MatchBg = Theme.GoldSoft;
 
 	private static readonly Brush PipOff = Frozen(Color.FromArgb(112, byte.MaxValue, byte.MaxValue, byte.MaxValue));
 
@@ -445,7 +445,7 @@ public class CompsPanel
 		{
 			border2.Effect = new DropShadowEffect
 			{
-				Color = Color.FromRgb(242, 179, 61),
+				Color = Theme.GoldColor,
 				BlurRadius = 10.0,
 				ShadowDepth = 0.0,
 				Opacity = 0.7
@@ -503,7 +503,7 @@ public class CompsPanel
 		return new Border
 		{
 			Child = box,
-			BorderBrush = Frozen(Color.FromArgb(96, 242, 179, 61)),
+			BorderBrush = Theme.GoldLine,
 			BorderThickness = new Thickness(1.0, 0.0, 0.0, 0.0),
 			Padding = new Thickness(4.0, 0.0, 0.0, 0.0),
 			Margin = new Thickness(8.0, 0.0, 0.0, 3.0)
@@ -541,8 +541,8 @@ public class CompsPanel
 			Child = label,
 			Padding = new Thickness(8.0, 3.0, 8.0, 3.0),
 			CornerRadius = new CornerRadius(4.0),
-			Background = Frozen(Color.FromArgb(60, 242, 179, 61)),
-			BorderBrush = Frozen(Color.FromArgb(160, 242, 179, 61)),
+			Background = Theme.AccentMid,
+			BorderBrush = Theme.AccentStrong,
 			BorderThickness = new Thickness(1.0)
 		};
 		var template = new ControlTemplate(typeof(Button));

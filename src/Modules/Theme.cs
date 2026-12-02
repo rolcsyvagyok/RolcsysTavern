@@ -12,13 +12,69 @@ namespace BGCompanion;
 
 public static class Theme
 {
-	public static readonly Color GoldColor = Color.FromRgb(242, 179, 61);
+	// The theme's accent (gold in Classic, aqua in Grotto, white in Midnight) and its see-through shades.
+	// Shared and not frozen: ApplyLook changes them live and every panel and the settings window follow.
+	private static Color accent = Color.FromRgb(242, 179, 61);
 
-	public static readonly Brush Gold = Frozen(GoldColor);
+	public static Color GoldColor => accent;
 
-	public static readonly Brush GoldSoft = Frozen(Color.FromArgb(85, 242, 179, 61));
+	public static Color AccentAlpha(byte a) => Color.FromArgb(a, accent.R, accent.G, accent.B);
 
-	public static readonly Brush GoldLine = Frozen(Color.FromArgb(144, 242, 179, 61));
+	public static readonly SolidColorBrush Gold = new SolidColorBrush(Color.FromRgb(242, 179, 61));
+
+	public static readonly SolidColorBrush GoldSoft = new SolidColorBrush(Color.FromArgb(85, 242, 179, 61));
+
+	public static readonly SolidColorBrush GoldLine = new SolidColorBrush(Color.FromArgb(144, 242, 179, 61));
+
+	public static readonly SolidColorBrush AccentFaint = new SolidColorBrush(Color.FromArgb(40, 242, 179, 61));
+
+	public static readonly SolidColorBrush AccentMid = new SolidColorBrush(Color.FromArgb(60, 242, 179, 61));
+
+	public static readonly SolidColorBrush AccentStrong = new SolidColorBrush(Color.FromArgb(150, 242, 179, 61));
+
+	// The settings window's own colours (also per theme).
+	public static readonly SolidColorBrush WinBg = new SolidColorBrush(Color.FromRgb(0x14, 0x16, 0x18));
+
+	public static readonly SolidColorBrush WinSide = new SolidColorBrush(Color.FromRgb(0x1A, 0x1D, 0x20));
+
+	public static readonly SolidColorBrush WinCard = new SolidColorBrush(Color.FromRgb(0x20, 0x23, 0x27));
+
+	public static readonly SolidColorBrush WinCardLine = new SolidColorBrush(Color.FromRgb(0x2E, 0x32, 0x37));
+
+	public static readonly SolidColorBrush WinHover = new SolidColorBrush(Color.FromRgb(0x2A, 0x2E, 0x33));
+
+	private struct Palette
+	{
+		public Color Accent, Text, Muted, Line, BodyTop, BodyBottom, Head, Outline, Bg, Side, Card, CardLine, Hover;
+	}
+
+	private static Palette PaletteFor(string theme)
+	{
+		switch (theme)
+		{
+		case "grotto":
+			return new Palette
+			{
+				Accent = Color.FromRgb(79, 227, 200), Text = Color.FromRgb(230, 251, 247), Muted = Color.FromRgb(143, 181, 176), Line = Color.FromRgb(42, 74, 80),
+				BodyTop = Color.FromRgb(12, 40, 46), BodyBottom = Color.FromRgb(6, 22, 28), Head = Color.FromRgb(6, 26, 32), Outline = Color.FromArgb(190, 79, 227, 200),
+				Bg = Color.FromRgb(0x0B, 0x1A, 0x1E), Side = Color.FromRgb(0x0E, 0x22, 0x26), Card = Color.FromRgb(0x12, 0x29, 0x2E), CardLine = Color.FromRgb(0x1F, 0x3E, 0x44), Hover = Color.FromRgb(0x18, 0x33, 0x38)
+			};
+		case "midnight":
+			return new Palette
+			{
+				Accent = Color.FromRgb(240, 240, 240), Text = Color.FromRgb(242, 242, 242), Muted = Color.FromRgb(138, 138, 146), Line = Color.FromRgb(52, 52, 58),
+				BodyTop = Color.FromRgb(16, 16, 18), BodyBottom = Color.FromRgb(10, 10, 12), Head = Color.FromRgb(8, 8, 10), Outline = Color.FromArgb(200, 70, 70, 78),
+				Bg = Color.FromRgb(0x0A, 0x0A, 0x0C), Side = Color.FromRgb(0x11, 0x11, 0x14), Card = Color.FromRgb(0x16, 0x16, 0x1A), CardLine = Color.FromRgb(0x26, 0x26, 0x2C), Hover = Color.FromRgb(0x1E, 0x1E, 0x23)
+			};
+		default:
+			return new Palette
+			{
+				Accent = Color.FromRgb(242, 179, 61), Text = Color.FromRgb(237, 239, 244), Muted = Color.FromRgb(154, 163, 167), Line = Color.FromRgb(74, 82, 86),
+				BodyTop = Color.FromRgb(40, 44, 48), BodyBottom = Color.FromRgb(27, 30, 33), Head = Color.FromRgb(21, 23, 26), Outline = Color.FromArgb(170, 242, 179, 61),
+				Bg = Color.FromRgb(0x14, 0x16, 0x18), Side = Color.FromRgb(0x1A, 0x1D, 0x20), Card = Color.FromRgb(0x20, 0x23, 0x27), CardLine = Color.FromRgb(0x2E, 0x32, 0x37), Hover = Color.FromRgb(0x2A, 0x2E, 0x33)
+			};
+		}
+	}
 
 	// Overlay look: nearly opaque dark panels (the game behind no longer shows through and muddies the text),
 	// a darker header with a gold rule, and a thin gold outline.
@@ -33,38 +89,59 @@ public static class Theme
 	/// Solid: dark, nearly opaque panels. Glass: lighter, cooler and see-through, with a pale rim.
 	/// <paramref name="opacity"/> is how opaque the panel backgrounds are (text is always fully opaque).
 	/// </summary>
-	public static void ApplyLook(bool glass, double opacity)
+	public static void ApplyLook(bool glass, double opacity, string theme = "classic")
 	{
+		var p = PaletteFor(theme);
+		accent = p.Accent;
+		Gold.Color = p.Accent;
+		GoldSoft.Color = AccentAlpha(85);
+		GoldLine.Color = AccentAlpha(144);
+		AccentFaint.Color = AccentAlpha(40);
+		AccentMid.Color = AccentAlpha(60);
+		AccentStrong.Color = AccentAlpha(150);
+		RowHover.Color = AccentAlpha(56);
+		Text.Color = p.Text;
+		Muted.Color = p.Muted;
+		Line.Color = p.Line;
+		WinBg.Color = p.Bg;
+		WinSide.Color = p.Side;
+		WinCard.Color = p.Card;
+		WinCardLine.Color = p.CardLine;
+		WinHover.Color = p.Hover;
 		byte a = (byte)Math.Round(255 * opacity);
+		Color Lift(Color c, int by) => Color.FromRgb((byte)Math.Min(255, c.R + by), (byte)Math.Min(255, c.G + by), (byte)Math.Min(255, c.B + by));
 		if (glass)
 		{
+			// Glass: the theme's colours a little lighter and see-through, with a pale rim.
 			byte ga = (byte)Math.Round(255 * Math.Min(opacity, 0.82));
-			Body.GradientStops[0].Color = Color.FromArgb(ga, 58, 66, 78);
-			Body.GradientStops[1].Color = Color.FromArgb(ga, 24, 28, 36);
-			Header.Color = Color.FromArgb((byte)Math.Min(255, ga + 30), 18, 22, 30);
+			var top = Lift(p.BodyTop, 18);
+			var bottom = Lift(p.BodyBottom, 6);
+			Body.GradientStops[0].Color = Color.FromArgb(ga, top.R, top.G, top.B);
+			Body.GradientStops[1].Color = Color.FromArgb(ga, bottom.R, bottom.G, bottom.B);
+			Header.Color = Color.FromArgb((byte)Math.Min(255, ga + 30), p.Head.R, p.Head.G, p.Head.B);
 			Outline.Color = Color.FromArgb(150, 200, 215, 235);
 		}
 		else
 		{
-			Body.GradientStops[0].Color = Color.FromArgb(a, 40, 44, 48);
-			Body.GradientStops[1].Color = Color.FromArgb(a, 27, 30, 33);
-			Header.Color = Color.FromArgb((byte)Math.Min(255, a + 5), 21, 23, 26);
-			Outline.Color = Color.FromArgb(170, 242, 179, 61);
+			Body.GradientStops[0].Color = Color.FromArgb(a, p.BodyTop.R, p.BodyTop.G, p.BodyTop.B);
+			Body.GradientStops[1].Color = Color.FromArgb(a, p.BodyBottom.R, p.BodyBottom.G, p.BodyBottom.B);
+			Header.Color = Color.FromArgb((byte)Math.Min(255, a + 5), p.Head.R, p.Head.G, p.Head.B);
+			Outline.Color = p.Outline;
 		}
 	}
 
 	/// <summary>Panel background for code that builds its own frame (same as <see cref="Body"/>).</summary>
 	public static Brush PanelBackground => Body;
 
-	public static readonly Brush Line = Frozen(Color.FromRgb(74, 82, 86));
+	public static readonly SolidColorBrush Line = new SolidColorBrush(Color.FromRgb(74, 82, 86));
 
 	public static readonly Brush Row = Frozen(Color.FromArgb(112, 0, 0, 0));
 
-	public static readonly Brush RowHover = Frozen(Color.FromArgb(56, 242, 179, 61));
+	public static readonly SolidColorBrush RowHover = new SolidColorBrush(Color.FromArgb(56, 242, 179, 61));
 
-	public static readonly Brush Text = Frozen(Color.FromRgb(237, 239, 244));
+	public static readonly SolidColorBrush Text = new SolidColorBrush(Color.FromRgb(237, 239, 244));
 
-	public static readonly Brush Muted = Frozen(Color.FromRgb(154, 163, 167));
+	public static readonly SolidColorBrush Muted = new SolidColorBrush(Color.FromRgb(154, 163, 167));
 
 	public static readonly Brush Win = Frozen(Color.FromRgb(109, 235, 108));
 

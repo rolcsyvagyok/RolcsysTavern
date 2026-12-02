@@ -13,19 +13,19 @@ namespace BGCompanion;
 
 public class OverlayMenu
 {
-	private static readonly Color GoldColor = Color.FromRgb(242, 179, 61);
+	private static Color GoldColor => Theme.GoldColor;
 
-	private static readonly Brush Gold = Frozen(GoldColor);
+	private static readonly Brush Gold = Theme.Gold;
 
-	private static readonly Brush TextBrush = Frozen(Color.FromRgb(237, 239, 244));
+	private static readonly Brush TextBrush = Theme.Text;
 
-	private static readonly Brush Muted = Frozen(Color.FromRgb(154, 163, 167));
+	private static readonly Brush Muted = Theme.Muted;
 
-	private static readonly Brush PanelBg = Frozen(Color.FromArgb(240, 22, 26, 33));
+	private static readonly Brush PanelBg = Theme.Header;
 
 	private static readonly Brush RowHover = Theme.RowHover;
 
-	private static readonly Brush Line = Frozen(Color.FromArgb(160, 74, 82, 86));
+	private static readonly Brush Line = Theme.Line;
 
 	private static readonly Brush SwitchOff = Frozen(Color.FromRgb(74, 82, 86));
 
@@ -380,7 +380,7 @@ public class OverlayMenu
 		var stack = new StackPanel();
 		stack.Children.Add(text);
 		stack.Children.Add(hint);
-		Brush idle = editing ? Gold : Frozen(Color.FromArgb(60, 242, 179, 61));
+		Brush idle = editing ? Gold : Theme.AccentMid;
 		var b = new Border
 		{
 			Child = stack,
@@ -487,11 +487,11 @@ public class OverlayMenu
 		}
 	}
 
-	private static readonly Brush TileOn = Frozen(Color.FromArgb(40, 242, 179, 61));
+	private static readonly Brush TileOn = Theme.AccentFaint;
 
 	private static readonly Brush TileOff = Frozen(Color.FromArgb(70, 0, 0, 0));
 
-	private static readonly Brush TileOnLine = Frozen(Color.FromArgb(150, 242, 179, 61));
+	private static readonly Brush TileOnLine = Theme.AccentStrong;
 
 	private FrameworkElement SmallButton(string glyph, string label, string tip, Action run)
 	{
