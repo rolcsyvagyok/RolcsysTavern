@@ -3,6 +3,7 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.4
+- Top compositions are back, from your own list: the current S comps to start with, editable (Settings, Overlays, "Edit comps list").
 - The turn counter shows when the next Timewarp opens (gold the turn before).
 - The board at the top is a little see-through.
 - The in-game menu is tidier: on/off tiles in two columns, a big Move button, Duos options only in Duos.

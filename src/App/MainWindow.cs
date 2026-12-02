@@ -261,7 +261,8 @@ namespace RolcsysBGHelper.App
 				fav.Children.Add(Chip(t.Value.Label, favourites.Contains(race), on => TribesStrip.SetFavourite(race, on)));
 			}
 			OverlayRow(shop, "", "Tribes", "The lobby's tribes. Favourites (below) are highlighted.", s.showTribes, v => s.showTribes = v, s.tribesScale, 0.5, 2.0, v => s.tribesScale = v, fav);
-			OverlayRow(shop, "", "Top compositions", "Popular comps for this lobby's tribes.", s.showCompsPanel, v => s.showCompsPanel = v, s.compsScale, 0.5, 2.0, v => s.compsScale = v);
+			OverlayRow(shop, "", "Top compositions", "Your list of top comps (the S comps to start with). Edit it to add or change comps and their key minions.", s.showCompsPanel, v => s.showCompsPanel = v, s.compsScale, 0.5, 2.0, v => s.compsScale = v,
+				SecondaryButton("\uE70F", "Edit comps list", () => { BGCompanion.ManualComps.Load(); System.Diagnostics.Process.Start("notepad.exe", "\"" + BGCompanion.ManualComps.FilePath + "\""); }));
 			OverlayRow(shop, "", "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v, s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
 
 			var combat = Group(page, "In combat");

@@ -116,7 +116,10 @@ public static class Tier7Data
 		object obj = Prop(hdtCoreType?.GetProperty("Overlay", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(null), "BattlegroundsCompsGuidesVM");
 		if (obj == null)
 		{
-			return null;
+			// Standalone: the hand-written list (comps.txt).
+			scope = "all";
+			var manual = ManualComps.Load();
+			return manual != null && manual.Count > 0 ? manual : null;
 		}
 		List<CompGuideInfo> list = new List<CompGuideInfo>();
 		if (Prop(obj, "CompsByTier") is IDictionary { Count: >0 } dictionary)
