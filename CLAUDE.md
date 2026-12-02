@@ -1,7 +1,9 @@
 # Notes for working on Bob's Grotto
 
 ## Before every release
-1. Refresh the default comps list (`DefaultList` in `src/Modules/ManualComps.cs`):
+1. Refresh the default comps list (`DefaultList` in `src/Modules/ManualComps.cs`) - but only if it was last
+   checked more than 3 days ago (the "as of" date in its `# Source:` line, or the date of
+   `C:\RolcsysTavern\comps-latest.txt` if that is newer). Checked within 3 days: skip this step.
    - Take the newest list from `C:\RolcsysTavern\comps-latest.txt` on the owner's PC (written by the weekly
      scheduled "comps update" task), or read https://hsreplay.net/battlegrounds/comps/ again (S and A comps,
      core cards and add-on cards of each comp page).
