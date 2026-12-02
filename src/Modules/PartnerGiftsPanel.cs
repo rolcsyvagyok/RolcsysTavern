@@ -65,6 +65,7 @@ public class PartnerGiftsPanel
 		root.MouseLeftButtonUp += OnUp;
 		root.MouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
+		OverlayLayout.Register(root, OverlayScene.Shop, 3);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
 		Panel.SetZIndex(root, 1000);
 		SetScale(Settings.Instance.partnerGiftsScale);

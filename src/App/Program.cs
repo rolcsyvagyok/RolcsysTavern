@@ -152,6 +152,7 @@ namespace RolcsysBGHelper.App
 				recorder.Update();
 				Core.OverlayWindow.Follow();
 				host.OnUpdate();
+				BGCompanion.OverlayLayout.Tick();
 				AutoUpdate();
 			}
 			catch (Exception ex)

@@ -252,6 +252,12 @@ namespace RolcsysBGHelper.App
 			Toggle(duos, "Team MMR", null, s.showTeamPanel, v => s.showTeamPanel = v);
 			Toggle(duos, "Partner's Dark Gift", null, s.showPartnerGifts, v => s.showPartnerGifts = v);
 
+			var look = Group(page, "Look");
+			Toggle(look, "Only what's needed", "Match history in the menu; tribes, minion tiers, team MMR and the rest in the shop; battle odds in combat. Panels fade in and out. Everything shows while moving overlays.", s.smartOverlays, v => s.smartOverlays = v);
+			Toggle(look, "Panels in one column", "Match history, Team MMR, top compositions and partner's Dark Discovery sit one under the other on the left. Turn off to place them freely.", s.dockColumn, v => s.dockColumn = v);
+			Toggle(look, "Glass panels", "Lighter, see-through panels instead of solid dark ones.", s.panelStyle == "glass", v => s.panelStyle = v ? "glass" : "solid");
+			Slider(look, "Overall size", s.overlayScale, 0.6, 1.6, v => s.overlayScale = v);
+			Slider(look, "Panel opacity", s.panelOpacity, 0.4, 1.0, v => s.panelOpacity = v);
 			var layout = Group(page, "Sizes");
 			Slider(layout, "Match history", s.sessionScale, 0.5, 2.0, v => s.sessionScale = v);
 			Slider(layout, "Tribes", s.tribesScale, 0.5, 2.0, v => s.tribesScale = v);

@@ -387,6 +387,11 @@ public class SessionData
 		catch
 		{
 		}
+		if (text == cardId)
+		{
+			// Brand-new heroes: the battle simulator's card list usually has them sooner.
+			text = Tier7Data.HeroName(cardId) ?? cardId;
+		}
 		if (text != cardId)
 		{
 			heroNames[cardId] = text;

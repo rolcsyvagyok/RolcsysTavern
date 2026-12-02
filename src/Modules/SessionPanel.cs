@@ -246,6 +246,7 @@ public class SessionPanel
 			IsHitTestVisible = false
 		};
 		Core.OverlayCanvas.Children.Add(root);
+		OverlayLayout.Register(root, OverlayScene.Menu, 0);
 		Core.OverlayCanvas.Children.Add(details);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
 		Panel.SetZIndex(root, 1001);
@@ -805,6 +806,21 @@ public class SessionPanel
 		};
 	}
 
+	/// <summary>Gold for 1st, green for the top half (top 4 Solo, top 2 Duos), grey for the rest.</summary>
+	private static Brush PlaceAccent(SessionGame g)
+	{
+		if (g.Placement <= 0)
+		{
+			return Theme.Frozen(Color.FromArgb(208, 85, 85, 85));
+		}
+		if (g.Placement == 1)
+		{
+			return Theme.Frozen(Color.FromRgb(214, 160, 40));
+		}
+		bool top = g.Duos ? g.Placement <= 2 : g.Placement <= 4;
+		return top ? Theme.Frozen(Color.FromRgb(58, 150, 78)) : Theme.Frozen(Color.FromRgb(92, 96, 102));
+	}
+
 	private FrameworkElement GameRow(SessionGame g)
 	{
 		//IL_01c2: Unknown result type (might be due to invalid IL or missing references)
@@ -832,34 +848,31 @@ public class SessionPanel
 			Background = RowBg,
 			Margin = new Thickness(1.0, 0.0, 1.0, 1.0)
 		};
-		Image image = new Image
+		// Hero portrait strip (the hero's own art, cached on disk), fading out to the right.
+		var art = string.IsNullOrEmpty(g.HeroId) ? null : ArtCache.Art(g.HeroId);
+		if (art != null)
 		{
-			Width = 145.0,
-			Height = 34.0,
-			HorizontalAlignment = HorizontalAlignment.Left,
-			Stretch = Stretch.UniformToFill,
-			Opacity = 0.9
-		};
-		try
-		{
-			if (!string.IsNullOrEmpty(g.HeroId))
+			var mask = new LinearGradientBrush { StartPoint = new Point(0.0, 0.0), EndPoint = new Point(1.0, 0.0) };
+			mask.GradientStops.Add(new GradientStop(Color.FromArgb(230, 0, 0, 0), 0.0));
+			mask.GradientStops.Add(new GradientStop(Color.FromArgb(160, 0, 0, 0), 0.45));
+			mask.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0));
+			row.Children.Add(new System.Windows.Shapes.Rectangle
 			{
-				image.Source = new BitmapImage(new Uri("https://art.hearthstonejson.com/v1/tiles/" + g.HeroId + ".png"));
-			}
+				Width = 150.0,
+				HorizontalAlignment = HorizontalAlignment.Left,
+				Fill = new ImageBrush(art) { Stretch = Stretch.UniformToFill, ViewboxUnits = BrushMappingMode.RelativeToBoundingBox, Viewbox = new Rect(0.1, 0.18, 0.8, 0.32) },
+				OpacityMask = mask,
+				IsHitTestVisible = false
+			});
 		}
-		catch
+		// Placement colour down the left edge: gold for a win, green for the top half, grey below.
+		row.Children.Add(new System.Windows.Shapes.Rectangle
 		{
-		}
-		LinearGradientBrush linearGradientBrush = new LinearGradientBrush
-		{
-			StartPoint = new Point(0.0, 0.0),
-			EndPoint = new Point(1.0, 0.0)
-		};
-		linearGradientBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.0));
-		linearGradientBrush.GradientStops.Add(new GradientStop(Color.FromArgb(byte.MaxValue, 0, 0, 0), 0.35));
-		linearGradientBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0));
-		image.OpacityMask = linearGradientBrush;
-		row.Children.Add(image);
+			Width = 4.0,
+			HorizontalAlignment = HorizontalAlignment.Left,
+			Fill = PlaceAccent(g),
+			IsHitTestVisible = false
+		});
 		Grid grid = RowColumns();
 		HearthstoneTextBlock val = new HearthstoneTextBlock
 		{
@@ -872,7 +885,7 @@ public class SessionPanel
 		HearthstoneTextBlock element = val;
 		Grid.SetColumn((UIElement)(object)element, 0);
 		grid.Children.Add((UIElement)(object)element);
-		Brush fill = Theme.PlaceFill(g.Placement, g.Duos);
+		Brush fill = PlaceAccent(g);
 		Grid grid2 = Theme.HexBadge(Ordinal(g.Placement), fill, 29.0, (g.Placement == 1) ? Gold : null, g.Placement == 1, 10.5);
 		grid2.HorizontalAlignment = HorizontalAlignment.Center;
 		grid2.VerticalAlignment = VerticalAlignment.Center;

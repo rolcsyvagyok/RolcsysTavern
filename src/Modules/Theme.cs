@@ -22,11 +22,36 @@ public static class Theme
 
 	// Overlay look: nearly opaque dark panels (the game behind no longer shows through and muddies the text),
 	// a darker header with a gold rule, and a thin gold outline.
-	public static readonly Brush Header = Frozen(Color.FromArgb(255, 21, 23, 26));
+	// Shared, not frozen: OverlayLayout changes them live (panel opacity, solid or glass) and every panel follows.
+	public static readonly SolidColorBrush Header = new SolidColorBrush(Color.FromArgb(255, 21, 23, 26));
 
-	public static readonly Brush Body = FrozenGradient(Color.FromArgb(250, 40, 44, 48), Color.FromArgb(250, 27, 30, 33));
+	public static readonly LinearGradientBrush Body = new LinearGradientBrush(Color.FromArgb(250, 40, 44, 48), Color.FromArgb(250, 27, 30, 33), 90.0);
 
-	public static readonly Brush Outline = Frozen(Color.FromArgb(170, 242, 179, 61));
+	public static readonly SolidColorBrush Outline = new SolidColorBrush(Color.FromArgb(170, 242, 179, 61));
+
+	/// <summary>
+	/// Solid: dark, nearly opaque panels. Glass: lighter, cooler and see-through, with a pale rim.
+	/// <paramref name="opacity"/> is how opaque the panel backgrounds are (text is always fully opaque).
+	/// </summary>
+	public static void ApplyLook(bool glass, double opacity)
+	{
+		byte a = (byte)Math.Round(255 * opacity);
+		if (glass)
+		{
+			byte ga = (byte)Math.Round(255 * Math.Min(opacity, 0.82));
+			Body.GradientStops[0].Color = Color.FromArgb(ga, 58, 66, 78);
+			Body.GradientStops[1].Color = Color.FromArgb(ga, 24, 28, 36);
+			Header.Color = Color.FromArgb((byte)Math.Min(255, ga + 30), 18, 22, 30);
+			Outline.Color = Color.FromArgb(150, 200, 215, 235);
+		}
+		else
+		{
+			Body.GradientStops[0].Color = Color.FromArgb(a, 40, 44, 48);
+			Body.GradientStops[1].Color = Color.FromArgb(a, 27, 30, 33);
+			Header.Color = Color.FromArgb((byte)Math.Min(255, a + 5), 21, 23, 26);
+			Outline.Color = Color.FromArgb(170, 242, 179, 61);
+		}
+	}
 
 	/// <summary>Panel background for code that builds its own frame (same as <see cref="Body"/>).</summary>
 	public static Brush PanelBackground => Body;

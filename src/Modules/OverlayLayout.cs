@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using Hearthstone_Deck_Tracker.API;
+
+namespace BGCompanion;
+
+/// <summary>When a panel is wanted: in the menu, in the shop (recruit phase), in combat.</summary>
+[Flags]
+public enum OverlayScene
+{
+	Menu = 1,
+	Shop = 2,
+	Combat = 4,
+	Game = Shop | Combat,
+	All = Menu | Shop | Combat
+}
+
+/// <summary>
+/// Shared layout for the overlay panels, run every tick after the modules:
+/// <list type="bullet">
+/// <item>only what fits the moment (menu / shop / combat) is shown, fading in and out;</item>
+/// <item>the left-hand panels sit in one tidy column;</item>
+/// <item>one overall size for every panel;</item>
+/// <item>the panel look (opacity, solid or glass) follows the settings live.</item>
+/// </list>
+/// Everything shows while overlays are being moved.
+/// </summary>
+public static class OverlayLayout
+{
+	private class Entry
+	{
+		public WeakReference<FrameworkElement> Element;
+
+		public OverlayScene Show;
+
+		public int Column;
+
+		public bool Shown = true;
+
+		public double AppliedScale = 1.0;
+	}
+
+	private static readonly List<Entry> entries = new List<Entry>();
+
+	private static string appliedStyle;
+
+	/// <param name="column">Place in the left column (0 = top), or -1 when the panel keeps its own position.</param>
+	public static void Register(FrameworkElement element, OverlayScene show, int column = -1)
+	{
+		if (element == null)
+		{
+			return;
+		}
+		entries.RemoveAll(e => !e.Element.TryGetTarget(out var el) || el == element);
+		entries.Add(new Entry { Element = new WeakReference<FrameworkElement>(element), Show = show, Column = column });
+	}
+
+	public static OverlayScene CurrentScene
+	{
+		get
+		{
+			var game = Core.Game;
+			if (game == null || game.IsInMenu || !game.IsBattlegroundsMatch)
+			{
+				return OverlayScene.Menu;
+			}
+			return Tier7Data.InCombat() ? OverlayScene.Combat : OverlayScene.Shop;
+		}
+	}
+
+	public static void Tick()
+	{
+		var s = Settings.Instance;
+		ApplyStyle();
+		bool editing = s.editOverlays;
+		bool smart = s.smartOverlays && !editing;
+		var scene = CurrentScene;
+		double scale = Math.Max(0.6, Math.Min(1.6, s.overlayScale));
+		var column = new List<(Entry Entry, FrameworkElement Element)>();
+		foreach (var entry in entries.ToList())
+		{
+			if (!entry.Element.TryGetTarget(out var el))
+			{
+				entries.Remove(entry);
+				continue;
+			}
+			// Show or hide, with a short fade.
+			bool wanted = !smart || (entry.Show & scene) != 0;
+			if (wanted != entry.Shown)
+			{
+				entry.Shown = wanted;
+				Fade(el, wanted);
+			}
+			// One overall size on top of each panel's own size (render-only, so the panels' own layout is untouched).
+			if (Math.Abs(entry.AppliedScale - scale) > 0.001 || !(el.RenderTransform is ScaleTransform))
+			{
+				entry.AppliedScale = scale;
+				el.RenderTransform = Math.Abs(scale - 1.0) < 0.001 ? Transform.Identity : new ScaleTransform(scale, scale);
+				el.RenderTransformOrigin = new Point(0.0, 0.0);
+			}
+			if (entry.Column >= 0 && wanted && el.IsVisible && el.ActualHeight > 0)
+			{
+				column.Add((entry, el));
+			}
+		}
+		// The left column: panels one under the other, evenly spaced. While moving overlays they go free.
+		if (s.dockColumn && !editing && column.Count > 0)
+		{
+			var window = Core.OverlayWindow;
+			double left = Math.Round(s.columnX * window.Width);
+			double top = Math.Round(s.columnY * window.Height);
+			foreach (var (_, el) in column.OrderBy(c => c.Entry.Column))
+			{
+				Canvas.SetLeft(el, left);
+				Canvas.SetTop(el, top);
+				// DesiredSize includes the panel's own scale; the overall size comes on top.
+				top += Math.Round(el.DesiredSize.Height * scale) + 8.0;
+			}
+		}
+	}
+
+	private static void Fade(FrameworkElement el, bool show)
+	{
+		var anim = new DoubleAnimation(show ? 1.0 : 0.0, TimeSpan.FromMilliseconds(220))
+		{
+			EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+		};
+		// (A faded-out panel lets clicks through to the game: the overlay window skips faded elements.)
+		el.BeginAnimation(UIElement.OpacityProperty, anim);
+	}
+
+	/// <summary>Whether the element (or a parent) has been faded out.</summary>
+	public static bool IsFaded(DependencyObject d)
+	{
+		while (d != null)
+		{
+			if (d is UIElement u && u.Opacity < 0.05)
+			{
+				return true;
+			}
+			d = VisualTreeHelper.GetParent(d);
+		}
+		return false;
+	}
+
+	/// <summary>Applies the panel look (opacity, solid or glass) to the shared brushes, which updates every panel.</summary>
+	private static void ApplyStyle()
+	{
+		var s = Settings.Instance;
+		double opacity = Math.Max(0.4, Math.Min(1.0, s.panelOpacity));
+		string key = s.panelStyle + "|" + opacity.ToString("0.00");
+		if (key == appliedStyle)
+		{
+			return;
+		}
+		appliedStyle = key;
+		Theme.ApplyLook(s.panelStyle == "glass", opacity);
+	}
+}

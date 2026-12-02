@@ -192,6 +192,7 @@ public class MinionTiersModule : Module
 		};
 		OverlayExtensions.SetIsOverlayHitTestVisible(root, true);
 		Core.OverlayCanvas.Children.Add(root);
+		OverlayLayout.Register(root, OverlayScene.Shop);
 		Panel.SetZIndex(root, 900);
 		EditMode.Register(root, EditName);
 	}

@@ -349,6 +349,19 @@ public class OverlayMenu
 		{
 			Settings.Instance.showTurnCounter = on;
 		}, null, "Minion tiers"));
+		items.Children.Add(Section("LOOK"));
+		items.Children.Add(Switch("Only what's needed", instance.smartOverlays, delegate(bool on)
+		{
+			Settings.Instance.smartOverlays = on;
+		}, "Menu, shop and combat each show their own panels", null));
+		items.Children.Add(Switch("Panels in one column", instance.dockColumn, delegate(bool on)
+		{
+			Settings.Instance.dockColumn = on;
+		}, "Left-hand panels one under the other", null));
+		items.Children.Add(Switch("Glass panels", instance.panelStyle == "glass", delegate(bool on)
+		{
+			Settings.Instance.panelStyle = on ? "glass" : "solid";
+		}, "Lighter, see-through panels", null));
 		items.Children.Add(Section("STATISTICS"));
 		items.Children.Add(Switch("Top compositions", instance.showCompsPanel, delegate(bool on)
 		{

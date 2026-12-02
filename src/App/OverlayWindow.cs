@@ -150,7 +150,7 @@ namespace Hearthstone_Deck_Tracker.Windows
 							continue;
 						}
 						alive.Add(weak);
-						if (overElement || !el.IsVisible || el.ActualWidth <= 0 || !OverlayExtensions.GetIsOverlayHitTestVisible(el) || !IsAncestorOf(el))
+						if (overElement || !el.IsVisible || el.ActualWidth <= 0 || !OverlayExtensions.GetIsOverlayHitTestVisible(el) || !IsAncestorOf(el) || BGCompanion.OverlayLayout.IsFaded(el))
 						{
 							continue;
 						}

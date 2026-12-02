@@ -187,6 +187,21 @@ public class Settings
 
 	public bool autoUpdate = true;
 
+	// Overlay look and layout
+	public bool smartOverlays = true;
+
+	public bool dockColumn = true;
+
+	public double columnX = 0.008;
+
+	public double columnY = 0.16;
+
+	public double overlayScale = 1.0;
+
+	public double panelOpacity = 0.98;
+
+	public string panelStyle = "solid";
+
 	public bool autoUpdateInGame;
 
 	public bool showBattleSim = true;

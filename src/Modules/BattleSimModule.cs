@@ -128,7 +128,8 @@ public class BattleSimModule : Module
 			expanded = open;
 			table.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
 			notes.Visibility = open && notes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-			root.Opacity = open ? 1.0 : 0.6;
+			// (Dims the content; the panel itself is faded in and out by OverlayLayout.)
+			((Border)root).Child.Opacity = open ? 1.0 : 0.6;
 		}
 		// Only clickable while moving overlays, so it never blocks the game.
 		root.IsHitTestVisible = Settings.Instance.editOverlays;
@@ -188,7 +189,6 @@ public class BattleSimModule : Module
 			BorderThickness = new Thickness(1.5),
 			CornerRadius = new CornerRadius(4),
 			Width = 400,
-			Opacity = 0.6,
 			IsHitTestVisible = false
 		};
 		root.MouseLeftButtonDown += OnDown;
@@ -196,6 +196,7 @@ public class BattleSimModule : Module
 		root.MouseLeftButtonUp += OnUp;
 		root.MouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
+		OverlayLayout.Register(root, OverlayScene.Combat);
 		Panel.SetZIndex(root, 4000);
 		EditMode.Register(root, EditName);
 		expanded = false;
@@ -253,11 +254,40 @@ public class BattleSimModule : Module
 
 	private static string Pct(double v, bool done) => (v * 100).ToString(done ? "0.#" : "0", CultureInfo.InvariantCulture) + "%";
 
+	/// <summary>Final odds count up to their value instead of jumping (only for finished numbers like "62.5%").</summary>
+	private static void CountUp(TextBlock block, string finalText)
+	{
+		var m = System.Text.RegularExpressions.Regex.Match(finalText ?? "", @"^(\D*)(\d+(?:\.\d)?)%$");
+		if (!m.Success || !finalText.Contains("."))
+		{
+			return;
+		}
+		string prefix = m.Groups[1].Value;
+		double target = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+		var started = DateTime.Now;
+		var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+		timer.Tick += delegate
+		{
+			double t = Math.Min(1.0, (DateTime.Now - started).TotalMilliseconds / 450.0);
+			double eased = 1 - Math.Pow(1 - t, 3);
+			block.Text = prefix + (target * eased).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+			if (t >= 1.0)
+			{
+				block.Text = finalText;
+				timer.Stop();
+			}
+		};
+		block.Text = prefix + "0.0%";
+		timer.Start();
+	}
+
 	private void Column(int col, string label, string value, Brush labelBrush, Brush background, double size)
 	{
 		var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
 		p.Children.Add(new TextBlock { Text = label, FontSize = 12, FontWeight = FontWeights.Bold, Foreground = labelBrush, HorizontalAlignment = HorizontalAlignment.Center });
-		p.Children.Add(new TextBlock { Text = value, FontSize = size, FontWeight = FontWeights.Bold, Foreground = size > 16 ? Brushes.White : Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
+		var number = new TextBlock { Text = value, FontSize = size, FontWeight = FontWeights.Bold, Foreground = size > 16 ? Brushes.White : Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+		p.Children.Add(number);
+		CountUp(number, value);
 		var cell = new Border { Background = background, Padding = new Thickness(0, 6, 0, 8), Child = p, BorderBrush = Brushes.Black, BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0) };
 		Grid.SetColumn(cell, col);
 		table.Children.Add(cell);

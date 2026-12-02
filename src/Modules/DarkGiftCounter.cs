@@ -174,6 +174,7 @@ public class DarkGiftCounter
 		root.MouseLeftButtonUp += OnUp;
 		root.MouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
+		OverlayLayout.Register(root, OverlayScene.Shop);
 		Panel.SetZIndex(root, 1000);
 		EditMode.Register(root, "Dark Gift counter");
 	}
@@ -329,7 +330,8 @@ public class DarkGiftCounter
 	private void Render(int usesLeft, bool locked)
 	{
 		bool flag = EditMode.On;
-		root.Opacity = ((!flag && (locked || captionOverride != null)) ? 0.55 : 1.0);
+		// (Dims the content; the panel itself is faded in and out by OverlayLayout.)
+		root.Child.Opacity = ((!flag && (locked || captionOverride != null)) ? 0.55 : 1.0);
 		int num = Math.Min(5, Math.Max(Settings.Instance.darkGiftMaxUses, usesLeft));
 		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
 		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
