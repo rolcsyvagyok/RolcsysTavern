@@ -62,6 +62,7 @@ public partial class LeaderBoardPanel : UserControl
 	public LeaderBoardPanel()
 	{
 		InitializeComponent();
+		UseTheme();
 		base.Visibility = Visibility.Hidden;
 		Card.SizeChanged += delegate
 		{
@@ -91,6 +92,31 @@ public partial class LeaderBoardPanel : UserControl
 		EditMode.Register(LeaderGrid, "Team MMR");
 	}
 
+	/// <summary>The theme's shared colours (they change live with the theme) instead of the fixed gold ones.</summary>
+	private void UseTheme()
+	{
+		Card.Background = Theme.Body;
+		Card.BorderBrush = Theme.Outline;
+		Header.Background = Theme.Header;
+		Header.BorderBrush = Theme.GoldLine;
+		TitleText.Foreground = Theme.Text;
+		RegionText.Foreground = Theme.Muted;
+		AverageText.Foreground = Theme.Muted;
+		MessageText.Foreground = Theme.Muted;
+		TitleHex.Stroke = Theme.Gold;
+		TitleHex.Fill = Theme.AccentFaint;
+		Resources["Line"] = Theme.GoldLine;
+		RefreshGlow();
+	}
+
+	private void RefreshGlow()
+	{
+		if ((TitleHex?.Parent as UIElement)?.Effect is System.Windows.Media.Effects.DropShadowEffect glow && glow.Color != Theme.GoldColor && !glow.IsFrozen)
+		{
+			glow.Color = Theme.GoldColor;
+		}
+	}
+
 	public void EditPreview(bool on)
 	{
 		if (on && !previewing)
@@ -109,6 +135,7 @@ public partial class LeaderBoardPanel : UserControl
 
 	public void DisplayEntries(IList<PanelEntry> entries, string region, bool teams)
 	{
+		RefreshGlow();
 		string below = ((region == "CN") ? "–" : "<8000");
 		List<PanelEntry> source = (from e in entries
 			orderby e.Mmr descending, e.Name

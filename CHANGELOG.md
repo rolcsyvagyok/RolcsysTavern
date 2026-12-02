@@ -3,7 +3,8 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.11
-- Panels are no longer all stacked on the left: each one goes back to where you put it, and can be moved again ("Move overlays").
+- Panels are no longer all stacked on the left: comps go back to the right, match history to the left, and they can be moved again ("Move overlays").
+- The Team MMR panel follows the theme.
 - "Panels in one column" (Settings, Look) is now off by default; when on, dragging any of its panels moves the whole column.
 
 ## 2.6.10

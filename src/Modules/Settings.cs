@@ -270,10 +270,14 @@ public class Settings
 			}
 			// 2.6.5: the battle odds moved to the very top of the screen.
 			// 2.6.11: panels are free again by default (the column put everything on the left and kept it there).
-			if (_settings.dockLayout < 1)
+			if (_settings.dockLayout < 2)
 			{
-				_settings.dockLayout = 1;
+				// Back to the default spots: comps (and partner's Dark Discovery) on the right, match history on the left.
+				_settings.dockLayout = 2;
 				_settings.dockColumn = false;
+				_settings.compsLeft = _settings.compsTop = -1.0;
+				_settings.partnerGiftsLeft = _settings.partnerGiftsTop = -1.0;
+				_settings.sessionOverlayLeft = _settings.sessionOverlayTop = -1.0;
 			}
 			if (_settings.battleSimLayout < 1)
 			{

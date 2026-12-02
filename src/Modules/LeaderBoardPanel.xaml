@@ -20,7 +20,7 @@
           <Setter.Value>
             <ControlTemplate TargetType="{x:Type Button}">
               <Grid>
-                <Polygon Name="Hex" Points="9,0.6 17.4,5.3 17.4,14.7 9,19.4 0.6,14.7 0.6,5.3" Fill="#D01C2022" StrokeThickness="1.2" StrokeLineJoin="Round" Stroke="{StaticResource Line}" />
+                <Polygon Name="Hex" Points="9,0.6 17.4,5.3 17.4,14.7 9,19.4 0.6,14.7 0.6,5.3" Fill="#D01C2022" StrokeThickness="1.2" StrokeLineJoin="Round" Stroke="{DynamicResource Line}" />
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Grid>
               <ControlTemplate.Triggers>
@@ -53,7 +53,7 @@
                   <UIElement.Effect>
                     <DropShadowEffect Color="#F2B33D" BlurRadius="6" ShadowDepth="0" Opacity="0.6" />
                   </UIElement.Effect>
-                  <Polygon Points="7,0.7 13.3,4.3 13.3,11.7 7,15.3 0.7,11.7 0.7,4.3" Stroke="{StaticResource Accent}" StrokeThickness="1.4" StrokeLineJoin="Round" Fill="#40F2B33D" />
+                  <Polygon x:Name="TitleHex" Points="7,0.7 13.3,4.3 13.3,11.7 7,15.3 0.7,11.7 0.7,4.3" Stroke="{StaticResource Accent}" StrokeThickness="1.4" StrokeLineJoin="Round" Fill="#40F2B33D" />
                   <Polygon Points="7,4.6 10,6.3 10,9.7 7,11.4 4,9.7 4,6.3" Fill="{StaticResource Accent}" />
                 </Grid>
                 <TextBlock Name="TitleText" Text="MMR" Foreground="{StaticResource TextMain}" FontSize="13" FontFamily="/RolcsysTavern;component/Fonts/#ChunkFive" VerticalAlignment="Center">
