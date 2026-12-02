@@ -38,6 +38,81 @@ namespace RolcsysBGHelper.App
 		public static bool Checking => busy;
 
 		/// <summary>The notes of one version from the CHANGELOG built into the app (only the important changes).</summary>
+		/// <summary>
+		/// The latest release without GitHub's API: the "latest release" page redirects to its tag, the download sits
+		/// at a fixed address, and the notes come from that version's CHANGELOG.md. Answers in the API's shape.
+		/// </summary>
+		private static async Task<string> FromWebPages()
+		{
+			using var noRedirect = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
+			noRedirect.DefaultRequestHeaders.UserAgent.ParseAdd("RolcsysTavern/" + BGCompanionPlugin.PluginVersion);
+			string tag;
+			using (var latest = await noRedirect.GetAsync($"https://github.com/{Repository}/releases/latest").ConfigureAwait(false))
+			{
+				string location = latest.Headers.Location?.ToString() ?? "";
+				int at = location.LastIndexOf("/tag/", StringComparison.Ordinal);
+				if (at < 0)
+				{
+					throw new Exception("GitHub is busy right now, try again in a while");
+				}
+				tag = Uri.UnescapeDataString(location.Substring(at + 5));
+			}
+			string download = $"https://github.com/{Repository}/releases/download/{tag}/{AssetName}";
+			var assets = new System.Collections.Generic.List<object>();
+			using (var head = await noRedirect.SendAsync(new HttpRequestMessage(HttpMethod.Head, download)).ConfigureAwait(false))
+			{
+				// A ready download redirects to the file; 404 = still being built.
+				if ((int)head.StatusCode >= 300 && (int)head.StatusCode < 400 || head.IsSuccessStatusCode)
+				{
+					assets.Add(new System.Collections.Generic.Dictionary<string, object> { ["name"] = AssetName, ["browser_download_url"] = download });
+				}
+			}
+			string notes = null;
+			try
+			{
+				using var plain = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+				string changelog = await plain.GetStringAsync($"https://raw.githubusercontent.com/{Repository}/{tag}/CHANGELOG.md").ConfigureAwait(false);
+				notes = Section(changelog, ParseVersion(tag));
+			}
+			catch
+			{
+			}
+			var release = new System.Collections.Generic.Dictionary<string, object> { ["tag_name"] = tag, ["body"] = notes ?? "", ["assets"] = assets.ToArray() };
+			var sb = new System.Text.StringBuilder();
+			BGCompanion.Json.Write(sb, release, 5);
+			Log.Core.Info($"update check: GitHub's API is limiting requests, used the release pages ({tag})");
+			return sb.ToString();
+		}
+
+		/// <summary>The lines of one version's section of a CHANGELOG.md.</summary>
+		private static string Section(string changelog, Version version)
+		{
+			if (version == null)
+			{
+				return null;
+			}
+			string wanted = $"## {version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
+			var lines = new System.Collections.Generic.List<string>();
+			bool inside = false;
+			foreach (string raw in changelog.Replace("\r\n", "\n").Split('\n'))
+			{
+				if (raw.StartsWith("## ", StringComparison.Ordinal))
+				{
+					if (inside)
+					{
+						break;
+					}
+					inside = raw.Trim() == wanted;
+					continue;
+				}
+				if (inside && raw.Trim().Length > 0)
+				{
+					lines.Add(raw.TrimEnd());
+				}
+			}
+			return lines.Count > 0 ? string.Join("\n", lines) : null;
+		}
+
 		public static string NotesFor(Version version)
 		{
 			try
@@ -115,7 +190,8 @@ namespace RolcsysBGHelper.App
 				client.DefaultRequestHeaders.UserAgent.ParseAdd("RolcsysTavern/" + BGCompanionPlugin.PluginVersion);
 				client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 				// The check itself gives up after 15 seconds (the download may take longer).
-				string json;
+				string json = null;
+				bool limited = false;
 				using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(15)))
 				{
 					HttpResponseMessage answer;
@@ -136,13 +212,22 @@ namespace RolcsysBGHelper.App
 							Status = $"no update ({BGCompanionPlugin.PluginVersion} is the latest)";
 							return userAsked ? "No update: you have the latest version." : null;
 						}
-						if ((int)answer.StatusCode == 403)
+						// GitHub's API allows 60 checks an hour per internet connection (shared by everyone behind it):
+						// when it says no, ask the normal GitHub pages instead, which have no such limit.
+						if ((int)answer.StatusCode == 403 || (int)answer.StatusCode == 429)
 						{
-							throw new Exception("GitHub is limiting requests right now, try again in a while");
+							limited = true;
 						}
-						answer.EnsureSuccessStatusCode();
-						json = await answer.Content.ReadAsStringAsync().ConfigureAwait(false);
+						else
+						{
+							answer.EnsureSuccessStatusCode();
+							json = await answer.Content.ReadAsStringAsync().ConfigureAwait(false);
+						}
 					}
+				}
+				if (limited)
+				{
+					json = await FromWebPages().ConfigureAwait(false);
 				}
 				if (!(MiniJson.Parse(json) is System.Collections.Generic.Dictionary<string, object> release))
 				{

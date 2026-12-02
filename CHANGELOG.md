@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.6
+- Update check no longer stops at "GitHub is limiting requests": it then checks GitHub's release page instead.
+
 ## 2.6.5
 - Share your comps list with a friend: Settings, Overlays, Top compositions: "Share as file" / "Import file", or "Copy" / "Paste" (e.g. through Discord).
 - A rating of 0 (start of a season) shows as 0 instead of a dash; right after a game the current rating shows "…" until the new one arrives.
