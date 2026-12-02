@@ -5,6 +5,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 ## 2.6.4
 - The turn counter shows when the next Timewarp opens (gold the turn before).
 - The board at the top is a little see-through.
+- Minions have a thinner, darker frame, so it no longer looks like a Divine Shield.
 
 ## 2.6.3
 - The board at the top keeps the same size for every player.

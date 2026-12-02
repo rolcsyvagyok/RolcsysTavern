@@ -111,9 +111,10 @@ namespace RolcsysBGHelper.App
 
 		private static void Border(DrawingContext dc, bool gold)
 		{
-			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(200, 0, 0, 0)), 18), Portrait, 93, 126);
-			dc.DrawEllipse(null, new Pen(Metal(gold), 12), Portrait, 93, 126);
-			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), 1.5), Portrait, 87.5, 120.5);
+			// A thin dark rim (a thick light one read as a divine shield); gold keeps its metal.
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(220, 0, 0, 0)), 8), Portrait, 90, 123);
+			var rim = gold ? Metal(true) : new SolidColorBrush(Color.FromRgb(58, 52, 48));
+			dc.DrawEllipse(null, new Pen(rim, gold ? 5 : 4), Portrait, 90, 123);
 		}
 
 		private static void Gem(DrawingContext dc, Point center, Color light, Color dark, bool gold)
