@@ -89,25 +89,41 @@ public static class Theme
 	/// Solid: dark, nearly opaque panels. Glass: lighter, cooler and see-through, with a pale rim.
 	/// <paramref name="opacity"/> is how opaque the panel backgrounds are (text is always fully opaque).
 	/// </summary>
+	/// <summary>Changes a shared brush's colour (skipped if something has locked it, instead of failing).</summary>
+	private static void Set(SolidColorBrush brush, Color color)
+	{
+		if (!brush.IsFrozen)
+		{
+			brush.Color = color;
+		}
+		else if (!warnedLocked)
+		{
+			warnedLocked = true;
+			Log.Core.Warn("theme: a shared colour is locked (used in a template?), it keeps its old colour");
+		}
+	}
+
+	private static bool warnedLocked;
+
 	public static void ApplyLook(bool glass, double opacity, string theme = "classic")
 	{
 		var p = PaletteFor(theme);
 		accent = p.Accent;
-		Gold.Color = p.Accent;
-		GoldSoft.Color = AccentAlpha(85);
-		GoldLine.Color = AccentAlpha(144);
-		AccentFaint.Color = AccentAlpha(40);
-		AccentMid.Color = AccentAlpha(60);
-		AccentStrong.Color = AccentAlpha(150);
-		RowHover.Color = AccentAlpha(56);
-		Text.Color = p.Text;
-		Muted.Color = p.Muted;
-		Line.Color = p.Line;
-		WinBg.Color = p.Bg;
-		WinSide.Color = p.Side;
-		WinCard.Color = p.Card;
-		WinCardLine.Color = p.CardLine;
-		WinHover.Color = p.Hover;
+		Set(Gold, p.Accent);
+		Set(GoldSoft, AccentAlpha(85));
+		Set(GoldLine, AccentAlpha(144));
+		Set(AccentFaint, AccentAlpha(40));
+		Set(AccentMid, AccentAlpha(60));
+		Set(AccentStrong, AccentAlpha(150));
+		Set(RowHover, AccentAlpha(56));
+		Set(Text, p.Text);
+		Set(Muted, p.Muted);
+		Set(Line, p.Line);
+		Set(WinBg, p.Bg);
+		Set(WinSide, p.Side);
+		Set(WinCard, p.Card);
+		Set(WinCardLine, p.CardLine);
+		Set(WinHover, p.Hover);
 		byte a = (byte)Math.Round(255 * opacity);
 		Color Lift(Color c, int by) => Color.FromRgb((byte)Math.Min(255, c.R + by), (byte)Math.Min(255, c.G + by), (byte)Math.Min(255, c.B + by));
 		if (glass)
@@ -116,17 +132,17 @@ public static class Theme
 			byte ga = (byte)Math.Round(255 * Math.Min(opacity, 0.82));
 			var top = Lift(p.BodyTop, 18);
 			var bottom = Lift(p.BodyBottom, 6);
-			Body.GradientStops[0].Color = Color.FromArgb(ga, top.R, top.G, top.B);
-			Body.GradientStops[1].Color = Color.FromArgb(ga, bottom.R, bottom.G, bottom.B);
-			Header.Color = Color.FromArgb((byte)Math.Min(255, ga + 30), p.Head.R, p.Head.G, p.Head.B);
-			Outline.Color = Color.FromArgb(150, 200, 215, 235);
+			if (!Body.IsFrozen) Body.GradientStops[0].Color = Color.FromArgb(ga, top.R, top.G, top.B);
+			if (!Body.IsFrozen) Body.GradientStops[1].Color = Color.FromArgb(ga, bottom.R, bottom.G, bottom.B);
+			Set(Header, Color.FromArgb((byte)Math.Min(255, ga + 30), p.Head.R, p.Head.G, p.Head.B));
+			Set(Outline, Color.FromArgb(150, 200, 215, 235));
 		}
 		else
 		{
-			Body.GradientStops[0].Color = Color.FromArgb(a, p.BodyTop.R, p.BodyTop.G, p.BodyTop.B);
-			Body.GradientStops[1].Color = Color.FromArgb(a, p.BodyBottom.R, p.BodyBottom.G, p.BodyBottom.B);
-			Header.Color = Color.FromArgb((byte)Math.Min(255, a + 5), p.Head.R, p.Head.G, p.Head.B);
-			Outline.Color = p.Outline;
+			if (!Body.IsFrozen) Body.GradientStops[0].Color = Color.FromArgb(a, p.BodyTop.R, p.BodyTop.G, p.BodyTop.B);
+			if (!Body.IsFrozen) Body.GradientStops[1].Color = Color.FromArgb(a, p.BodyBottom.R, p.BodyBottom.G, p.BodyBottom.B);
+			Set(Header, Color.FromArgb((byte)Math.Min(255, a + 5), p.Head.R, p.Head.G, p.Head.B));
+			Set(Outline, p.Outline);
 		}
 	}
 

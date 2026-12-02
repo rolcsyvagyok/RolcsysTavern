@@ -970,20 +970,21 @@ namespace RolcsysBGHelper.App
 			label.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold });
 			var border = new FrameworkElementFactory(typeof(Border));
 			border.Name = "bd";
-			border.SetValue(Border.BackgroundProperty, bg);
+			// The colours are set on the button (not in the template): a brush put into a template gets locked,
+			// and the theme's brushes must stay changeable.
+			border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
 			border.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
 			border.SetValue(Border.PaddingProperty, new Thickness(14, 8, 14, 8));
 			var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
 			presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
 			border.AppendChild(presenter);
 			var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
-			var over = new Trigger { Property = IsMouseOverProperty, Value = true };
-			over.Setters.Add(new Setter(Border.BackgroundProperty, hover, "bd"));
-			template.Triggers.Add(over);
 			var disabled = new Trigger { Property = IsEnabledProperty, Value = false };
 			disabled.Setters.Add(new Setter(OpacityProperty, 0.5));
 			template.Triggers.Add(disabled);
-			var button = new Button { Content = label, Template = template, Foreground = fg, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 8, 8), FontFamily = Ui, FontSize = 13 };
+			var button = new Button { Content = label, Template = template, Background = bg, Foreground = fg, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 8, 8), FontFamily = Ui, FontSize = 13 };
+			button.MouseEnter += delegate { button.Background = hover; };
+			button.MouseLeave += delegate { button.Background = bg; };
 			button.Click += delegate { click?.Invoke(); };
 			return button;
 		}
