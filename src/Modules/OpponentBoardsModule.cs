@@ -411,7 +411,7 @@ public class OpponentBoardsModule : Module
 	{
 		double scale = Math.Max(0.6, Math.Min(2.0, Settings.Instance.opponentBoardScale));
 		double h = Core.OverlayWindow.Height;
-		double minionWidth = Math.Max(56.0, h * (players.Count > 1 ? 0.068 : 0.08));
+		double minionWidth = Math.Max(52.0, h * (players.Count > 1 ? 0.064 : 0.075));
 		var rows = new StackPanel { Margin = new Thickness(14, 8, 14, 10) };
 		for (int i = 0; i < players.Count; i++)
 		{
@@ -445,7 +445,7 @@ public class OpponentBoardsModule : Module
 		var (name, mmr) = LobbyInfo.Player(pid) ?? (null, 0);
 		string heroName = Tier7Data.HeroName(hero.CardId) ?? hero.Name;
 		// Same size every time (a full board's worth), whatever the board, so the band never jumps around.
-		var grid = new Grid { Height = Math.Round(minionWidth * 1.02 + 4), Width = 210 + Math.Round(7 * minionWidth * 1.06) };
+		var grid = new Grid { Height = Math.Round(MinionView.HeightFor(minionWidth) + 6), Width = 210 + Math.Round(7 * minionWidth * 1.08) };
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
 		grid.ColumnDefinitions.Add(new ColumnDefinition());
 		var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
@@ -490,7 +490,7 @@ public class OpponentBoardsModule : Module
 			foreach (var m in snap.Board)
 			{
 				var minion = MinionView.Create(m, minionWidth);
-				minion.Margin = new Thickness(minionWidth * 0.03, 0, minionWidth * 0.03, 0);
+				minion.Margin = new Thickness(minionWidth * 0.04, 0, minionWidth * 0.04, 0);
 				row.Children.Add(minion);
 			}
 			boardView = row;

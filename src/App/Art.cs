@@ -111,10 +111,33 @@ namespace RolcsysBGHelper.App
 
 		private static void Border(DrawingContext dc, bool gold)
 		{
-			// A thin dark rim (a thick light one read as a divine shield); gold keeps its metal.
-			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(220, 0, 0, 0)), 8), Portrait, 90, 123);
-			var rim = gold ? Metal(true) : new SolidColorBrush(Color.FromRgb(58, 52, 48));
-			dc.DrawEllipse(null, new Pen(rim, gold ? 5 : 4), Portrait, 90, 123);
+			// Like the game's: a dark shadow round the edge of the picture, then a bevelled stone rim (gold for
+			// golden minions) - dark and narrow enough not to look like a Divine Shield.
+			var vignette = new RadialGradientBrush(new GradientStopCollection
+			{
+				new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.0),
+				new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.78),
+				new GradientStop(Color.FromArgb(150, 0, 0, 0), 1.0)
+			});
+			dc.DrawEllipse(vignette, null, Portrait, 87.5, 120.5);
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(170, 0, 0, 0)), 15), Portrait, 92, 125);
+			var rim = gold
+				? new LinearGradientBrush(new GradientStopCollection
+				{
+					new GradientStop(Color.FromRgb(255, 233, 150), 0.0),
+					new GradientStop(Color.FromRgb(214, 158, 48), 0.5),
+					new GradientStop(Color.FromRgb(120, 76, 12), 1.0)
+				}, new Point(0, 0), new Point(0, 1))
+				: new LinearGradientBrush(new GradientStopCollection
+				{
+					new GradientStop(Color.FromRgb(150, 136, 118), 0.0),
+					new GradientStop(Color.FromRgb(96, 84, 70), 0.5),
+					new GradientStop(Color.FromRgb(48, 40, 34), 1.0)
+				}, new Point(0, 0), new Point(0, 1));
+			dc.DrawEllipse(null, new Pen(rim, gold ? 8 : 7), Portrait, 91.5, 124.5);
+			// Bevel: a light line on the outer edge, a dark one where the rim meets the picture.
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(gold ? (byte)150 : (byte)90, 255, 255, 255)), 1.2), Portrait, 95, 128);
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(230, 10, 8, 6)), 2), Portrait, 87.8, 120.8);
 		}
 
 		private static void Gem(DrawingContext dc, Point center, Color light, Color dark, bool gold)
@@ -124,10 +147,32 @@ namespace RolcsysBGHelper.App
 			dc.DrawEllipse(fill, new Pen(gold ? Metal(true) : new SolidColorBrush(Color.FromRgb(40, 30, 24)), gold ? 7 : 5), center, 34, 34);
 		}
 
+		/// <summary>The health gem: a drop, as in the game.</summary>
+		private static void Drop(DrawingContext dc, Point c, Color light, Color dark, bool gold)
+		{
+			StreamGeometry Shape(double dx, double dy, double r)
+			{
+				var g = new StreamGeometry();
+				using (var ctx = g.Open())
+				{
+					var tip = new Point(c.X + dx, c.Y + dy - r * 1.55);
+					ctx.BeginFigure(tip, true, true);
+					ctx.BezierTo(new Point(c.X + dx + r * 0.35, c.Y + dy - r * 1.05), new Point(c.X + dx + r, c.Y + dy - r * 0.55), new Point(c.X + dx + r, c.Y + dy), true, true);
+					ctx.ArcTo(new Point(c.X + dx - r, c.Y + dy), new Size(r, r), 0, true, SweepDirection.Clockwise, true, true);
+					ctx.BezierTo(new Point(c.X + dx - r, c.Y + dy - r * 0.55), new Point(c.X + dx - r * 0.35, c.Y + dy - r * 1.05), tip, true, true);
+				}
+				g.Freeze();
+				return g;
+			}
+			var fill = new RadialGradientBrush(light, dark) { GradientOrigin = new Point(0.35, 0.45), Center = new Point(0.45, 0.55) };
+			dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(160, 0, 0, 0)), null, Shape(2, 3, 37));
+			dc.DrawGeometry(fill, new Pen(gold ? Metal(true) : new SolidColorBrush(Color.FromRgb(40, 30, 24)), gold ? 7 : 5), Shape(0, 0, 34));
+		}
+
 		private static void Stats(DrawingContext dc, bool gold)
 		{
 			Gem(dc, new Point(94, 248), Color.FromRgb(255, 222, 92), Color.FromRgb(196, 120, 0), gold);
-			Gem(dc, new Point(206, 250), Color.FromRgb(255, 96, 80), Color.FromRgb(140, 18, 14), gold);
+			Drop(dc, new Point(206, 250), Color.FromRgb(255, 96, 80), Color.FromRgb(140, 18, 14), gold);
 		}
 
 		private static void Taunt(DrawingContext dc, bool gold)

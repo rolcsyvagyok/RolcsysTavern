@@ -23,6 +23,11 @@ public static class MinionView
 
 	private static readonly Brush StatRed = Frozen(Color.FromRgb(240, 64, 64));
 
+	private static readonly Brush ArtBacking = Frozen(Color.FromRgb(28, 24, 22));
+
+	/// <summary>Height of a minion made with <see cref="Create"/> for a given width.</summary>
+	public static double HeightFor(double width) => width * 296.0 / 216.0;
+
 	private static readonly Dictionary<string, ImageSource> art = new Dictionary<string, ImageSource>();
 
 	private static string dataUris;
@@ -38,14 +43,22 @@ public static class MinionView
 		{
 			Layer(canvas, m.Golden ? "Minion/taunt_premium.png" : "Minion/taunt.png");
 		}
+		// The art a bit larger than the oval, so the creature fills it (the square pictures have empty corners);
+		// a dark backing behind it in case the picture is still loading.
+		var backing = new System.Windows.Shapes.Ellipse { Width = 174.0, Height = 240.0, Fill = ArtBacking };
+		Canvas.SetLeft(backing, 41.0);
+		Canvas.SetTop(backing, 8.0);
+		canvas.Children.Add(backing);
 		Image image = new Image
 		{
-			Width = 256.0,
-			Height = 256.0,
-			Source = Art(m.NormalId ?? m.CardId),
-			Clip = new EllipseGeometry(new Point(128.0, 128.0), 87.0, 120.0),
+			Width = 284.0,
+			Height = 284.0,
+			Source = ArtCache.Art(m.NormalId ?? m.CardId) ?? Art(m.NormalId ?? m.CardId),
+			Clip = new EllipseGeometry(new Point(142.0, 142.0), 87.0, 120.0),
 			Stretch = Stretch.UniformToFill
 		};
+		Canvas.SetLeft(image, -14.0);
+		Canvas.SetTop(image, -6.0);
 		RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
 		canvas.Children.Add(image);
 		Layer(canvas, m.Golden ? "Minion/border_premium.png" : "Minion/border.png");
@@ -109,11 +122,13 @@ public static class MinionView
 			Canvas.SetTop(element, 40.0);
 			canvas.Children.Add(element);
 		}
+		// Only the minion itself (tier badge to stat gems), without the empty sides of the 256 square, so
+		// "width" is the minion's real size and neighbours sit close without overlapping.
+		canvas.Margin = new Thickness(-20.0, 40.0, -20.0, -4.0);
 		Grid grid = new Grid
 		{
-			Width = 256.0,
-			Height = 256.0,
-			Margin = new Thickness(0.0, 42.0, 0.0, 20.0)
+			Width = 216.0,
+			Height = 296.0
 		};
 		grid.Children.Add(canvas);
 		return new Viewbox
@@ -130,12 +145,12 @@ public static class MinionView
 		WrapPanel wrapPanel = new WrapPanel
 		{
 			Orientation = Orientation.Horizontal,
-			Margin = new Thickness(minionWidth * 0.075, 0.0, minionWidth * 0.075, 0.0)
+			Margin = new Thickness(0.0)
 		};
 		foreach (BoardMinion item in board)
 		{
 			FrameworkElement frameworkElement = Create(item, minionWidth);
-			frameworkElement.Margin = new Thickness((0.0 - minionWidth) * 0.075, 0.0, (0.0 - minionWidth) * 0.075, 2.0);
+			frameworkElement.Margin = new Thickness(minionWidth * 0.04, 0.0, minionWidth * 0.04, 2.0);
 			wrapPanel.Children.Add(frameworkElement);
 		}
 		return wrapPanel;
@@ -163,8 +178,8 @@ public static class MinionView
 	{
 		Brush fill = ((baseValue > 0 && value > baseValue) ? StatGreen : ((baseValue > 0 && value < baseValue) ? StatRed : StatWhite));
 		string text = StatText(value);
-		FrameworkElement frameworkElement = Theme.CenteredText(text, Theme.TitleFont, 56.0, fill, outline: true, null, 8.0);
-		double num = ((text.Length >= 4) ? 0.64 : ((text.Length == 3) ? 0.8 : 1.0));
+		FrameworkElement frameworkElement = Theme.CenteredText(text, Theme.TitleFont, 54.0, fill, outline: true, null, 8.0);
+		double num = ((text.Length >= 4) ? 0.6 : ((text.Length == 3) ? 0.76 : 1.0));
 		if (num < 1.0)
 		{
 			frameworkElement.RenderTransform = new ScaleTransform(num, 1.0);

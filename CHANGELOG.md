@@ -3,6 +3,7 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.5
+- Minions on the boards look closer to the game: bevelled frame, health drop, the picture fills the oval; bigger and less cramped.
 - Battle odds count the minions in your hand (Choral / Timewarped Mrrrglr, Diremuck Forager and other hand-buff murlocs were simulated with an empty hand).
 - Comps show their key minions and add-ons.
 - Battle odds sit at the very top of the screen. After a fight, move the mouse to the top to see your odds again; or set them to always open (in-game menu, "Odds always open").
