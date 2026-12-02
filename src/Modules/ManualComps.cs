@@ -14,13 +14,13 @@ namespace BGCompanion;
 public static class ManualComps
 {
 	private const string DefaultList =
-		"# Top compositions: tier | tribe | name | key minions (English card names, comma separated)\r\n" +
+		"# Top compositions: tier | tribe | name | key minions | add-ons (English card names, comma separated)\r\n" +
 		"# Lines starting with # are ignored. The tracker re-reads this file when it changes.\r\n" +
 		"S | Undead | APM Undead |\r\n" +
 		"S | Elemental | Living Azerite | Living Azerite\r\n" +
 		"S | Quilboar | APM Shop Buff |\r\n" +
 		"S | Murloc | Keyword Murlocs |\r\n" +
-		"S | Beast | Tasty Lobstah | Tasty Lobstah\r\n" +
+		"S | Beast | Tasty Lobstah | Tasty Lobster\r\n" +
 		"A | Mech | APM Magnetic |\r\n" +
 		"A | Undead | Attack Scaling |\r\n" +
 		"A | Beast | Leviathan |\r\n" +
@@ -130,11 +130,49 @@ public static class ManualComps
 			{
 				continue;
 			}
-			lines[i] = parts[0].Trim() + " | " + parts[1].Trim() + " | " + parts[2].Trim() + " | " + string.Join(", ", names);
+			lines[i] = parts[0].Trim() + " | " + parts[1].Trim() + " | " + parts[2].Trim() + " | " + string.Join(", ", names) + (parts.Length > 4 ? " | " + parts[4].Trim() : "");
 			File.WriteAllLines(FilePath, lines);
 			lastCheck = DateTime.MinValue;
 			Log.Core.Info("comps: key minions of " + compName + " set from the board: " + string.Join(", ", names));
 			return;
+		}
+	}
+
+	private static Dictionary<string, Hearthstone_Deck_Tracker.Hearthstone.Card> poolByName;
+
+	private static int poolCount = -1;
+
+	/// <summary>The Battlegrounds minion with this name (the game has other cards with the same names).</summary>
+	private static Hearthstone_Deck_Tracker.Hearthstone.Card Find(string name)
+	{
+		if (poolByName == null || poolCount != RolcsysBGHelper.Game.CardDb.Count)
+		{
+			poolCount = RolcsysBGHelper.Game.CardDb.Count;
+			poolByName = new Dictionary<string, Hearthstone_Deck_Tracker.Hearthstone.Card>(StringComparer.OrdinalIgnoreCase);
+			foreach (var c in RolcsysBGHelper.Game.CardDb.All.Where(c => c.IsBaconPoolMinion && !string.IsNullOrEmpty(c.Name)).OrderBy(c => c.DbfId))
+			{
+				if (!poolByName.ContainsKey(c.Name))
+				{
+					poolByName[c.Name] = c;
+				}
+			}
+		}
+		return poolByName.TryGetValue(name, out var card) ? card : RolcsysBGHelper.Game.CardDb.ByName(name);
+	}
+
+	/// <summary>Splits "A, B, C" into names, keeping names that contain a comma ("Malchezaar, Prince of Dance").</summary>
+	private static IEnumerable<string> Names(string text)
+	{
+		var tokens = text.Split(',').Select(n => n.Trim()).Where(n => n.Length > 0).ToList();
+		for (int i = 0; i < tokens.Count; i++)
+		{
+			if (i + 1 < tokens.Count && Find(tokens[i] + ", " + tokens[i + 1]) != null)
+			{
+				yield return tokens[i] + ", " + tokens[i + 1];
+				i++;
+				continue;
+			}
+			yield return tokens[i];
 		}
 	}
 
@@ -162,16 +200,19 @@ public static class ManualComps
 				Letter = tier > 0 ? letter.Substring(0, 1) : null,
 				PrimaryTribe = Tribes.TryGetValue(parts[1], out int race) ? race : 0
 			};
-			if (parts.Length > 3)
+			// Column 4: key (core) minions; column 5 (optional): add-ons that go well with them.
+			for (int col = 3; col <= 4 && col < parts.Length; col++)
 			{
-				foreach (string name in parts[3].Split(',').Select(n => n.Trim()).Where(n => n.Length > 0))
+				var ids = col == 3 ? comp.Core : comp.Addon;
+				var cards = col == 3 ? comp.CoreCards : comp.AddonCards;
+				foreach (string name in Names(parts[col]))
 				{
-					var card = RolcsysBGHelper.Game.CardDb.ByName(name);
-					if (card == null || !comp.Core.Add(card.DbfId))
+					var card = Find(name);
+					if (card == null || comp.Core.Contains(card.DbfId) || !ids.Add(card.DbfId))
 					{
 						continue;
 					}
-					comp.CoreCards.Add(new GuideCard { Dbf = card.DbfId, Id = card.Id, Name = card.Name, Tier = card.TechLevel, Attack = card.Attack, Health = card.Health });
+					cards.Add(new GuideCard { Dbf = card.DbfId, Id = card.Id, Name = card.Name, Tier = card.TechLevel, Attack = card.Attack, Health = card.Health });
 				}
 			}
 			comp.RepId = comp.CoreCards.FirstOrDefault()?.Id;

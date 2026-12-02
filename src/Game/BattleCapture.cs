@@ -461,7 +461,14 @@ namespace RolcsysBGHelper.Game
 					["questRewards"] = questRewards,
 					["questRewardEntities"] = new List<object>(),
 					["questEntities"] = new List<object>(),
-					["hand"] = new List<object>(),
+					// Our own hand (the opponent's is hidden): Choral / Timewarped Mrrrglr take its stats, Diremuck
+					// Forager summons from it, and so on. Only minions; their stats include every hand buff.
+					["hand"] = friendly
+						? all.Where(e => e.IsInHand && e.Controller == controller && e.GetTag(GameTag.CARDTYPE) == (int)CardType.MINION)
+							.OrderBy(e => e.ZonePosition)
+							.Select(e => (object)MinionJson(e, all, friendly, true))
+							.ToList()
+						: new List<object>(),
 					["trinkets"] = trinkets,
 					["secrets"] = new List<object>(),
 					["globalInfo"] = GlobalInfo(player)
@@ -506,10 +513,11 @@ namespace RolcsysBGHelper.Game
 			return d;
 		}
 
-		private static Dictionary<string, object> MinionJson(Entity m, List<Entity> all, bool friendly)
+		private static Dictionary<string, object> MinionJson(Entity m, List<Entity> all, bool friendly, bool inHand = false)
 		{
 			int T(GameTag t) => m.GetTag(t);
-			var enchantments = all.Where(e => e.GetTag(GameTag.ATTACHED) == m.Id && e.IsInPlay && e.GetTag(GameTag.CARDTYPE) == (int)CardType.ENCHANTMENT)
+			// (Enchantments on a card in hand sit in the hand zone too.)
+			var enchantments = all.Where(e => e.GetTag(GameTag.ATTACHED) == m.Id && (e.IsInPlay || inHand && e.IsInHand) && e.GetTag(GameTag.CARDTYPE) == (int)CardType.ENCHANTMENT)
 				.OrderBy(e => e.Id)
 				.Select(e => (object)new Dictionary<string, object>
 				{
@@ -617,7 +625,7 @@ namespace RolcsysBGHelper.Game
 			{
 				sb.AppendLine($"player entity {p.Id}: PLAYER_ID={p.GetTag(GameTag.PLAYER_ID)} teammate={p.GetTag(GameTag.BACON_DUO_TEAMMATE_PLAYER_ID)} nextOpp={p.GetTag(GameTag.NEXT_OPPONENT_PLAYER_ID)} nextOppMate={p.GetTag(GameTag.NEXT_OPPONENT_TEAMMATE_PLAYER_ID)} fightsFirst={p.GetTag(GameTag.BACON_DUO_PLAYER_FIGHTS_FIRST_NEXT_COMBAT)}");
 			}
-			foreach (var e in game.Entities.Values.Where(e => (e.IsHero || e.IsMinion) && (e.IsInPlay || e.IsInSetAside)).OrderBy(e => e.Id))
+			foreach (var e in game.Entities.Values.Where(e => (e.IsHero || e.IsMinion) && (e.IsInPlay || e.IsInSetAside || e.IsInHand && e.IsMinion)).OrderBy(e => e.Id))
 			{
 				sb.AppendLine($"{e.Id} {e.CardId} {(e.IsHero ? "hero" : "minion")} zone={e.Zone} ctrl={e.Controller} PLAYER_ID={e.GetTag(GameTag.PLAYER_ID)} place={e.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE)} teammate={e.GetTag(GameTag.BACON_DUO_TEAMMATE_PLAYER_ID)} fightsFirst={e.GetTag(GameTag.BACON_DUO_PLAYER_FIGHTS_FIRST_NEXT_COMBAT)} pos={e.ZonePosition} {e.Attack}/{e.Health}");
 			}
