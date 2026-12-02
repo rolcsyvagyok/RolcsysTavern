@@ -108,13 +108,33 @@ public static class OverlayLayout
 				column.Add((entry, el));
 			}
 		}
-		// The left column: panels one under the other, evenly spaced. While moving overlays they go free.
-		if (s.dockColumn && !editing && column.Count > 0)
+		// The column: panels one under the other, evenly spaced. Dragging any of them (while moving overlays)
+		// moves the whole column, so it can sit anywhere on the screen.
+		if (s.dockColumn && column.Count > 0)
 		{
 			var window = Core.OverlayWindow;
+			var ordered = column.OrderBy(c => c.Entry.Column).ToList();
+			if (editing)
+			{
+				double offset = 0.0;
+				foreach (var (_, el) in ordered)
+				{
+					if (el.IsMouseCaptureWithin)
+					{
+						double l = Canvas.GetLeft(el), t = Canvas.GetTop(el);
+						if (!double.IsNaN(l) && !double.IsNaN(t))
+						{
+							s.columnX = Math.Max(0.0, Math.Min(0.95, l / window.Width));
+							s.columnY = Math.Max(0.0, Math.Min(0.95, (t - offset) / window.Height));
+						}
+						break;
+					}
+					offset += Math.Round(el.DesiredSize.Height * scale) + 8.0;
+				}
+			}
 			double left = Math.Round(s.columnX * window.Width);
 			double top = Math.Round(s.columnY * window.Height);
-			foreach (var (_, el) in column.OrderBy(c => c.Entry.Column))
+			foreach (var (_, el) in ordered)
 			{
 				Canvas.SetLeft(el, left);
 				Canvas.SetTop(el, top);

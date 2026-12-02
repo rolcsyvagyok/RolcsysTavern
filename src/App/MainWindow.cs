@@ -382,7 +382,7 @@ namespace RolcsysBGHelper.App
 
 			var layout = Group(page, "Layout");
 			Toggle(layout, "Only what's needed", "Menu: match history. Shop: tribes, minion tiers, team MMR and the rest. Combat: battle odds. Panels fade in and out; everything shows while moving overlays.", s.smartOverlays, v => s.smartOverlays = v);
-			Toggle(layout, "Panels in one column", "Match history, Team MMR, top compositions and partner's Dark Discovery one under the other on the left. Off: place them freely.", s.dockColumn, v => s.dockColumn = v);
+			Toggle(layout, "Panels in one column", "Match history, Team MMR, top compositions and partner's Dark Discovery one under the other; drag any of them (Move overlays) to move the whole column. Off: each panel goes where you put it.", s.dockColumn, v => s.dockColumn = v);
 			return page;
 		}
 

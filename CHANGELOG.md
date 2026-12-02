@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.11
+- Panels are no longer all stacked on the left: each one goes back to where you put it, and can be moved again ("Move overlays").
+- "Panels in one column" (Settings, Look) is now off by default; when on, dragging any of its panels moves the whole column.
+
 ## 2.6.10
 - Grotto reworked: deep blue-green stone with a softer turquoise, darker sidebar and raised cards.
 - Midnight is now graphite grey instead of pure black and white.

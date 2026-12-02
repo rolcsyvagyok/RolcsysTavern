@@ -199,7 +199,9 @@ public class Settings
 	// Overlay look and layout
 	public bool smartOverlays = true;
 
-	public bool dockColumn = true;
+	public bool dockColumn = false;
+
+	public int dockLayout;
 
 	public double columnX = 0.008;
 
@@ -267,6 +269,12 @@ public class Settings
 				_settings.opponentBoardY = -1.0;
 			}
 			// 2.6.5: the battle odds moved to the very top of the screen.
+			// 2.6.11: panels are free again by default (the column put everything on the left and kept it there).
+			if (_settings.dockLayout < 1)
+			{
+				_settings.dockLayout = 1;
+				_settings.dockColumn = false;
+			}
 			if (_settings.battleSimLayout < 1)
 			{
 				_settings.battleSimLayout = 1;
