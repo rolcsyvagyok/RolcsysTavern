@@ -189,6 +189,14 @@ public class MinionTiersModule : Module
 			Visibility = Visibility.Collapsed,
 			LayoutTransform = new ScaleTransform(1.0, 1.0)
 		};
+		// Whenever the panel changes size (list opens, the turn box grows), keep the buttons where they are at once.
+		root.SizeChanged += (s, e) =>
+		{
+			if (!placing && !dragging)
+			{
+				Place();
+			}
+		};
 		root.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
@@ -393,7 +401,26 @@ public class MinionTiersModule : Module
 		timewarpText.Visibility = Visibility.Visible;
 	}
 
+	private bool placing;
+
 	private void Place()
+	{
+		if (placing || root == null)
+		{
+			return;
+		}
+		placing = true;
+		try
+		{
+			PlaceNow();
+		}
+		finally
+		{
+			placing = false;
+		}
+	}
+
+	private void PlaceNow()
 	{
 		var window = Core.OverlayWindow;
 		double width = window.Width;
@@ -407,9 +434,10 @@ public class MinionTiersModule : Module
 		double barLeft = Settings.Instance.minionTiersX < 0.0 ? (width - barWidth) / 2.0 : Settings.Instance.minionTiersX * width;
 		// Near the right edge there is no room for the list, filters and card picture to the right of the
 		// buttons: open them to the left instead (mirrored), so nothing is cut off by the screen edge.
-		double contentWidth = listHost.Visibility == Visibility.Visible ? listHost.ActualWidth * scale : 0.0;
-		bool left = contentWidth > 0.0 && barLeft + contentWidth > width && barLeft + barWidth - contentWidth >= 0.0;
-		if (contentWidth > 0.0 && left != openLeft)
+		// Decided by which half of the screen the buttons are on, not by the list's width, so it does not
+		// flip between tiers (which made the panel jump when clicking quickly).
+		bool left = barLeft + barWidth / 2.0 > width / 2.0;
+		if (left != openLeft)
 		{
 			openLeft = left;
 			var align = openLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
@@ -469,10 +497,13 @@ public class MinionTiersModule : Module
 			{
 				return;
 			}
-			selectedTier = (selectedTier == tier) ? 0 : tier;
+			// A quick second click on the same tier (a double click) keeps it open instead of flicking it shut.
+			selectedTier = (selectedTier == tier && e.ClickCount < 2) ? 0 : tier;
 			shownKey = null;
 			listHost.Visibility = (selectedTier > 0) ? Visibility.Visible : Visibility.Collapsed;
 			PaintButtons();
+			// Re-place straight away, so the buttons never spend a frame somewhere else.
+			Place();
 			e.Handled = true;
 		};
 		tierButtons.Add(button);
