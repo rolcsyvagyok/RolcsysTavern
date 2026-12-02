@@ -12,7 +12,7 @@
     <StartupObject>RolcsysBGHelper.App.Program</StartupObject>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>2.6.1</Version>
+    <Version>2.6.2</Version>
     <AssemblyVersion>2.4.0.0</AssemblyVersion>
     <FileVersion>2.4.0.0</FileVersion>
     <ApplicationIcon>src\Resources\app.ico</ApplicationIcon>
@@ -34,6 +34,7 @@
     <Resource Include="src\Resources\app.ico" Link="app.ico" />
     <Resource Include="src\Resources\Fonts\ChunkFive-Regular.ttf" Link="Fonts\ChunkFive-Regular.ttf" />
     <EmbeddedResource Include="src\Resources\StatsPage.html" LogicalName="BGCompanion.StatsPage.html" />
+    <EmbeddedResource Include="CHANGELOG.md" LogicalName="RolcsysTavern.CHANGELOG.md" />
     <EmbeddedResource Include="src\Resources\TribeIcons\*.png" LogicalName="BGCompanion.TribeIcons.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

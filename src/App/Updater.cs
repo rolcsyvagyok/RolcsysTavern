@@ -32,6 +32,50 @@ namespace RolcsysBGHelper.App
 
 		public static DateTime LastCheck { get; private set; } = DateTime.MinValue;
 
+		/// <summary>Release notes of the newer version found by the last check (from GitHub), or null.</summary>
+		public static string AvailableNotes { get; private set; }
+
+		public static bool Checking => busy;
+
+		/// <summary>The notes of one version from the CHANGELOG built into the app (only the important changes).</summary>
+		public static string NotesFor(Version version)
+		{
+			try
+			{
+				using var stream = typeof(Updater).Assembly.GetManifestResourceStream("RolcsysTavern.CHANGELOG.md");
+				if (stream == null)
+				{
+					return null;
+				}
+				using var reader = new StreamReader(stream);
+				string wanted = $"## {version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
+				var lines = new System.Collections.Generic.List<string>();
+				bool inside = false;
+				string line;
+				while ((line = reader.ReadLine()) != null)
+				{
+					if (line.StartsWith("## ", StringComparison.Ordinal))
+					{
+						if (inside)
+						{
+							break;
+						}
+						inside = line.Trim() == wanted;
+						continue;
+					}
+					if (inside && line.Trim().Length > 0)
+					{
+						lines.Add(line.Trim());
+					}
+				}
+				return lines.Count == 0 ? null : string.Join("\n", lines);
+			}
+			catch
+			{
+				return null;
+			}
+		}
+
 		public static string AppFolder => AppDomain.CurrentDomain.BaseDirectory;
 
 		/// <summary>Removes files left over from the previous update.</summary>
@@ -67,10 +111,39 @@ namespace RolcsysBGHelper.App
 			try
 			{
 				ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-				using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+				using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
 				client.DefaultRequestHeaders.UserAgent.ParseAdd("RolcsysTavern/" + BGCompanionPlugin.PluginVersion);
 				client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-				string json = await client.GetStringAsync($"https://api.github.com/repos/{Repository}/releases/latest").ConfigureAwait(false);
+				// The check itself gives up after 15 seconds (the download may take longer).
+				string json;
+				using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(15)))
+				{
+					HttpResponseMessage answer;
+					try
+					{
+						answer = await client.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest", cts.Token).ConfigureAwait(false);
+					}
+					catch (TaskCanceledException)
+					{
+						throw new Exception("GitHub did not answer in time");
+					}
+					using (answer)
+					{
+						if (answer.StatusCode == HttpStatusCode.NotFound)
+						{
+							LastCheck = DateTime.Now;
+							Available = null;
+							Status = $"no update ({BGCompanionPlugin.PluginVersion} is the latest)";
+							return userAsked ? "No update: you have the latest version." : null;
+						}
+						if ((int)answer.StatusCode == 403)
+						{
+							throw new Exception("GitHub is limiting requests right now, try again in a while");
+						}
+						answer.EnsureSuccessStatusCode();
+						json = await answer.Content.ReadAsStringAsync().ConfigureAwait(false);
+					}
+				}
 				if (!(MiniJson.Parse(json) is System.Collections.Generic.Dictionary<string, object> release))
 				{
 					throw new Exception("unexpected answer from GitHub");
@@ -84,10 +157,11 @@ namespace RolcsysBGHelper.App
 				}
 				LastCheck = DateTime.Now;
 				Available = latest > current ? latest : null;
+				AvailableNotes = Available == null ? null : (release.TryGetValue("body", out var body) ? (body as string)?.Trim() : null);
 				if (latest <= current)
 				{
-					Status = $"up to date ({current})";
-					return userAsked ? $"You have the latest version ({current})." : null;
+					Status = $"no update: {current} is the latest";
+					return userAsked ? $"No update: you have the latest version ({current})." : null;
 				}
 				string url = (release.TryGetValue("assets", out var a) && a is object[] assets ? assets : new object[0])
 					.OfType<System.Collections.Generic.Dictionary<string, object>>()

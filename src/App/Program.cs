@@ -102,10 +102,18 @@ namespace RolcsysBGHelper.App
 				e.Handled = true;
 			};
 			bool quiet = args.Contains("--tray") || args.Contains("--updated");
+			bool updated = args.Contains("--updated");
 			app.Startup += delegate
 			{
 				Start();
 				ListenForShow();
+				if (updated)
+				{
+					// Just updated: say so, with the most important change of this version.
+					string notes = Updater.NotesFor(BGCompanionPlugin.PluginVersion);
+					string first = notes?.Split('\n').Select(l => l.Trim().TrimStart('-', ' ')).FirstOrDefault(l => l.Length > 0);
+					tray?.ShowBalloonTip(6000, "Updated to " + BGCompanionPlugin.PluginVersion, first ?? "Open Updates to see what's new.", Forms.ToolTipIcon.Info);
+				}
 				if (!quiet)
 				{
 					MainWindow.ShowWindow();

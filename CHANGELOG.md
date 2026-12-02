@@ -1,0 +1,34 @@
+# What's new
+
+Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
+
+## 2.6.2
+- Settings window reorganised: overlays grouped by when you see them, each with its own size; new Look page.
+- Updates: "Check now" answers straight away ("You have the latest version"), and you can read what's new.
+
+## 2.6.1
+- Hovering an enemy shows the whole team in Duos, right next to the leaderboard, and is easier to read.
+
+## 2.6.0
+- Panels only show when they are useful (menu, shop, combat) and fade in and out.
+- Left-hand panels line up in one column.
+- One overall size, panel opacity, and a glass style.
+- Match history shows hero art and placement colours.
+
+## 2.5.13
+- Your Solo and Duos rating is read from the game again.
+
+## 2.5.11
+- Match history follows the Solo/Duos choice in the game's menu.
+
+## 2.5.8
+- Minion list: every tier is ready before you click, pictures are saved on your PC, smooth scrolling.
+
+## 2.5.3
+- Duos battle odds no longer show a false 100% when a board was never seen; they update when it appears.
+
+## 2.5.2
+- Updates can be installed during a match; boards and odds are kept.
+
+## 2.5.0
+- Battle odds, using Firestone's battle simulator.

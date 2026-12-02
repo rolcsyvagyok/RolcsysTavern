@@ -97,6 +97,7 @@ namespace RolcsysBGHelper.App
 
 			pages["Home"] = HomePage;
 			pages["Overlays"] = OverlaysPage;
+			pages["Look"] = LookPage;
 			pages["Statistics"] = StatisticsPage;
 			pages["Minion fix"] = MinionFixPage;
 			pages["Updates"] = UpdatesPage;
@@ -128,6 +129,7 @@ namespace RolcsysBGHelper.App
 			var nav = new StackPanel { Margin = new Thickness(10, 8, 10, 10) };
 			AddNav(nav, "Home", "");
 			AddNav(nav, "Overlays", "");
+			AddNav(nav, "Look", "\uE790");
 			AddNav(nav, "Statistics", "");
 			AddNav(nav, "Minion fix", "");
 			AddNav(nav, "Updates", "");
@@ -233,64 +235,179 @@ namespace RolcsysBGHelper.App
 		private FrameworkElement OverlaysPage()
 		{
 			var s = Settings.Instance;
-			var page = Page("Overlays", "What shows on top of Hearthstone during Battlegrounds.");
-			var shown = Group(page, "In game");
-			Toggle(shown, "Player levels", "Tavern tier badges on the leaderboard.", s.showTierBadges, v => s.showTierBadges = v);
-			Toggle(shown, "Tribes", "The lobby's tribes, with your favourites highlighted.", s.showTribes, v => s.showTribes = v);
-			Toggle(shown, "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v);
-			Toggle(shown, "Battle odds", "Win / tie / loss chances; a thin bar that opens when you hover it.", s.showBattleSim, v => s.showBattleSim = v);
-			Toggle(shown, "Opponent boards on hover", "Hover an opponent on the leaderboard to see their board from your last fight.", s.showOpponentBoards, v => s.showOpponentBoards = v);
-			Toggle(shown, "Turn counter", "\"Turn N\" next to the tier buttons, like HDT.", s.showTurnCounter, v => s.showTurnCounter = v);
-			Toggle(shown, "Minion tiers", "Tavern tier buttons at the top: click one to list its minions for this lobby's tribes.", s.showMinionTiers, v => s.showMinionTiers = v);
-			Toggle(shown, "Player MMRs", "Needs the other players' names, which the game log does not have, so this is usually empty.", s.showTileLabels, v => s.showTileLabels = v);
+			var page = Page("Overlays", "What shows on top of Hearthstone, grouped by when you see it. Switch one on to set its size.");
 
-			var stats = Group(page, "Statistics");
-			Toggle(stats, "Match history", "Your session: MMR, games, placements.", s.sessionWindowOpen, v => s.sessionWindowOpen = v);
-			Toggle(stats, "Top compositions", "Popular comps for the lobby, when comp data is available.", s.showCompsPanel, v => s.showCompsPanel = v);
-
-			var duos = Group(page, "Duos only");
-			Toggle(duos, "Team MMR", null, s.showTeamPanel, v => s.showTeamPanel = v);
-			Toggle(duos, "Partner's Dark Gift", null, s.showPartnerGifts, v => s.showPartnerGifts = v);
-
-			var look = Group(page, "Look");
-			Toggle(look, "Only what's needed", "Match history in the menu; tribes, minion tiers, team MMR and the rest in the shop; battle odds in combat. Panels fade in and out. Everything shows while moving overlays.", s.smartOverlays, v => s.smartOverlays = v);
-			Toggle(look, "Panels in one column", "Match history, Team MMR, top compositions and partner's Dark Discovery sit one under the other on the left. Turn off to place them freely.", s.dockColumn, v => s.dockColumn = v);
-			Toggle(look, "Glass panels", "Lighter, see-through panels instead of solid dark ones.", s.panelStyle == "glass", v => s.panelStyle = v ? "glass" : "solid");
-			Slider(look, "Overall size", s.overlayScale, 0.6, 1.6, v => s.overlayScale = v);
-			Slider(look, "Panel opacity", s.panelOpacity, 0.4, 1.0, v => s.panelOpacity = v);
-			var layout = Group(page, "Sizes");
-			Slider(layout, "Match history", s.sessionScale, 0.5, 2.0, v => s.sessionScale = v);
-			Slider(layout, "Tribes", s.tribesScale, 0.5, 2.0, v => s.tribesScale = v);
-			Slider(layout, "Top compositions", s.compsScale, 0.5, 2.0, v => s.compsScale = v);
-			Slider(layout, "Partner's Dark Gift", s.partnerGiftsScale, 0.5, 2.0, v => s.partnerGiftsScale = v);
-			Slider(layout, "Minion tiers", s.minionTiersScale, 0.5, 2.0, v => s.minionTiersScale = v);
-			Slider(layout, "Opponent boards", s.opponentBoardScale, 0.6, 2.0, v => s.opponentBoardScale = v);
-			Slider(layout, "Battle odds", s.battleSimScale, 0.6, 2.0, v => s.battleSimScale = v);
-			Slider(layout, "Dark Gift counter", s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
-			var row = new WrapPanel { Margin = new Thickness(16, 6, 16, 14) };
-			row.Children.Add(SecondaryButton("", "Move & resize overlays", () =>
+			var tools = Group(page, null);
+			ActionRow(tools, "", "Move & resize", "Drag panels to move them, scroll over one to resize it. It opens in Battlegrounds; press Done there.", "Move & resize", () =>
 			{
 				s.editOverlays = true;
 				Settings.Save();
 				Notify("Move & resize is on: it shows in Battlegrounds. Press Done there when you are finished.");
-			}));
-			row.Children.Add(SecondaryButton("", "Reset positions", () =>
+			}, true);
+			ActionRow(tools, "", "Reset positions", "Puts every panel back where it starts.", "Reset", () =>
 			{
 				OverlayMenu.ResetPositions();
 				Notify("Overlay positions reset.");
-			}));
-			layout.Children.Add(row);
+			}, false);
 
-			page.Children.Add(Section("Favourite tribes"));
-			var fav = new WrapPanel();
+			var shop = Group(page, "In the shop");
+			OverlayRow(shop, "", "Minion tiers", "Tier buttons at the top; click one to list its minions for this lobby.", s.showMinionTiers, v => s.showMinionTiers = v, s.minionTiersScale, 0.5, 2.0, v => s.minionTiersScale = v);
+			OverlayRow(shop, "", "Turn counter", "\"Turn N\" next to the tier buttons.", s.showTurnCounter, v => s.showTurnCounter = v);
 			var favourites = TribesStrip.Favourites();
+			var fav = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
 			foreach (var t in TribesStrip.Tribes.Where(t => t.Key != "ABERRATION").OrderBy(t => t.Value.Label))
 			{
 				string race = t.Key;
 				fav.Children.Add(Chip(t.Value.Label, favourites.Contains(race), on => TribesStrip.SetFavourite(race, on)));
 			}
-			page.Children.Add(fav);
+			OverlayRow(shop, "", "Tribes", "The lobby's tribes. Favourites (below) are highlighted.", s.showTribes, v => s.showTribes = v, s.tribesScale, 0.5, 2.0, v => s.tribesScale = v, fav);
+			OverlayRow(shop, "", "Top compositions", "Popular comps for this lobby's tribes.", s.showCompsPanel, v => s.showCompsPanel = v, s.compsScale, 0.5, 2.0, v => s.compsScale = v);
+			OverlayRow(shop, "", "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v, s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
+
+			var combat = Group(page, "In combat");
+			OverlayRow(combat, "", "Battle odds", "Win / tie / loss from Firestone's simulator. A thin bar that opens when you hover it.", s.showBattleSim, v => s.showBattleSim = v, s.battleSimScale, 0.6, 2.0, v => s.battleSimScale = v);
+
+			var board = Group(page, "On the leaderboard");
+			OverlayRow(board, "", "Opponent boards", "Hover a player to see their last board (in Duos, the whole team).", s.showOpponentBoards, v => s.showOpponentBoards = v, s.opponentBoardScale, 0.6, 2.0, v => s.opponentBoardScale = v);
+			OverlayRow(board, "", "Player MMRs", "Ratings next to each player (only for players on the public leaderboard).", s.showTileLabels, v => s.showTileLabels = v);
+			OverlayRow(board, "", "Player levels", "Tavern tier badges.", s.showTierBadges, v => s.showTierBadges = v);
+
+			var menu = Group(page, "In the menu");
+			OverlayRow(menu, "", "Match history", "This session: MMR, games, placements.", s.sessionWindowOpen, v => s.sessionWindowOpen = v, s.sessionScale, 0.5, 2.0, v => s.sessionScale = v);
+
+			var duos = Group(page, "Duos only");
+			OverlayRow(duos, "", "Team MMR", "Every team's rating.", s.showTeamPanel, v => s.showTeamPanel = v);
+			OverlayRow(duos, "", "Partner's Dark Gift", "Your partner's Dark Discovery choices.", s.showPartnerGifts, v => s.showPartnerGifts = v, s.partnerGiftsScale, 0.5, 2.0, v => s.partnerGiftsScale = v);
 			return page;
+		}
+
+		private FrameworkElement LookPage()
+		{
+			var s = Settings.Instance;
+			var page = Page("Look", "How every overlay looks. Changes show straight away.");
+			var style = Group(page, "Style");
+			var styleRow = new Grid { Margin = new Thickness(16, 12, 16, 12) };
+			styleRow.ColumnDefinitions.Add(new ColumnDefinition());
+			styleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+			var styleText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+			styleText.Children.Add(new TextBlock { Text = "Panels" });
+			styleText.Children.Add(new TextBlock { Text = "Solid: dark and easy to read. Glass: lighter and see-through.", Foreground = Muted, FontSize = 12, Margin = new Thickness(0, 2, 0, 0) });
+			styleRow.Children.Add(styleText);
+			var segments = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+			Border solid = null, glass = null;
+			void Paint()
+			{
+				bool g = s.panelStyle == "glass";
+				solid.Background = g ? Brushes.Transparent : Gold;
+				((TextBlock)solid.Child).Foreground = g ? Text : Brushes.Black;
+				glass.Background = g ? Gold : Brushes.Transparent;
+				((TextBlock)glass.Child).Foreground = g ? Brushes.Black : Text;
+			}
+			Border Segment(string label, string value, CornerRadius corners)
+			{
+				var b = new Border
+				{
+					Child = new TextBlock { Text = label, Margin = new Thickness(16, 6, 16, 6) },
+					BorderBrush = Gold,
+					BorderThickness = new Thickness(1),
+					CornerRadius = corners,
+					Cursor = Cursors.Hand
+				};
+				b.MouseLeftButtonUp += delegate
+				{
+					s.panelStyle = value;
+					Settings.Save();
+					Paint();
+				};
+				return b;
+			}
+			solid = Segment("Solid", "solid", new CornerRadius(8, 0, 0, 8));
+			glass = Segment("Glass", "glass", new CornerRadius(0, 8, 8, 0));
+			segments.Children.Add(solid);
+			segments.Children.Add(glass);
+			Paint();
+			Grid.SetColumn(segments, 1);
+			styleRow.Children.Add(segments);
+			style.Children.Add(styleRow);
+			Slider(style, "Panel opacity", s.panelOpacity, 0.4, 1.0, v => s.panelOpacity = v);
+			Slider(style, "Overall size", s.overlayScale, 0.6, 1.6, v => s.overlayScale = v);
+
+			var layout = Group(page, "Layout");
+			Toggle(layout, "Only what's needed", "Menu: match history. Shop: tribes, minion tiers, team MMR and the rest. Combat: battle odds. Panels fade in and out; everything shows while moving overlays.", s.smartOverlays, v => s.smartOverlays = v);
+			Toggle(layout, "Panels in one column", "Match history, Team MMR, top compositions and partner's Dark Discovery one under the other on the left. Off: place them freely.", s.dockColumn, v => s.dockColumn = v);
+			return page;
+		}
+
+		/// <summary>One overlay: icon, name, what it does, an on/off switch, and (while on) its size.</summary>
+		private static void OverlayRow(StackPanel list, string icon, string title, string hint, bool on, Action<bool> set,
+			double size = double.NaN, double min = 0.5, double max = 2.0, Action<double> setSize = null, FrameworkElement extra = null)
+		{
+			if (list.Children.Count > 0)
+			{
+				Divider(list);
+			}
+			var outer = new StackPanel { Margin = new Thickness(16, 12, 16, 12) };
+			var grid = new Grid();
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
+			grid.ColumnDefinitions.Add(new ColumnDefinition());
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+			grid.Children.Add(new TextBlock { Text = icon, FontFamily = Icons, FontSize = 17, Foreground = Gold, VerticalAlignment = VerticalAlignment.Center });
+			var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+			text.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold });
+			text.Children.Add(new TextBlock { Text = hint, Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+			Grid.SetColumn(text, 1);
+			grid.Children.Add(text);
+			var sw = new ToggleSwitch { IsOn = on, VerticalAlignment = VerticalAlignment.Center };
+			Grid.SetColumn(sw, 2);
+			grid.Children.Add(sw);
+			outer.Children.Add(grid);
+			// Settings that only matter while it is on, indented under the name.
+			var more = new StackPanel { Margin = new Thickness(34, 8, 0, 0), Visibility = on ? Visibility.Visible : Visibility.Collapsed };
+			if (setSize != null)
+			{
+				var sizeRow = new Grid();
+				sizeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
+				sizeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+				sizeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
+				sizeRow.Children.Add(new TextBlock { Text = "Size", Foreground = Muted, FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
+				var label = new TextBlock { Text = $"{size:0.0}x", Foreground = Muted, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+				var slider = new System.Windows.Controls.Slider { Minimum = min, Maximum = max, Value = size, SmallChange = 0.1, LargeChange = 0.2, TickFrequency = 0.1, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center };
+				slider.ValueChanged += (o, e) =>
+				{
+					setSize(e.NewValue);
+					label.Text = $"{e.NewValue:0.0}x";
+					Settings.Save();
+				};
+				Grid.SetColumn(slider, 1);
+				Grid.SetColumn(label, 2);
+				sizeRow.Children.Add(slider);
+				sizeRow.Children.Add(label);
+				more.Children.Add(sizeRow);
+			}
+			if (extra != null)
+			{
+				more.Children.Add(extra);
+			}
+			if (more.Children.Count > 0)
+			{
+				outer.Children.Add(more);
+			}
+			sw.Toggled += value =>
+			{
+				set(value);
+				Settings.Save();
+				more.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+			};
+			grid.Background = Brushes.Transparent;
+			grid.Cursor = Cursors.Hand;
+			grid.MouseLeftButtonUp += (o, e) =>
+			{
+				if (!(e.OriginalSource is DependencyObject d && IsInside(d, sw)) && sw.IsEnabled)
+				{
+					sw.IsOn = !sw.IsOn;
+				}
+			};
+			list.Children.Add(outer);
 		}
 
 		private FrameworkElement StatisticsPage()
@@ -354,12 +471,22 @@ namespace RolcsysBGHelper.App
 			info.Children.Add(sub);
 			head.Children.Add(info);
 			var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+			string answer = null;
+			bool working = false;
 			Button check = null, install = null;
 			check = SecondaryButton("", "Check now", async () =>
 			{
 				check.IsEnabled = false;
-				sub.Text = "Checking...";
-				string msg = await Updater.CheckAsync(install: false, userAsked: true);
+				working = true;
+				answer = null;
+				sub.Text = "Checking GitHub...";
+				// Wait for a check that is already running instead of reporting "already checking".
+				while (Updater.Checking)
+				{
+					await System.Threading.Tasks.Task.Delay(200);
+				}
+				answer = await Updater.CheckAsync(install: false, userAsked: true);
+				working = false;
 				check.IsEnabled = true;
 				refreshPage?.Invoke();
 			});
@@ -370,9 +497,15 @@ namespace RolcsysBGHelper.App
 					return;
 				}
 				install.IsEnabled = false;
+				working = true;
 				sub.Text = "Downloading...";
 				string result = await Updater.CheckAsync(install: true, userAsked: true);
+				working = false;
 				install.IsEnabled = true;
+				if (result != null && !result.StartsWith("restart:", StringComparison.Ordinal))
+				{
+					answer = result;
+				}
 				Program.FinishUpdate(result);
 				refreshPage?.Invoke();
 			});
@@ -384,17 +517,54 @@ namespace RolcsysBGHelper.App
 			Divider(card);
 			Toggle(card, "Update automatically", "Installs new versions between games and restarts the app.", Settings.Instance.autoUpdate, v => Settings.Instance.autoUpdate = v);
 			Toggle(card, "Also during a match", "Lets automatic updates restart the app mid-game. The boards seen so far and the last battle odds are saved and come back. \"Update now\" always works mid-game (it asks first).", Settings.Instance.autoUpdateInGame, v => Settings.Instance.autoUpdateInGame = v);
-			page.Children.Add(Note("", "See what changed in each version.", "Release notes", () => OpenUrl($"https://github.com/{Updater.Repository}/releases")));
+			// What's new: the newer version's notes when there is one, else this version's.
+			var notesTitle = Section("What's new");
+			page.Children.Add(notesTitle);
+			var notesCard = Group(page, null);
+			var notes = new StackPanel { Margin = new Thickness(16, 12, 16, 12) };
+			notesCard.Children.Add(notes);
+			page.Children.Add(Note("\uE8A7", "Older versions are on GitHub.", "All releases", () => OpenUrl($"https://github.com/{Updater.Repository}/releases")));
+			string shownNotes = null;
 			refreshPage = () =>
 			{
 				bool available = Updater.Available != null;
 				title.Text = available ? $"Version {Updater.Available} is available" : $"Rolcsy's Tavern {BGCompanionPlugin.PluginVersion}";
 				title.Foreground = available ? Gold : Text;
-				if (sub.Text != "Checking..." && sub.Text != "Downloading...")
+				if (!working)
 				{
-					sub.Text = available ? $"You have {BGCompanionPlugin.PluginVersion}." : Updater.Status;
+					if (available)
+					{
+						sub.Text = $"You have {BGCompanionPlugin.PluginVersion}.";
+					}
+					else if (Updater.Status.StartsWith("update check failed", StringComparison.Ordinal))
+					{
+						sub.Text = "Could not check: " + Updater.Status.Substring("update check failed: ".Length);
+					}
+					else
+					{
+						sub.Text = answer ?? (Updater.LastCheck == DateTime.MinValue ? "Not checked yet." : $"No update: you have the latest version ({BGCompanionPlugin.PluginVersion}).");
+					}
 				}
 				install.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+				string text = available ? (Updater.AvailableNotes ?? Updater.NotesFor(Updater.Available)) : Updater.NotesFor(BGCompanionPlugin.PluginVersion);
+				string heading = available ? $"What's new in {Updater.Available}" : $"What's new in {BGCompanionPlugin.PluginVersion}";
+				if (text + heading != shownNotes)
+				{
+					shownNotes = text + heading;
+					notesTitle.Text = heading.ToUpperInvariant();
+					notes.Children.Clear();
+					foreach (string line in (text ?? "Fixes and small improvements.").Split('\n').Select(l => l.Trim().TrimStart('-', '*', ' ')).Where(l => l.Length > 0))
+					{
+						var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+						row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+						row.ColumnDefinitions.Add(new ColumnDefinition());
+						row.Children.Add(new TextBlock { Text = "•", Foreground = Gold });
+						var t = new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap };
+						Grid.SetColumn(t, 1);
+						row.Children.Add(t);
+						notes.Children.Add(row);
+					}
+				}
 			};
 			refreshPage();
 			if (Updater.Available == null && Updater.LastCheck < DateTime.Now.AddMinutes(-10))
