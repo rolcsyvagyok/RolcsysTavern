@@ -228,7 +228,7 @@ public class CompsPanel
 	{
 		lobbyRaces = Tier7Data.LobbyRaces();
 		bool compsCollapsed = Settings.Instance.compsCollapsed;
-		subtitle.Text = ((scope == "free") ? "free" : "Tier7") + " · " + total;
+		subtitle.Text = (shown.Any(c => c.Tier == 1) ? "S" : "A") + " comps · " + total;
 		fold.Text = (compsCollapsed ? "▸" : "▾");
 		list.Children.Clear();
 		list.Visibility = Visibility.Visible;
@@ -415,12 +415,30 @@ public class CompsPanel
 		{
 			box.Children.Add(new TextBlock
 			{
-				Text = "HDT has no card list for this comp.",
-				FontSize = 10.0,
-				Foreground = Muted,
-				Margin = new Thickness(2.0, 2.0, 0.0, 0.0)
+				Text = "No key minions yet. Playing this comp? Save your board's minions as its key minions:",
+				FontSize = 11.0,
+				Foreground = Theme.Text,
+				TextWrapping = TextWrapping.Wrap,
+				MaxWidth = 220.0,
+				Margin = new Thickness(2.0, 3.0, 0.0, 4.0)
 			});
 		}
+		// Save the current board as this comp's key minions, or open the list to write them by hand.
+		var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2.0, 4.0, 0.0, 0.0) };
+		if (board.Count > 0)
+		{
+			buttons.Children.Add(SmallButton(comp.CoreCards.Count == 0 ? "Use my board" : "Replace with my board", delegate
+			{
+				ManualComps.SetKeyMinions(comp.Name, board);
+				shownKey = null;
+			}));
+		}
+		buttons.Children.Add(SmallButton("Edit list", delegate
+		{
+			ManualComps.Load();
+			System.Diagnostics.Process.Start("notepad.exe", "\"" + ManualComps.FilePath + "\"");
+		}));
+		box.Children.Add(buttons);
 		if (comp.Difficulty > 0)
 		{
 			box.Children.Add(new TextBlock
@@ -462,6 +480,36 @@ public class CompsPanel
 				box.Children.Add(CardRow(card, board.Any((BoardMinion m) => m.Dbf == card.Dbf), card.InLobby(lobbyRaces)));
 			}
 		}
+	}
+
+	private static Button SmallButton(string text, Action click)
+	{
+		var label = new TextBlock { Text = text, FontSize = 11.0, Foreground = Theme.Text };
+		var border = new Border
+		{
+			Child = label,
+			Padding = new Thickness(8.0, 3.0, 8.0, 3.0),
+			CornerRadius = new CornerRadius(4.0),
+			Background = Frozen(Color.FromArgb(60, 242, 179, 61)),
+			BorderBrush = Frozen(Color.FromArgb(160, 242, 179, 61)),
+			BorderThickness = new Thickness(1.0)
+		};
+		var template = new ControlTemplate(typeof(Button));
+		var factory = new FrameworkElementFactory(typeof(ContentPresenter));
+		template.VisualTree = factory;
+		var button = new Button { Content = border, Template = template, Cursor = Cursors.Hand, Margin = new Thickness(0.0, 0.0, 6.0, 0.0) };
+		button.Click += (s, e) =>
+		{
+			try
+			{
+				click();
+			}
+			catch (Exception ex)
+			{
+				Log.Tier7.Error("comps: '" + text + "' failed", ex);
+			}
+		};
+		return button;
 	}
 
 	private static FrameworkElement MissingPip(double width)

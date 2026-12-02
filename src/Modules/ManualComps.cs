@@ -113,6 +113,31 @@ public static class ManualComps
 		}
 	}
 
+	/// <summary>Writes these minions (by name, normal versions) as the comp's key minions in comps.txt.</summary>
+	public static void SetKeyMinions(string compName, List<BoardMinion> board)
+	{
+		var names = board.Select(m => RolcsysBGHelper.Game.CardDb.ById(m.NormalId ?? m.CardId)?.Name ?? m.Name)
+			.Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(7).ToList();
+		if (names.Count == 0 || !File.Exists(FilePath))
+		{
+			return;
+		}
+		var lines = File.ReadAllLines(FilePath).ToList();
+		for (int i = 0; i < lines.Count; i++)
+		{
+			string[] parts = lines[i].Split('|');
+			if (lines[i].TrimStart().StartsWith("#") || parts.Length < 3 || !string.Equals(parts[2].Trim(), compName, StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			lines[i] = parts[0].Trim() + " | " + parts[1].Trim() + " | " + parts[2].Trim() + " | " + string.Join(", ", names);
+			File.WriteAllLines(FilePath, lines);
+			lastCheck = DateTime.MinValue;
+			Log.Core.Info("comps: key minions of " + compName + " set from the board: " + string.Join(", ", names));
+			return;
+		}
+	}
+
 	private static List<CompGuideInfo> Parse(IEnumerable<string> lines)
 	{
 		var list = new List<CompGuideInfo>();

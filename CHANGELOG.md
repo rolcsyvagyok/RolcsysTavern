@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.5
+- Click a comp to see its key minions; a comp without any gets a "Use my board" button that saves your board as its key minions.
+
 ## 2.6.4
 - Top compositions are back, from your own list (the current S and A comps), editable (Settings, Overlays, "Edit comps list").
 - Only S comps show at first; once your board points somewhere, the comps it fits come first, and A comps show when no S comp fits.
