@@ -16,6 +16,9 @@ namespace RolcsysBGHelper.Game
 	/// </summary>
 	public class GameRecorder
 	{
+		/// <summary>True between the end of a game and the moment its new rating arrives (up to ~20 seconds).</summary>
+		public static bool WaitingForRating { get; private set; }
+
 		public static string FilePath => Path.Combine(Settings.Folder, "Games.xml");
 
 		private int ratingBefore;
@@ -109,6 +112,7 @@ namespace RolcsysBGHelper.Game
 			var dispatcher = Dispatcher.CurrentDispatcher;
 			Log.Session.Info($"game ended: {hid}, place {place}");
 			// The new rating reaches the client a few seconds after the game ends.
+			WaitingForRating = true;
 			Task.Run(async () =>
 			{
 				int after = 0;
@@ -125,6 +129,7 @@ namespace RolcsysBGHelper.Game
 				}
 				dispatcher.Invoke(() =>
 				{
+					WaitingForRating = false;
 					Save(begin, end, hid, place, before, after, wasDuos, friendly, player);
 					if (after > 0)
 					{
