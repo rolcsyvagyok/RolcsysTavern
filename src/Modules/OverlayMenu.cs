@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -307,97 +308,222 @@ public class OverlayMenu
 
 	private void Build()
 	{
+		// Kept short: one big "move" button, the overlays as two columns of on/off tiles,
+		// the Duos ones only in Duos, and three buttons at the bottom. The look options live in More settings.
 		Settings instance = Settings.Instance;
 		items.Children.Clear();
-		items.Children.Add(Title($"version {BGCompanionPlugin.PluginVersion}"));
-		items.Children.Add(Switch("Move & resize overlays", instance.editOverlays, delegate(bool on)
+		items.Children.Add(MoveButton(instance.editOverlays));
+		items.Children.Add(Section("IN GAME"));
+		items.Children.Add(Tiles(
+			Tile("Player MMRs", instance.showTileLabels, on => Settings.Instance.showTileLabels = on),
+			Tile("Player levels", instance.showTierBadges, on => Settings.Instance.showTierBadges = on),
+			Tile("Tribes", instance.showTribes, on => Settings.Instance.showTribes = on, "Tribes"),
+			Tile("Dark Gifts", instance.showDarkGiftCounter, on => Settings.Instance.showDarkGiftCounter = on, "Dark Gift counter"),
+			Tile("Enemy boards", instance.showOpponentBoards, on => Settings.Instance.showOpponentBoards = on, "Opponent boards"),
+			Tile("Battle odds", instance.showBattleSim, on => Settings.Instance.showBattleSim = on, "Battle odds"),
+			Tile("Minion list", instance.showMinionTiers, on => Settings.Instance.showMinionTiers = on, "Minion tiers"),
+			Tile("Turn counter", instance.showTurnCounter, on => Settings.Instance.showTurnCounter = on, "Minion tiers")));
+		var panels = new System.Collections.Generic.List<FrameworkElement>
 		{
+			Tile("Top comps", instance.showCompsPanel, on => Settings.Instance.showCompsPanel = on, "Top compositions"),
+			Tile("Match history", instance.sessionWindowOpen, delegate(bool on)
+			{
+				Settings.Instance.sessionWindowOpen = on;
+				if (on)
+				{
+					SessionModule.OpenRequested = true;
+				}
+				else
+				{
+					SessionModule.CloseRequested = true;
+				}
+			}, "Match history")
+		};
+		if (Core.Game.IsBattlegroundsDuosMatch || SessionData.CurrentDuos)
+		{
+			panels.Add(Tile("Team MMR", instance.showTeamPanel, on => Settings.Instance.showTeamPanel = on, "Team MMR"));
+			panels.Add(Tile("Partner gifts", instance.showPartnerGifts, on => Settings.Instance.showPartnerGifts = on, "Partner's Dark Discovery"));
+		}
+		items.Children.Add(Section("PANELS"));
+		items.Children.Add(Tiles(panels.ToArray()));
+		var actions = new UniformGrid { Columns = 3, Margin = new Thickness(0.0, 10.0, 0.0, 0.0) };
+		actions.Children.Add(SmallButton("\uE72C", "Reset", "Put every overlay back where it started", ResetPositions));
+		actions.Children.Add(SmallButton("\uE9D2", "Stats", "Open the stats page", () => StatsPage.Open()));
+		actions.Children.Add(SmallButton("\uE713", "Settings", "Look, sizes and everything else", () => ToolsWindow.ShowWindow()));
+		items.Children.Add(actions);
+		var version = Title($"version {BGCompanionPlugin.PluginVersion}");
+		((TextBlock)version).HorizontalAlignment = HorizontalAlignment.Center;
+		((TextBlock)version).Margin = new Thickness(0.0, 6.0, 0.0, 0.0);
+		items.Children.Add(version);
+	}
+
+	private FrameworkElement MoveButton(bool editing)
+	{
+		var text = new TextBlock
+		{
+			Text = editing ? "Done moving" : "Move & resize overlays",
+			FontFamily = new FontFamily("Segoe UI Semibold"),
+			FontSize = 13.0,
+			Foreground = editing ? Brushes.Black : TextBrush,
+			HorizontalAlignment = HorizontalAlignment.Center
+		};
+		var hint = new TextBlock
+		{
+			Text = editing ? "Positions are kept" : "Drag to move, scroll to resize",
+			FontFamily = new FontFamily("Segoe UI"),
+			FontSize = 10.0,
+			Foreground = editing ? Frozen(Color.FromRgb(60, 40, 10)) : Muted,
+			HorizontalAlignment = HorizontalAlignment.Center
+		};
+		var stack = new StackPanel();
+		stack.Children.Add(text);
+		stack.Children.Add(hint);
+		Brush idle = editing ? Gold : Frozen(Color.FromArgb(60, 242, 179, 61));
+		var b = new Border
+		{
+			Child = stack,
+			Padding = new Thickness(8.0, 7.0, 8.0, 7.0),
+			Margin = new Thickness(2.0, 2.0, 2.0, 4.0),
+			CornerRadius = new CornerRadius(6.0),
+			Background = idle,
+			BorderBrush = Gold,
+			BorderThickness = new Thickness(1.0),
+			Cursor = Cursors.Hand
+		};
+		b.MouseEnter += delegate { b.Opacity = 0.85; };
+		b.MouseLeave += delegate { b.Opacity = 1.0; };
+		b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+		{
+			bool on = !Settings.Instance.editOverlays;
 			Settings.Instance.editOverlays = on;
+			Settings.Save();
 			Log.Core.Info("overlay edit mode " + (on ? "on: drag to move, scroll to resize" : "off: positions locked"));
 			Close();
-		}, "Drag to move, scroll to resize"));
-		items.Children.Add(Section("SHOW"));
-		items.Children.Add(Switch("Player MMRs", instance.showTileLabels, delegate(bool on)
+			e.Handled = true;
+		};
+		return b;
+	}
+
+	private static FrameworkElement Tiles(params FrameworkElement[] tiles)
+	{
+		var grid = new UniformGrid { Columns = 2 };
+		foreach (var t in tiles)
 		{
-			Settings.Instance.showTileLabels = on;
-		}));
-		items.Children.Add(Switch("Player levels", instance.showTierBadges, delegate(bool on)
+			grid.Children.Add(t);
+		}
+		return grid;
+	}
+
+	/// <summary>An on/off tile: gold-edged and bright when on, dim when off.</summary>
+	private FrameworkElement Tile(string label, bool value, Action<bool> set, string overlay = null)
+	{
+		var text = new TextBlock
 		{
-			Settings.Instance.showTierBadges = on;
-		}));
-		items.Children.Add(Switch("Tribes", instance.showTribes, delegate(bool on)
+			Text = label,
+			FontFamily = new FontFamily("Segoe UI"),
+			FontSize = 12.5,
+			VerticalAlignment = VerticalAlignment.Center,
+			TextTrimming = TextTrimming.CharacterEllipsis
+		};
+		var pip = new Border { Width = 14.0, Margin = new Thickness(0.0, 0.0, 7.0, 0.0), VerticalAlignment = VerticalAlignment.Center };
+		var row = new DockPanel();
+		DockPanel.SetDock(pip, Dock.Left);
+		row.Children.Add(pip);
+		row.Children.Add(text);
+		var tile = new Border
 		{
-			Settings.Instance.showTribes = on;
-		}, null, "Tribes"));
-		items.Children.Add(Switch("Dark Gift counter", instance.showDarkGiftCounter, delegate(bool on)
+			Child = row,
+			Padding = new Thickness(7.0, 7.0, 6.0, 7.0),
+			Margin = new Thickness(2.0),
+			CornerRadius = new CornerRadius(5.0),
+			BorderThickness = new Thickness(1.0),
+			Cursor = Cursors.Hand
+		};
+		bool hover = false;
+		Paint();
+		tile.MouseEnter += delegate
 		{
-			Settings.Instance.showDarkGiftCounter = on;
-		}, null, "Dark Gift counter"));
-		items.Children.Add(Switch("Opponent boards on hover", instance.showOpponentBoards, delegate(bool on)
-		{
-			Settings.Instance.showOpponentBoards = on;
-		}, null, "Opponent boards"));
-		items.Children.Add(Switch("Battle odds", instance.showBattleSim, delegate(bool on)
-		{
-			Settings.Instance.showBattleSim = on;
-		}, "Win / tie / loss, opens on hover", "Battle odds"));
-		items.Children.Add(Switch("Minion tiers", instance.showMinionTiers, delegate(bool on)
-		{
-			Settings.Instance.showMinionTiers = on;
-		}, null, "Minion tiers"));
-		items.Children.Add(Switch("Turn counter", instance.showTurnCounter, delegate(bool on)
-		{
-			Settings.Instance.showTurnCounter = on;
-		}, null, "Minion tiers"));
-		items.Children.Add(Section("LOOK"));
-		items.Children.Add(Switch("Only what's needed", instance.smartOverlays, delegate(bool on)
-		{
-			Settings.Instance.smartOverlays = on;
-		}, "Menu, shop and combat each show their own panels", null));
-		items.Children.Add(Switch("Panels in one column", instance.dockColumn, delegate(bool on)
-		{
-			Settings.Instance.dockColumn = on;
-		}, "Left-hand panels one under the other", null));
-		items.Children.Add(Switch("Glass panels", instance.panelStyle == "glass", delegate(bool on)
-		{
-			Settings.Instance.panelStyle = on ? "glass" : "solid";
-		}, "Lighter, see-through panels", null));
-		items.Children.Add(Section("STATISTICS"));
-		items.Children.Add(Switch("Top compositions", instance.showCompsPanel, delegate(bool on)
-		{
-			Settings.Instance.showCompsPanel = on;
-		}, null, "Top compositions"));
-		items.Children.Add(Switch("Match history", instance.sessionWindowOpen, delegate(bool on)
-		{
-			Settings.Instance.sessionWindowOpen = on;
-			if (on)
+			hover = true;
+			Paint();
+			if (overlay != null)
 			{
-				SessionModule.OpenRequested = true;
+				EditMode.Highlighted = overlay;
 			}
-			else
+		};
+		tile.MouseLeave += delegate
+		{
+			hover = false;
+			Paint();
+			if (overlay != null && EditMode.Highlighted == overlay)
 			{
-				SessionModule.CloseRequested = true;
+				EditMode.Highlighted = null;
 			}
-		}, null, "Match history"));
-		items.Children.Add(Section("DUOS ONLY"));
-		items.Children.Add(Switch("Team MMR", instance.showTeamPanel, delegate(bool on)
+		};
+		tile.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
 		{
-			Settings.Instance.showTeamPanel = on;
-		}, null, "Team MMR"));
-		items.Children.Add(Switch("Partner's Dark Discovery", instance.showPartnerGifts, delegate(bool on)
+			value = !value;
+			Paint();
+			try
+			{
+				set(value);
+				Settings.Save();
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Error("menu: '" + label + "' failed", ex);
+			}
+			Log.Core.Info("menu: " + label + " " + (value ? "on" : "off"));
+			e.Handled = true;
+		};
+		return tile;
+		void Paint()
 		{
-			Settings.Instance.showPartnerGifts = on;
-		}, "Their choices, while you watch them", "Partner's Dark Discovery"));
-		items.Children.Add(Section("ACTIONS"));
-		items.Children.Add(ActionRow("Reset overlay positions", ResetPositions));
-		items.Children.Add(ActionRow("Open stats page", delegate
+			pip.Child = Theme.HexPip(value, 13.0);
+			text.Foreground = value ? TextBrush : Muted;
+			tile.Background = hover ? RowHover : (value ? TileOn : TileOff);
+			tile.BorderBrush = value ? TileOnLine : Line;
+		}
+	}
+
+	private static readonly Brush TileOn = Frozen(Color.FromArgb(40, 242, 179, 61));
+
+	private static readonly Brush TileOff = Frozen(Color.FromArgb(70, 0, 0, 0));
+
+	private static readonly Brush TileOnLine = Frozen(Color.FromArgb(150, 242, 179, 61));
+
+	private FrameworkElement SmallButton(string glyph, string label, string tip, Action run)
+	{
+		var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+		stack.Children.Add(new TextBlock { Text = glyph, FontFamily = Theme.GlyphFont, FontSize = 16.0, Foreground = Gold, HorizontalAlignment = HorizontalAlignment.Center });
+		stack.Children.Add(new TextBlock { Text = label, FontFamily = new FontFamily("Segoe UI"), FontSize = 11.0, Foreground = TextBrush, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0.0, 2.0, 0.0, 0.0) });
+		var b = new Border
 		{
-			StatsPage.Open();
-		}));
-		items.Children.Add(ActionRow("More settings", delegate
+			Child = stack,
+			Padding = new Thickness(4.0, 6.0, 4.0, 5.0),
+			Margin = new Thickness(2.0),
+			CornerRadius = new CornerRadius(5.0),
+			Background = TileOff,
+			BorderBrush = Line,
+			BorderThickness = new Thickness(1.0),
+			Cursor = Cursors.Hand,
+			ToolTip = tip
+		};
+		b.MouseEnter += delegate { b.Background = RowHover; };
+		b.MouseLeave += delegate { b.Background = TileOff; };
+		b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
 		{
-			ToolsWindow.ShowWindow();
-		}));
+			Close();
+			try
+			{
+				run();
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Error("menu: '" + label + "' failed", ex);
+			}
+			e.Handled = true;
+		};
+		return b;
 	}
 
 	internal static void ResetPositions()
