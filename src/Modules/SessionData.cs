@@ -62,6 +62,9 @@ public class SessionData
 
 	public int RatingCurrent { get; private set; }
 
+	/// <summary>Whether the rating is actually known (a rating of 0, e.g. at the start of a season, is a real value).</summary>
+	public bool RatingKnown { get; private set; }
+
 	public List<SessionGame> SessionGames { get; private set; } = new List<SessionGame>();
 
 	public string Signature { get; private set; } = "";
@@ -129,13 +132,15 @@ public class SessionData
 		{
 			num3 = num4;
 		}
-		string text = string.Format("{0}|{1}|{2}|{3}", duos, num4, num3, string.Join(",", sessionGames.Select((SessionGame g) => g.Start.Ticks + ":" + g.HeroName)));
+		bool known = item.HasValue || sessionGames.Count > 0 || num3 > 0;
+		string text = string.Format("{0}|{1}|{2}|{3}|{4}", duos, num4, num3, known, string.Join(",", sessionGames.Select((SessionGame g) => g.Start.Ticks + ":" + g.HeroName)));
 		bool num5 = text != Signature;
 		if (num5)
 		{
 			Duos = duos;
 			RatingStart = num4;
 			RatingCurrent = num3;
+			RatingKnown = known;
 			SessionGames = sessionGames;
 			Signature = text;
 			Log.Session.Info(string.Format("{0} session: start {1:N0}, current {2:N0} ", duos ? "Duos" : "Solo", num4, num3) + string.Format("({0}{1}), {2} game(s)", (num3 - num4 >= 0) ? "+" : "", num3 - num4, sessionGames.Count));
@@ -339,9 +344,14 @@ public class SessionData
 			object game = Core.Game;
 			object obj = game.GetType().GetProperty("BattlegroundsRatingInfo")?.GetValue(game);
 			int? item = null;
-			if (obj != null && obj.GetType().GetProperty(duos ? "DuosRating" : "Rating")?.GetValue(obj) is int num && num > 0)
+			if (obj != null && obj.GetType().GetProperty(duos ? "DuosRating" : "Rating")?.GetValue(obj) is int num)
 			{
-				item = num;
+				// 0 is a real rating when the other mode's rating was read (so the reading worked): a new season.
+				bool otherRead = obj.GetType().GetProperty(duos ? "Rating" : "DuosRating")?.GetValue(obj) is int other && other > 0;
+				if (num > 0 || num == 0 && otherRead)
+				{
+					item = num;
+				}
 			}
 			DateTime? item2 = game.GetType().GetProperty("BattlegroundsRatingInfoCachedAt")?.GetValue(game) as DateTime?;
 			return (Rating: item, CachedAt: item2);
