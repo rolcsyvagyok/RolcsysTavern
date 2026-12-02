@@ -132,7 +132,7 @@ public class CompsPanel
 		root.MouseLeftButtonUp += OnUp;
 		root.PreviewMouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
-		OverlayLayout.Register(root, OverlayScene.Shop, 2);
+		OverlayLayout.Register(root, OverlayScene.Game, 2);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
 		SetScale(Settings.Instance.compsScale);
 		EditMode.Register(root, "Top compositions");

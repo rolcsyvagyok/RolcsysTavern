@@ -91,7 +91,7 @@ public class AnomalyModule : Module
 		host.Children.Add(popup);
 		Canvas.SetTop(popup, size * 1.1547 + 6.0);
 		Core.OverlayCanvas.Children.Add(host);
-		OverlayLayout.Register(host, OverlayScene.Shop);
+		OverlayLayout.Register(host, OverlayScene.Game);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)icon, true);
 
 		// The start-of-game banner: not clickable, so it never gets in the way.

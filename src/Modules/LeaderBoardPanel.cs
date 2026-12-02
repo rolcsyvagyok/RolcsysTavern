@@ -83,7 +83,7 @@ public partial class LeaderBoardPanel : UserControl
 			EditMode.Unregister(item.LeaderGrid);
 		}
 		Core.OverlayCanvas.Children.Add(this);
-		OverlayLayout.Register(this, OverlayScene.Shop, 1);
+		OverlayLayout.Register(this, OverlayScene.Game, 1);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)Card, true);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)Header, true);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)DeleteButton, true);
