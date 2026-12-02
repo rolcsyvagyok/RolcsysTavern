@@ -249,8 +249,45 @@ namespace RolcsysBGHelper.Game
 				{
 					return (0, 0);
 				}
-				int solo = IntField(info, "<Rating>k__BackingField", "Rating", "m_rating");
-				int duos = IntField(info, "<DuosRating>k__BackingField", "DuosRating", "m_duosRating");
+				// Field names differ between game builds: take the int fields with "Rating" in the name, the one
+				// mentioning Duo(s) is the Duos rating.
+				int solo = 0;
+				int duos = 0;
+				foreach (var f in info.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic && f.Name.IndexOf("Rating", StringComparison.OrdinalIgnoreCase) >= 0))
+				{
+					object v;
+					try
+					{
+						v = info.GetValue<object>(f.Name);
+					}
+					catch
+					{
+						continue;
+					}
+					if (!(v is int) && !(v is long) && !(v is short))
+					{
+						continue;
+					}
+					bool isDuo = f.Name.IndexOf("Duo", StringComparison.OrdinalIgnoreCase) >= 0;
+					bool other = f.Name.IndexOf("Mercenar", StringComparison.OrdinalIgnoreCase) >= 0 || f.Name.IndexOf("Prev", StringComparison.OrdinalIgnoreCase) >= 0;
+					if (other)
+					{
+						continue;
+					}
+					if (isDuo && duos == 0)
+					{
+						duos = ToInt(v);
+					}
+					else if (!isDuo && solo == 0)
+					{
+						solo = ToInt(v);
+					}
+				}
+				if (!ratingFieldsLogged)
+				{
+					ratingFieldsLogged = true;
+					Log.Core.Info("memory: rating fields " + string.Join(", ", info.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic).Select(f => f.Name)) + $" -> solo {solo}, duos {duos}");
+				}
 				return (solo, duos);
 			}
 			catch
@@ -259,53 +296,198 @@ namespace RolcsysBGHelper.Game
 			}
 		}
 
-		/// <summary>Finds an object of the given class among NetCache's cached data.</summary>
+		private static bool ratingFieldsLogged;
+
+		private static IAssemblyImage servicesImage;
+
+		private static int servicesImagePid;
+
+		private static IManagedObjectInstance netCache;
+
+		private static DateTime netCacheLookup = DateTime.MinValue;
+
+		/// <summary>
+		/// The game's NetCache (account data: ratings...). Older builds had NetCache.s_instance; now it is one of the
+		/// services in Blizzard.T5.Services.ServiceManager.s_runtimeServices (in the Blizzard.T5.ServiceLocator
+		/// assembly, found with a memory dump).
+		/// </summary>
+		private static IManagedObjectInstance NetCacheInstance()
+		{
+			if (Get("NetCache.s_instance") is IManagedObjectInstance old)
+			{
+				return old;
+			}
+			if (netCache != null && imagePid == servicesImagePid && (DateTime.Now - netCacheLookup).TotalMinutes < 5)
+			{
+				return netCache;
+			}
+			if ((DateTime.Now - netCacheLookup).TotalSeconds < 10)
+			{
+				return netCache;
+			}
+			netCacheLookup = DateTime.Now;
+			netCache = null;
+			try
+			{
+				if (Image() == null || facadeForOthers == null)
+				{
+					return null;
+				}
+				if (servicesImage == null || servicesImagePid != imagePid)
+				{
+					servicesImage = AssemblyImageFactory.Create(facadeForOthers, "Blizzard.T5.ServiceLocator");
+					servicesImagePid = imagePid;
+				}
+				var manager = servicesImage.TypeDefinitions.FirstOrDefault(t => t.FullName == "Blizzard.T5.Services.ServiceManager");
+				var locator = manager?.GetStaticValue<object>("s_runtimeServices") as IManagedObjectInstance;
+				var services = locator?.GetValue<object>("m_services") as IManagedObjectInstance;
+				var entries = services?.GetValue<object>("_entries") as object[];
+				if (entries == null)
+				{
+					return null;
+				}
+				foreach (var entry in entries.OfType<IManagedObjectInstance>())
+				{
+					object info;
+					try
+					{
+						info = entry.GetValue<object>("value");
+					}
+					catch
+					{
+						continue;
+					}
+					var found = FindByClass(info as IManagedObjectInstance, "NetCache", 2);
+					if (found != null)
+					{
+						netCache = found;
+						Log.Core.Info("memory: found NetCache in the game's services");
+						break;
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Debug("memory: NetCache lookup failed: " + ex.Message);
+			}
+			return netCache;
+		}
+
+		/// <summary>The object itself or one of its fields (a few levels down) whose class has this name.</summary>
+		private static IManagedObjectInstance FindByClass(IManagedObjectInstance o, string className, int depth)
+		{
+			if (o == null)
+			{
+				return null;
+			}
+			if (o.TypeDefinition.Name == className)
+			{
+				return o;
+			}
+			if (depth <= 0)
+			{
+				return null;
+			}
+			foreach (var f in o.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic))
+			{
+				try
+				{
+					if (o.GetValue<object>(f.Name) is IManagedObjectInstance child)
+					{
+						var hit = FindByClass(child, className, depth - 1);
+						if (hit != null)
+						{
+							return hit;
+						}
+					}
+				}
+				catch
+				{
+				}
+			}
+			return null;
+		}
+
+		private static bool cacheShapeLogged;
+
+		/// <summary>NetCache objects found recently (the values are read live from them each time).</summary>
+		private static readonly Dictionary<string, (IManagedObjectInstance Obj, DateTime When)> entryCache = new Dictionary<string, (IManagedObjectInstance, DateTime)>();
+
+		/// <summary>Finds an object of the given class among NetCache's cached data (whatever collection holds it).</summary>
 		private static object NetCacheEntry(string className)
 		{
-			var cache = Get("NetCache.s_instance.m_netCache") as IManagedObjectInstance;
+			var nc = NetCacheInstance();
+			IManagedObjectInstance cache = null;
+			try
+			{
+				cache = nc?.GetValue<object>("m_netCache") as IManagedObjectInstance;
+			}
+			catch
+			{
+			}
 			if (cache == null)
 			{
 				return null;
 			}
-			foreach (string slots in new[] { "valueSlots", "_entries", "entries" })
+			if (entryCache.TryGetValue(className, out var known) && (DateTime.Now - known.When).TotalSeconds < 30)
 			{
-				object values;
-				try
-				{
-					values = cache.GetValue<object>(slots);
-				}
-				catch
-				{
-					continue;
-				}
-				if (values is IEnumerable list)
-				{
-					foreach (object item in list)
+				return known.Obj;
+			}
+			var hit = Search(cache, className, 5);
+			entryCache[className] = (hit, DateTime.Now);
+			if (hit == null && !cacheShapeLogged)
+			{
+				cacheShapeLogged = true;
+				Log.Core.Info($"memory: {className} not found in NetCache ({cache.TypeDefinition.FullName}: " + string.Join(", ", cache.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic).Select(f => f.Name)) + ")");
+			}
+			return hit;
+		}
+
+		/// <summary>Looks through objects, their fields, arrays and dictionary entries for an object of a class.</summary>
+		private static IManagedObjectInstance Search(object node, string className, int depth)
+		{
+			switch (node)
+			{
+				case IManagedObjectInstance o:
+					if (o.TypeDefinition.Name == className)
 					{
-						var obj = item as IManagedObjectInstance;
-						if (obj == null)
-						{
-							continue;
-						}
-						if (obj.TypeDefinition.Name == className)
-						{
-							return obj;
-						}
-						// Dictionary entries hold the value in a field.
+						return o;
+					}
+					if (depth <= 0)
+					{
+						return null;
+					}
+					foreach (var f in o.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic))
+					{
+						object v;
 						try
 						{
-							if (obj.GetValue<object>("value") is IManagedObjectInstance inner && inner.TypeDefinition.Name == className)
-							{
-								return inner;
-							}
+							v = o.GetValue<object>(f.Name);
 						}
 						catch
 						{
+							continue;
+						}
+						var hit = Search(v, className, depth - 1);
+						if (hit != null)
+						{
+							return hit;
 						}
 					}
-				}
+					return null;
+				case object[] items when depth > 0:
+					foreach (object item in items.Take(500))
+					{
+						var hit = Search(item, className, depth - 1);
+						if (hit != null)
+						{
+							return hit;
+						}
+					}
+					return null;
+				default:
+					return null;
 			}
-			return null;
 		}
 
 		/// <summary>"Name#1234" of the logged-in player, or null.</summary>
