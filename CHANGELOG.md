@@ -3,6 +3,9 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.7
+- The battle odds move below the enemy board while it shows, instead of being covered.
+- The minion list buttons no longer shift when the Timewarp line appears.
+- A long comps list (A comps opened) scrolls instead of running off the screen.
 - The lobby's anomaly: a purple hexagon after the tribe strip (hover it for the card), and a short banner at the start of the game saying what it does. Can be turned off in the in-game menu.
 - New comps lists from updates reach you automatically, as long as you have not edited your list.
 

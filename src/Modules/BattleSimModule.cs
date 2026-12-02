@@ -322,9 +322,20 @@ public class BattleSimModule : Module
 		double width = Core.OverlayWindow.Width;
 		double height = Core.OverlayWindow.Height;
 		root.UpdateLayout();
-		double left = Settings.Instance.battleSimX * width - root.ActualWidth / 2.0;
-		Canvas.SetLeft(root, Math.Max(0.0, Math.Min(width - root.ActualWidth, left)));
-		Canvas.SetTop(root, Math.Max(0.0, Math.Min(height - root.ActualHeight, Settings.Instance.battleSimY * height)));
+		double left = Math.Max(0.0, Math.Min(width - root.ActualWidth, Settings.Instance.battleSimX * width - root.ActualWidth / 2.0));
+		double top = Math.Max(0.0, Math.Min(height - root.ActualHeight, Settings.Instance.battleSimY * height));
+		// The enemy board band (hovering a portrait) sits at the top too: while it shows, the odds go just below it.
+		Rect band = OpponentBoardsModule.Bounds;
+		if (!Settings.Instance.editOverlays && !band.IsEmpty && band.Width > 0)
+		{
+			var mine = new Rect(left, top, root.ActualWidth, root.ActualHeight);
+			if (mine.IntersectsWith(band))
+			{
+				top = Math.Min(height - root.ActualHeight, band.Bottom + 4.0);
+			}
+		}
+		Canvas.SetLeft(root, left);
+		Canvas.SetTop(root, top);
 	}
 
 	private void OnDown(object sender, MouseButtonEventArgs e)

@@ -326,9 +326,15 @@ public class OpponentBoardsModule : Module
 			left = (w - pw) / 2.0;
 			top = 0.0;
 		}
-		Canvas.SetLeft(panel, Math.Max(0.0, Math.Min(w - pw, left)));
-		Canvas.SetTop(panel, Math.Max(0.0, Math.Min(h - ph - 8.0, top)));
+		left = Math.Max(0.0, Math.Min(w - pw, left));
+		top = Math.Max(0.0, Math.Min(h - ph - 8.0, top));
+		Canvas.SetLeft(panel, left);
+		Canvas.SetTop(panel, top);
+		Bounds = new Rect(left, top, pw, ph);
 	}
+
+	/// <summary>Where the board band is while it shows (empty otherwise): the battle odds move out of its way.</summary>
+	public static Rect Bounds { get; private set; } = Rect.Empty;
 
 	private void OnDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
 	{
@@ -613,6 +619,7 @@ public class OpponentBoardsModule : Module
 			Core.OverlayCanvas?.Children.Remove(panel);
 			panel = null;
 		}
+		Bounds = Rect.Empty;
 		shownFor = -1;
 	}
 }

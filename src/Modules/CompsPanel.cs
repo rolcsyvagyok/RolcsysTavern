@@ -51,6 +51,8 @@ public class CompsPanel
 
 	private string expanded;
 
+	private ScrollViewer listScroll;
+
 	/// <summary>Whether the A comps of this lobby are listed under the S ones (the "A comps" line at the bottom).</summary>
 	private bool showA;
 
@@ -108,7 +110,15 @@ public class CompsPanel
 		{
 			Margin = new Thickness(6.0, 6.0, 6.0, 6.0)
 		};
-		FrameworkElement child = Theme.Frame("Comps", list, out header, stackPanel, 260.0);
+		// A long list (A comps opened) scrolls instead of running off the screen.
+		listScroll = new ScrollViewer
+		{
+			Content = list,
+			VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+			PanningMode = PanningMode.VerticalOnly
+		};
+		FrameworkElement child = Theme.Frame("Comps", listScroll, out header, stackPanel, 260.0);
 		header.ToolTip = "Click to fold. Drag to move, scroll to resize.";
 		root = new Border
 		{
@@ -120,7 +130,7 @@ public class CompsPanel
 		root.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
-		root.MouseWheel += OnWheel;
+		root.PreviewMouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
 		OverlayLayout.Register(root, OverlayScene.Shop, 2);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
@@ -786,9 +796,21 @@ public class CompsPanel
 		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
 		double length = ((instance.compsLeft >= 0.0) ? instance.compsLeft : (width - 260.0 * scale.ScaleX - height * 0.03));
 		double length2 = ((instance.compsTop >= 0.0) ? instance.compsTop : (height * 0.08));
+		// (Docked in the left column, the shared layout moves it afterwards: use where it was last placed.)
+		double placed = Canvas.GetTop(root);
 		Canvas.SetLeft(root, length);
 		Canvas.SetTop(root, length2);
 		Panel.SetZIndex(root, 1000);
+		FitHeight(instance.dockColumn && !instance.editOverlays && !double.IsNaN(placed) ? Math.Max(placed, length2) : length2);
+	}
+
+	/// <summary>The list may use the screen down to the bottom edge (where the panel really is, also when docked).</summary>
+	private void FitHeight(double top)
+	{
+		double height = Core.OverlayWindow.Height;
+		double zoom = scale.ScaleX * Math.Max(0.6, Math.Min(1.6, Settings.Instance.overlayScale));
+		double room = (height - top - 24.0) / Math.Max(0.3, zoom) - 52.0;
+		listScroll.MaxHeight = Math.Max(160.0, room);
 	}
 
 	private void SetScale(double ratio)

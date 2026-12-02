@@ -163,7 +163,8 @@ public class MinionTiersModule : Module
 		turnText = new TextBlock { FontFamily = Theme.TitleFont, FontSize = 20.0, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center };
 		// The next Timewarp, small under the turn number.
 		timewarpText = new TextBlock { FontSize = 11.0, Foreground = Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed };
-		var turnStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+		// Wide enough for the longest Timewarp line, so the tier buttons never shift when it appears.
+		var turnStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MinWidth = 150.0 };
 		turnStack.Children.Add(turnText);
 		turnStack.Children.Add(timewarpText);
 		turnBox = new Border
