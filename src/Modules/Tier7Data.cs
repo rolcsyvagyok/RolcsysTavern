@@ -375,8 +375,11 @@ public static class Tier7Data
 			{
 				return null;
 			}
+			// (Tribe names in the standalone app, numbers under HDT.)
 			HashSet<int> hashSet = new HashSet<int>(from object r in source
-				select Convert.ToInt32(r, CultureInfo.InvariantCulture));
+				let n = r is string name ? (Enum.TryParse(name, true, out HearthDb.Enums.Race race) ? (int)race : -1) : Convert.ToInt32(r, CultureInfo.InvariantCulture)
+				where n >= 0
+				select n);
 			return (hashSet.Count > 0) ? hashSet : null;
 		}
 		catch

@@ -177,11 +177,23 @@ public class CompsPanel
 		}
 		Dictionary<string, LobbyComp> stats = (from c in lobbyStats ?? new List<LobbyComp>()
 			group c by c.Name).ToDictionary((IGrouping<string, LobbyComp> g) => g.Key, (IGrouping<string, LobbyComp> g) => g.First());
-		int score;
-		CompGuideInfo best = Tier7Data.Classify(board, list, out score);
-		List<CompGuideInfo> ordered = (from c in list
-			orderby (c.Tier < 1) ? 9 : c.Tier, Stat(c)?.FirstPlace ?? 0.0 descending, c.Name
-			select c).ToList();
+		// S comps by default. Once the board points somewhere, the S comps it can still reach come first (best
+		// fit first); if it fits no S comp, the A comps it fits are shown instead.
+		var fit = list.ToDictionary(c => c, c => ManualComps.Fit(c, board));
+		var sComps = list.Where(c => c.Tier == 1).ToList();
+		var reachableS = sComps.Where(c => fit[c] > 0).ToList();
+		List<CompGuideInfo> pick;
+		if (reachableS.Count > 0)
+		{
+			pick = reachableS.OrderByDescending(c => fit[c]).Concat(sComps.Where(c => fit[c] == 0)).ToList();
+		}
+		else
+		{
+			var fittingA = list.Where(c => c.Tier == 2 && fit[c] > 0).OrderByDescending(c => fit[c]).ToList();
+			pick = fittingA.Count > 0 ? fittingA : (sComps.Count > 0 ? sComps : list.OrderBy(c => c.Tier < 1 ? 9 : c.Tier).ToList());
+		}
+		List<CompGuideInfo> ordered = pick.OrderByDescending(c => fit[c]).ThenBy(c => c.Tier < 1 ? 9 : c.Tier).ThenByDescending(c => Stat(c)?.FirstPlace ?? 0.0).ThenBy(c => c.Name).ToList();
+		CompGuideInfo best = ordered.FirstOrDefault(c => fit[c] > 0);
 		int count = Math.Max(3, Settings.Instance.compsMaxRows);
 		List<CompGuideInfo> shown = ordered.Take(count).ToList();
 		if (best != null && !shown.Contains(best))

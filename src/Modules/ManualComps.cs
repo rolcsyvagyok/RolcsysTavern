@@ -20,13 +20,54 @@ public static class ManualComps
 		"S | Elemental | Living Azerite | Living Azerite\r\n" +
 		"S | Quilboar | APM Shop Buff |\r\n" +
 		"S | Murloc | Keyword Murlocs |\r\n" +
-		"S | Beast | Tasty Lobstah | Tasty Lobstah\r\n";
+		"S | Beast | Tasty Lobstah | Tasty Lobstah\r\n" +
+		"A | Mech | APM Magnetic |\r\n" +
+		"A | Undead | Attack Scaling |\r\n" +
+		"A | Beast | Leviathan |\r\n" +
+		"A | Any | Menagerie |\r\n" +
+		"A | Demon | Self Damage |\r\n" +
+		"A | Demon | Shop Buff Demons |\r\n" +
+		"A | Elemental | Unbound Tempest | Unbound Tempest\r\n" +
+		"A | Aberration | APM Deity |\r\n" +
+		"A | Beast | Beetles |\r\n" +
+		"A | Demon | Deathrattle Shop Buff |\r\n" +
+		"A | Aberration | Deathrattle Spells |\r\n" +
+		"A | Murloc | Magicfin | Magicfin\r\n" +
+		"A | Mech | Magnetics Spells |\r\n" +
+		"A | Murloc | Venom Scam |\r\n" +
+		"A | Pirate | APM Golden |\r\n" +
+		"A | Quilboar | Gem Barrage |\r\n";
 
 	private static readonly Dictionary<string, int> Tribes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
 	{
 		{ "Beast", 20 }, { "Demon", 15 }, { "Dragon", 24 }, { "Elemental", 18 }, { "Mech", 17 }, { "Murloc", 14 },
-		{ "Naga", 92 }, { "Pirate", 23 }, { "Quilboar", 43 }, { "Undead", 11 }
+		{ "Naga", 92 }, { "Pirate", 23 }, { "Quilboar", 43 }, { "Undead", 11 }, { "Aberration", 126 }
 	};
+
+	/// <summary>
+	/// How well a board fits a comp: each key minion on the board counts 3, each minion of the comp's tribe 1
+	/// (a Menagerie counts the different tribes beyond two). 0 = nothing points to it yet.
+	/// </summary>
+	public static int Fit(CompGuideInfo comp, List<BoardMinion> board)
+	{
+		if (board == null || board.Count == 0)
+		{
+			return 0;
+		}
+		int score = 3 * comp.Core.Count(dbf => board.Any(m => m.Dbf == dbf));
+		string tribe = Tribes.FirstOrDefault(t => t.Value == comp.PrimaryTribe && comp.PrimaryTribe > 0).Key;
+		var races = board.Select(m => RolcsysBGHelper.Game.CardDb.ById(m.NormalId ?? m.CardId)?.Races ?? new string[0]).ToList();
+		if (tribe != null)
+		{
+			score += races.Count(r => r.Any(x => string.Equals(x, tribe, StringComparison.OrdinalIgnoreCase) || x == "ALL"));
+		}
+		else if (comp.Name.IndexOf("Menagerie", StringComparison.OrdinalIgnoreCase) >= 0)
+		{
+			int distinct = races.SelectMany(r => r).Where(x => x != "ALL" && x != "INVALID").Distinct().Count();
+			score += Math.Max(0, distinct - 2);
+		}
+		return score;
+	}
 
 	public static string FilePath => Path.Combine(Hearthstone_Deck_Tracker.Config.AppDataPath, "comps.txt");
 
