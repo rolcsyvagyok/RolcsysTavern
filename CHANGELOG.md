@@ -6,6 +6,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 - Panels are no longer all stacked on the left: comps go back to the right, match history to the left, and they can be moved again ("Move overlays").
 - The Team MMR panel follows the theme.
 - "Panels in one column" (Settings, Look) is now off by default; when on, dragging any of its panels moves the whole column.
+- Duos odds: a teammate board last seen in an earlier turn no longer counts as up to date (it has grown since). The odds show as a bound (≤ / ≥) and are worked out again when that board comes in.
 
 ## 2.6.10
 - Grotto reworked: deep blue-green stone with a softer turquoise, darker sidebar and raised cards.

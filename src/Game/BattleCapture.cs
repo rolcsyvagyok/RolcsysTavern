@@ -174,7 +174,8 @@ namespace RolcsysBGHelper.Game
 					int otherFriendly = friendly.PlayerId == me ? mate : me;
 					partner = Known(otherFriendly, turn, out string pn, friendly.PlayerId == me ? "Teammate" : "You");
 					PartnerNote = pn;
-					PartnerUnknown = partner == null;
+					// A board from an earlier turn has grown since: the odds are only a bound until it comes in.
+					PartnerUnknown = partner == null || partner.Turn < turn;
 					secondFriendly = otherFriendly;
 					int theirs = TeammateOf(enemy.PlayerId);
 					if (theirs <= 0)
@@ -183,7 +184,7 @@ namespace RolcsysBGHelper.Game
 					}
 					theirPartner = Known(theirs, turn, out string tpn, "Their teammate");
 					TheirPartnerNote = tpn;
-					TheirPartnerUnknown = theirPartner == null;
+					TheirPartnerUnknown = theirPartner == null || theirPartner.Turn < turn;
 					secondEnemy = theirs;
 				}
 				Run(BattleJson(friendly, partner, enemy, theirPartner, turn), turn);
@@ -235,8 +236,8 @@ namespace RolcsysBGHelper.Game
 			{
 				lastBoards.TryGetValue(secondEnemy, out theirPartner);
 			}
-			PartnerUnknown = friendlyLeft && partner == null;
-			TheirPartnerUnknown = enemyLeft && theirPartner == null;
+			PartnerUnknown = friendlyLeft && (partner == null || partner.Turn < turn);
+			TheirPartnerUnknown = enemyLeft && (theirPartner == null || theirPartner.Turn < turn);
 			string who = side == 1 ? "Your team's second board" : "Their second board";
 			if (side == 1)
 			{
@@ -271,7 +272,7 @@ namespace RolcsysBGHelper.Game
 				return null;
 			}
 			int ago = turn - b.Turn;
-			note = who + ": board from " + (ago <= 0 ? "this turn" : ago == 1 ? "last turn" : $"{ago} turns ago");
+			note = who + ": board from " + (ago <= 0 ? "this turn" : ago == 1 ? "last turn" : $"{ago} turns ago") + (ago > 0 ? ", odds update when it comes in" : "");
 			return b;
 		}
 
