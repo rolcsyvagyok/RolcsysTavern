@@ -20,6 +20,8 @@
         /// <summary>Rolcsy's Tavern patch: names of the assemblies seen while looking for the last one opened.</summary>
         public static System.Collections.Generic.List<string> SeenAssemblies { get; } = new System.Collections.Generic.List<string>();
 
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, IntPtr> rootDomainCache = new System.Collections.Concurrent.ConcurrentDictionary<IntPtr, IntPtr>();
+
         public static IAssemblyImage Create([NotNull] UnityProcessFacade process, string assemblyName = "Assembly-CSharp")
         {
             if (process == null)
@@ -29,7 +31,12 @@
 
             var monoModule = process.GetMonoModule();
             IntPtr rootDomainFunctionAddress;
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+            // Rolcsy's Tavern patch: remember the lookup per loaded mono module (re-reading the module is slow).
+            if (rootDomainCache.TryGetValue(monoModule.BaseAddress, out var cachedRoot))
+            {
+                rootDomainFunctionAddress = cachedRoot;
+            }
+            else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
             {
                 rootDomainFunctionAddress = GetRootDomainFunctionAddressMachOFormat(monoModule);
             }
@@ -38,6 +45,8 @@
                 var moduleDump = process.ReadModule(monoModule);
                 rootDomainFunctionAddress = AssemblyImageFactory.GetRootDomainFunctionAddressPEFormat(moduleDump, monoModule, process.Is64Bits);
             }
+
+            rootDomainCache[monoModule.BaseAddress] = rootDomainFunctionAddress;
 
             return AssemblyImageFactory.GetAssemblyImage(process, assemblyName, rootDomainFunctionAddress);
         }

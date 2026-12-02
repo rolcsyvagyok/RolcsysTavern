@@ -438,9 +438,12 @@ namespace RolcsysBGHelper.App
 			}, false);
 			var debug = Group(page, "Troubleshooting");
 			var memStatus = new TextBlock { Foreground = Muted, TextWrapping = TextWrapping.Wrap };
-			ActionRow(debug, "\uE950", "Game memory reading", "Lobby tribes, players, your rating. Write a dump during a Battlegrounds game when something is missing.", "Write dump", () =>
+			ActionRow(debug, "\uE950", "Game memory reading", "Lobby tribes, players, your rating. Write a dump during a Battlegrounds game when something is missing.", "Write dump", async () =>
 			{
-				string file = Memory.Dump();
+				// In the background: a dump can take a while, and the overlays must keep running.
+				memStatus.Text = "Status: writing the dump (up to a minute)...";
+				string file = await System.Threading.Tasks.Task.Run(() => Memory.Dump());
+				memStatus.Text = "Status: " + Memory.Status;
 				Notify("Written to " + file + ". Send this file over.");
 			}, false, memStatus);
 			var simStatus = new TextBlock { Foreground = Muted, TextWrapping = TextWrapping.Wrap };

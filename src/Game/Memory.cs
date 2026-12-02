@@ -87,12 +87,66 @@ namespace RolcsysBGHelper.Game
 
 		private static UnityProcessFacade facadeForOthers;
 
+		private static UnityProcessFacade dumpFacade;
+
+		/// <summary>When the dump has to stop (some game structures make reading crawl).</summary>
+		private static DateTime dumpDeadline;
+
+		private static bool OutOfTime => DateTime.Now > dumpDeadline;
+
+		private static IAssemblyImage OpenFresh()
+		{
+			var process = Process.GetProcessesByName("Hearthstone").FirstOrDefault();
+			if (process == null)
+			{
+				return null;
+			}
+			string exe = process.MainModule.FileName;
+			var offsets = MonoLibraryOffsets.GetOffsets(exe, force: true);
+			dumpFacade = new UnityProcessFacade(new ProcessFacadeWindows(process), offsets);
+			return AssemblyImageFactory.Create(dumpFacade, "Assembly-CSharp");
+		}
+
+		private static object GetFrom(IAssemblyImage img, string path)
+		{
+			try
+			{
+				dynamic node = new MemNode(img);
+				foreach (string part in path.Split('.'))
+				{
+					if (node == null)
+					{
+						return null;
+					}
+					node = node[part];
+				}
+				return node is MemNode n ? n.Value : (object)node;
+			}
+			catch
+			{
+				return null;
+			}
+		}
+
+		/// <summary>Writes what the dump has so far, so a dump that gets stuck still leaves something to look at.</summary>
+		private static void Flush(StringBuilder sb, string path)
+		{
+			try
+			{
+				File.WriteAllText(path, sb.ToString() + (OutOfTime ? "" : "\r\n(dump still running...)\r\n"));
+			}
+			catch
+			{
+			}
+		}
+
 		/// <summary>Another of the game's assemblies (for example the one with the service registry).</summary>
 		private static IAssemblyImage OtherImage(string name)
 		{
 			try
 			{
-				return facadeForOthers == null ? null : AssemblyImageFactory.Create(facadeForOthers, name);
+				var f = dumpFacade ?? facadeForOthers;
+				return f == null ? null : AssemblyImageFactory.Create(f, name);
 			}
 			catch
 			{
@@ -356,12 +410,13 @@ namespace RolcsysBGHelper.Game
 		{
 			var sb = new StringBuilder();
 			string path = Path.Combine(Settings.Folder, "MemoryDump.txt");
+			dumpDeadline = DateTime.Now.AddSeconds(60);
+			Directory.CreateDirectory(Settings.Folder);
 			try
 			{
-				// Start from a fresh view of the game: classes loaded since the last read would otherwise be read
-				// from stale addresses (that made a dump stop half-way).
-				Reset();
-				var img = Image();
+				// Its own fresh view of the game (classes loaded since the last read would otherwise be read from
+				// stale addresses), separate from the one the overlays use, so the app keeps running meanwhile.
+				var img = OpenFresh();
 				sb.AppendLine($"Rolcsy's Tavern memory dump {DateTime.Now:yyyy-MM-dd HH:mm:ss}, status: {Status}");
 				if (img != null)
 				{
@@ -380,14 +435,80 @@ namespace RolcsysBGHelper.Game
 							sb.AppendLine("  " + SafeName(t) + "  (unreadable: " + ex.GetType().Name + ")");
 						}
 					}
+					// The game's other assemblies: the service registry (where NetCache, with the ratings, is kept
+					// in this build) is not in Assembly-CSharp.
+					var names = AssemblyImageFactory.SeenAssemblies.ToList();
+					sb.AppendLine();
+					sb.AppendLine("== assemblies: " + string.Join(", ", names));
+					foreach (string asm in names.Where(n => n != "Assembly-CSharp" && (n.IndexOf("Service", StringComparison.OrdinalIgnoreCase) >= 0 || n.StartsWith("Blizzard", StringComparison.Ordinal) || n.StartsWith("Hearthstone", StringComparison.Ordinal))))
+					{
+						if (OutOfTime)
+						{
+							sb.AppendLine("(stopped here: time limit)");
+							break;
+						}
+						Flush(sb, path);
+						var other = OtherImage(asm);
+						if (other == null)
+						{
+							continue;
+						}
+						List<ITypeDefinition> otherTypes;
+						try
+						{
+							otherTypes = other.TypeDefinitions.ToList();
+						}
+						catch
+						{
+							continue;
+						}
+						foreach (var t in otherTypes.Where(t => SafeName(t) is string n && (n.Contains("ServiceManager") || n.Contains("ServiceLocator") || n.EndsWith("Services", StringComparison.Ordinal))))
+						{
+							if (OutOfTime)
+							{
+								break;
+							}
+							sb.AppendLine();
+							sb.AppendLine($"== [{asm}] {SafeName(t)} statics");
+							try
+							{
+								foreach (var f in t.Fields.Where(f => f.TypeInfo.IsStatic))
+								{
+									try
+									{
+										object v = t.GetStaticValue<object>(f.Name);
+										sb.AppendLine($"  {f.Name} = {Describe(v)}");
+										if (v is IManagedObjectInstance mo)
+										{
+											DumpObject(sb, mo, "      ", -1);
+										}
+									}
+									catch (Exception ex)
+									{
+										sb.AppendLine($"  {f.Name}: ({ex.GetType().Name})");
+									}
+								}
+							}
+							catch (Exception ex)
+							{
+								sb.AppendLine("  (unreadable: " + ex.GetType().Name + ")");
+							}
+						}
+					}
 					foreach (string path2 in new[] { "GameState.s_instance", "NetCache.s_instance", "GameMgr.s_instance", "SceneMgr.s_instance", "PlayerLeaderboardManager.s_instance" })
 					{
 						sb.AppendLine();
 						sb.AppendLine("== " + path2);
-						DumpObject(sb, Get(path2) as IManagedObjectInstance, "  ", 0);
+						DumpObject(sb, GetFrom(img, path2) as IManagedObjectInstance, "  ", 0);
+						Flush(sb, path);
 					}
 					foreach (var t in types.Where(t => SafeName(t) is string n && (n.StartsWith("Bacon", StringComparison.Ordinal) || n.Contains("Battlegrounds"))).OrderBy(t => SafeName(t)))
 					{
+						if (OutOfTime)
+						{
+							sb.AppendLine("(stopped here: time limit)");
+							break;
+						}
 						try
 						{
 							if (!t.Fields.Any(f => f.TypeInfo.IsStatic && IsInstanceField(f.Name)))
@@ -420,6 +541,11 @@ namespace RolcsysBGHelper.Game
 					sb.AppendLine("== static fields of service / manager classes holding Net, Lobby, Bacon or Service objects");
 					foreach (var t in types.Where(t => SafeName(t) is string n && (n.Contains("Service") || n.Contains("Locator") || n == "HearthstoneApplication" || n == "Network")).OrderBy(t => SafeName(t)))
 					{
+						if (OutOfTime)
+						{
+							sb.AppendLine("(stopped here: time limit)");
+							break;
+						}
 						IEnumerable<IFieldDefinition> statics;
 						try
 						{
@@ -448,57 +574,7 @@ namespace RolcsysBGHelper.Game
 							}
 						}
 					}
-					// The game's other assemblies: the service registry (where NetCache, with the ratings, is kept
-					// in this build) is not in Assembly-CSharp.
-					var names = AssemblyImageFactory.SeenAssemblies.ToList();
-					sb.AppendLine();
-					sb.AppendLine("== assemblies: " + string.Join(", ", names));
-					foreach (string asm in names.Where(n => n != "Assembly-CSharp" && (n.IndexOf("Service", StringComparison.OrdinalIgnoreCase) >= 0 || n.StartsWith("Blizzard", StringComparison.Ordinal) || n.StartsWith("Hearthstone", StringComparison.Ordinal))))
-					{
-						var other = OtherImage(asm);
-						if (other == null)
-						{
-							continue;
-						}
-						List<ITypeDefinition> otherTypes;
-						try
-						{
-							otherTypes = other.TypeDefinitions.ToList();
-						}
-						catch
-						{
-							continue;
-						}
-						foreach (var t in otherTypes.Where(t => SafeName(t) is string n && (n.Contains("ServiceManager") || n.Contains("ServiceLocator") || n.EndsWith("Services", StringComparison.Ordinal))))
-						{
-							sb.AppendLine();
-							sb.AppendLine($"== [{asm}] {SafeName(t)} statics");
-							try
-							{
-								foreach (var f in t.Fields.Where(f => f.TypeInfo.IsStatic))
-								{
-									try
-									{
-										object v = t.GetStaticValue<object>(f.Name);
-										sb.AppendLine($"  {f.Name} = {Describe(v)}");
-										if (v is IManagedObjectInstance mo)
-										{
-											DumpObject(sb, mo, "      ", -1);
-										}
-									}
-									catch (Exception ex)
-									{
-										sb.AppendLine($"  {f.Name}: ({ex.GetType().Name})");
-									}
-								}
-							}
-							catch (Exception ex)
-							{
-								sb.AppendLine("  (unreadable: " + ex.GetType().Name + ")");
-							}
-						}
-					}
-					var cache = Get("NetCache.s_instance.m_netCache") as IManagedObjectInstance;
+					var cache = GetFrom(img, "NetCache.s_instance.m_netCache") as IManagedObjectInstance;
 					sb.AppendLine();
 					sb.AppendLine("== NetCache.s_instance.m_netCache values");
 					DumpCollection(sb, cache);
@@ -541,6 +617,10 @@ namespace RolcsysBGHelper.Game
 
 		private static void DumpObject(StringBuilder sb, IManagedObjectInstance o, string indent, int depth)
 		{
+			if (OutOfTime)
+			{
+				return;
+			}
 			if (o == null)
 			{
 				sb.AppendLine(indent + "(null)");
