@@ -165,6 +165,16 @@ public class OpponentBoardsModule : Module
 	}
 
 	/// <summary>The opponent whose leaderboard portrait is under the mouse, or null.</summary>
+	private static Snapshot SnapFor(Entity hero, int pid)
+	{
+		ByPlayer.TryGetValue(pid, out var snap);
+		if (snap == null && !string.IsNullOrEmpty(hero.CardId))
+		{
+			ByHero.TryGetValue(hero.CardId, out snap);
+		}
+		return snap;
+	}
+
 	private static Entity HeroUnderCursor()
 	{
 		var window = Core.OverlayWindow;
@@ -230,12 +240,19 @@ public class OpponentBoardsModule : Module
 			RemovePanel();
 			return;
 		}
-		ByPlayer.TryGetValue(pid, out var snap);
-		if (snap == null && !string.IsNullOrEmpty(hero.CardId))
+		// Duos: show the whole team, the hovered player first.
+		var players = new List<(Entity, int, Snapshot)> { (hero, pid, SnapFor(hero, pid)) };
+		if (Core.Game.IsBattlegroundsDuosMatch)
 		{
-			ByHero.TryGetValue(hero.CardId, out snap);
+			int place = TileLabels.Tag(hero, "PLAYER_LEADERBOARD_PLACE");
+			var mate = TileLabels.LeaderboardHeroes().FirstOrDefault(x => TileLabels.Tag(x, "PLAYER_LEADERBOARD_PLACE") == place && TileLabels.Tag(x, "PLAYER_ID") != pid);
+			int matePid = mate == null ? 0 : TileLabels.Tag(mate, "PLAYER_ID");
+			if (mate != null && matePid > 0 && matePid != myId)
+			{
+				players.Add((mate, matePid, SnapFor(mate, matePid)));
+			}
 		}
-		int signature = snap == null ? 0 : snap.Seen.GetHashCode() ^ snap.Board.Count;
+		int signature = players.Aggregate(17, (acc, x) => acc * 31 + x.Item2 * 7 + (x.Item3 == null ? 0 : x.Item3.Seen.GetHashCode() ^ x.Item3.Board.Count));
 		if (panel != null && shownFor == pid && shownSignature == signature)
 		{
 			return;
@@ -243,7 +260,7 @@ public class OpponentBoardsModule : Module
 		RemovePanel();
 		shownFor = pid;
 		shownSignature = signature;
-		panel = Build(hero, pid, snap);
+		panel = Build(players);
 		AddPanel(false);
 	}
 
@@ -305,9 +322,21 @@ public class OpponentBoardsModule : Module
 		}
 		else
 		{
-			// Like HDT: in the middle of the screen, over the opponent's half of the board.
-			left = (w - pw) / 2.0;
-			top = h * 0.16;
+			// Right next to the leaderboard, level with the hovered player.
+			double screenRatio = 4.0 / 3.0 / (w / h);
+			left = w * (1.0 - screenRatio) / 2.0 + w * screenRatio * 0.115;
+			double cursorY = h * 0.4;
+			if (Hearthstone.GetCursorPos(out var cp))
+			{
+				try
+				{
+					cursorY = Core.OverlayWindow.PointFromScreen(new Point(cp.X, cp.Y)).Y;
+				}
+				catch
+				{
+				}
+			}
+			top = cursorY - ph / 2.0;
 		}
 		Canvas.SetLeft(panel, Math.Max(0.0, Math.Min(w - pw, left)));
 		Canvas.SetTop(panel, Math.Max(8.0, Math.Min(h - ph - 8.0, top)));
@@ -384,14 +413,46 @@ public class OpponentBoardsModule : Module
 	/// The hovered player's last seen board, drawn like the game (and HDT): full-size minions with their keywords,
 	/// the hero with tavern tier and health, how long ago it was seen, and trinkets.
 	/// </summary>
-	private static FrameworkElement Build(Entity hero, int pid, Snapshot snap)
+	private static readonly Brush Readable = Theme.Frozen(Color.FromRgb(214, 218, 222));
+
+	/// <summary>
+	/// The hovered player's board, and in Duos their teammate's too, one above the other: like HDT, with
+	/// full-size minions, on a solid dark panel so it reads well over the game.
+	/// </summary>
+	private static FrameworkElement Build(List<(Entity Hero, int Pid, Snapshot Snap)> players)
 	{
 		double scale = Math.Max(0.6, Math.Min(2.0, Settings.Instance.opponentBoardScale));
 		double h = Core.OverlayWindow.Height;
-		double minionWidth = Math.Max(70.0, h * 0.1);
+		double minionWidth = Math.Max(64.0, h * (players.Count > 1 ? 0.085 : 0.1));
+		var all = new StackPanel { Margin = new Thickness(16, 12, 16, 14) };
+		for (int i = 0; i < players.Count; i++)
+		{
+			if (i > 0)
+			{
+				all.Children.Add(new Border { Height = 1, Background = Theme.GoldLine, Margin = new Thickness(0, 14, 0, 12) });
+			}
+			all.Children.Add(Section(players[i].Hero, players[i].Pid, players[i].Snap, minionWidth));
+		}
+		return new Border
+		{
+			Child = all,
+			// Always solid (whatever the panel style): this one has to be readable over a busy board.
+			Background = Theme.Frozen(Color.FromArgb(248, 20, 22, 25)),
+			BorderBrush = Theme.Outline,
+			Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 20, ShadowDepth = 3, Direction = 270, Opacity = 0.85 },
+			BorderThickness = new Thickness(1.5),
+			CornerRadius = new CornerRadius(10),
+			MinWidth = 440,
+			LayoutTransform = new ScaleTransform(scale, scale),
+			IsHitTestVisible = false
+		};
+	}
+
+	private static FrameworkElement Section(Entity hero, int pid, Snapshot snap, double minionWidth)
+	{
 		var (name, mmr) = LobbyInfo.Player(pid) ?? (null, 0);
 		string heroName = Tier7Data.HeroName(hero.CardId) ?? hero.Name;
-		var body = new StackPanel { Margin = new Thickness(14, 10, 14, 12) };
+		var body = new StackPanel();
 
 		// Header: hero art, player, tier and health.
 		var header = new Grid();
@@ -408,7 +469,7 @@ public class OpponentBoardsModule : Module
 		};
 		header.Children.Add(portrait);
 		var who = new StackPanel { Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
-		var title = Theme.CenteredText(name ?? heroName, Theme.TitleFont, 20.0, Brushes.White, outline: true);
+		var title = Theme.CenteredText(name ?? heroName, Theme.TitleFont, 22.0, Brushes.White, outline: true);
 		((FrameworkElement)title).HorizontalAlignment = HorizontalAlignment.Left;
 		who.Children.Add(title);
 		string sub = (name != null ? heroName : "") + (mmr > 0 ? (name != null ? "  ·  " : "") + $"{mmr:N0} MMR" : "");
@@ -420,7 +481,7 @@ public class OpponentBoardsModule : Module
 		}
 		if (sub.Length > 0)
 		{
-			who.Children.Add(new TextBlock { Text = sub, Foreground = Theme.Muted, FontSize = 12.5, Margin = new Thickness(0, 3, 0, 0) });
+			who.Children.Add(new TextBlock { Text = sub, Foreground = Readable, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 3, 0, 0) });
 		}
 		Grid.SetColumn(who, 1);
 		header.Children.Add(who);
@@ -447,7 +508,7 @@ public class OpponentBoardsModule : Module
 			body.Children.Add(new TextBlock
 			{
 				Text = "You have not fought this player yet.",
-				Foreground = Theme.Muted,
+				Foreground = Readable,
 				FontSize = 15,
 				HorizontalAlignment = HorizontalAlignment.Center,
 				Margin = new Thickness(0, 14, 0, 4)
@@ -478,19 +539,7 @@ public class OpponentBoardsModule : Module
 				body.Children.Add(extras);
 			}
 		}
-		var frame = new Border
-		{
-			Child = body,
-			Background = Theme.Body,
-			BorderBrush = Theme.Outline,
-			Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 2, Direction = 270, Opacity = 0.75 },
-			BorderThickness = new Thickness(1.5),
-			CornerRadius = new CornerRadius(10),
-			MinWidth = 420,
-			LayoutTransform = new ScaleTransform(scale, scale),
-			IsHitTestVisible = false
-		};
-		return frame;
+		return body;
 	}
 
 	private static FrameworkElement Chip(string cardId, string text)

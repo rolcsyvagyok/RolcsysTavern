@@ -177,6 +177,8 @@ public class Settings
 
 	public double opponentBoardY = -1.0;
 
+	public int opponentBoardLayout;
+
 	public bool fixMinionDance;
 
 	public string hdtFolder = "";
@@ -242,6 +244,13 @@ public class Settings
 		try
 		{
 			_settings = XmlManager<Settings>.Load(FilePath);
+			// 2.6.1: the opponent board moved next to the leaderboard; drop the old saved spot once.
+			if (_settings.opponentBoardLayout < 2)
+			{
+				_settings.opponentBoardLayout = 2;
+				_settings.opponentBoardX = -1.0;
+				_settings.opponentBoardY = -1.0;
+			}
 			Log.Core.Info("Settings loaded from " + FilePath);
 		}
 		catch (Exception ex)
