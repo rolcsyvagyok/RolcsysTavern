@@ -262,7 +262,7 @@ namespace RolcsysBGHelper.App
 			}
 			OverlayRow(shop, "", "Tribes", "The lobby's tribes. Favourites (below) are highlighted.", s.showTribes, v => s.showTribes = v, s.tribesScale, 0.5, 2.0, v => s.tribesScale = v, fav);
 			OverlayRow(shop, "", "Top compositions", "Your list of top comps (the S comps to start with). Edit it to add or change comps and their key minions.", s.showCompsPanel, v => s.showCompsPanel = v, s.compsScale, 0.5, 2.0, v => s.compsScale = v,
-				SecondaryButton("\uE70F", "Edit comps list", () => { BGCompanion.ManualComps.Load(); System.Diagnostics.Process.Start("notepad.exe", "\"" + BGCompanion.ManualComps.FilePath + "\""); }));
+				CompsButtons());
 			OverlayRow(shop, "", "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v, s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
 
 			var combat = Group(page, "In combat");
@@ -341,6 +341,54 @@ namespace RolcsysBGHelper.App
 		}
 
 		/// <summary>One overlay: icon, name, what it does, an on/off switch, and (while on) its size.</summary>
+		/// <summary>Edit the comps list, or share it with a friend: as a file or through the clipboard (e.g. Discord).</summary>
+		private static FrameworkElement CompsButtons()
+		{
+			var panel = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+			void Add(string icon, string text, Action click)
+			{
+				var b = SecondaryButton(icon, text, () =>
+				{
+					try
+					{
+						click();
+					}
+					catch (Exception ex)
+					{
+						MessageBox.Show("That did not work: " + ex.Message, "Rolcsy's Tavern");
+					}
+				});
+				b.Margin = new Thickness(0, 0, 8, 8);
+				panel.Children.Add(b);
+			}
+			void Imported(int n) => MessageBox.Show(n > 0 ? $"Comps list imported: {n} comps. It shows in your next game (your old list is saved as comps.backup.txt)." : "That is not a comps list.", "Rolcsy's Tavern");
+			Add("\uE70F", "Edit list", () => { ManualComps.Load(); Process.Start("notepad.exe", "\"" + ManualComps.FilePath + "\""); });
+			Add("\uE72D", "Share as file", () =>
+			{
+				var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "Rolcsys Tavern comps.txt", Filter = "Comps list (*.txt)|*.txt", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop) };
+				if (dialog.ShowDialog() == true)
+				{
+					File.WriteAllText(dialog.FileName, ManualComps.ExportText());
+					MessageBox.Show("Saved. Send this file to your friend; they click \"Import file\" in the same place.", "Rolcsy's Tavern");
+				}
+			});
+			Add("\uE8B5", "Import file", () =>
+			{
+				var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Comps list (*.txt)|*.txt|All files|*.*" };
+				if (dialog.ShowDialog() == true)
+				{
+					Imported(ManualComps.Import(File.ReadAllText(dialog.FileName)));
+				}
+			});
+			Add("\uE8C8", "Copy", () =>
+			{
+				Clipboard.SetText(ManualComps.ExportText());
+				MessageBox.Show("Comps list copied. Paste it to your friend (e.g. on Discord); they copy it and click \"Paste\".", "Rolcsy's Tavern");
+			});
+			Add("\uE77F", "Paste", () => Imported(ManualComps.Import(Clipboard.GetText())));
+			return panel;
+		}
+
 		private static void OverlayRow(StackPanel list, string icon, string title, string hint, bool on, Action<bool> set,
 			double size = double.NaN, double min = 0.5, double max = 2.0, Action<double> setSize = null, FrameworkElement extra = null)
 		{

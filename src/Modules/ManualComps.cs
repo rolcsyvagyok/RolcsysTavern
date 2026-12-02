@@ -176,6 +176,41 @@ public static class ManualComps
 		}
 	}
 
+	/// <summary>The list as text, to send to someone (Export / Copy).</summary>
+	public static string ExportText()
+	{
+		Load();
+		return File.Exists(FilePath) ? File.ReadAllText(FilePath) : DefaultList;
+	}
+
+	/// <summary>
+	/// Replaces the list with someone else's (Import / Paste). The old one is kept as comps.backup.txt.
+	/// Returns how many comps it has, or 0 (and changes nothing) when the text is not a comps list.
+	/// </summary>
+	public static int Import(string text)
+	{
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return 0;
+		}
+		var lines = text.Replace("\r\n", "\n").Split('\n').Select(l => l.TrimEnd()).Where(l => !l.TrimStart().StartsWith("```")).ToList();
+		int comps = lines.Count(l => !l.TrimStart().StartsWith("#") && l.Split('|').Length >= 3 && l.Split('|')[2].Trim().Length > 0
+			&& "SABCD".IndexOf(char.ToUpperInvariant(l.TrimStart().FirstOrDefault())) >= 0);
+		if (comps == 0)
+		{
+			return 0;
+		}
+		Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+		if (File.Exists(FilePath))
+		{
+			File.Copy(FilePath, Path.Combine(Path.GetDirectoryName(FilePath), "comps.backup.txt"), true);
+		}
+		File.WriteAllText(FilePath, string.Join("\r\n", lines).TrimEnd() + "\r\n");
+		lastCheck = DateTime.MinValue;
+		Log.Core.Info($"comps: imported a list of {comps} comps");
+		return comps;
+	}
+
 	private static List<CompGuideInfo> Parse(IEnumerable<string> lines)
 	{
 		var list = new List<CompGuideInfo>();

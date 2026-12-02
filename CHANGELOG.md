@@ -3,6 +3,7 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.5
+- Share your comps list with a friend: Settings, Overlays, Top compositions: "Share as file" / "Import file", or "Copy" / "Paste" (e.g. through Discord).
 - A rating of 0 (start of a season) shows as 0 instead of a dash; right after a game the current rating shows "…" until the new one arrives.
 - Minions on the boards look closer to the game: bevelled frame, health drop, the picture fills the oval; bigger and less cramped.
 - Battle odds count the minions in your hand (Choral / Timewarped Mrrrglr, Diremuck Forager and other hand-buff murlocs were simulated with an empty hand).
