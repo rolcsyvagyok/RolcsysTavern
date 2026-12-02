@@ -5,6 +5,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 ## 2.6.12
 - Panels react to a click straight away: moving onto a comp (or any panel) and clicking at once no longer clicks the game instead.
 - At the start of a season, player and team MMRs are marked "last season" (and greyed out): Blizzard's leaderboard lists hardly anyone yet, so the only ratings there are from last season.
+- The minion list opens on top of the other panels; panels it would cover step aside while it is open.
 
 ## 2.6.11
 - Panels are no longer all stacked on the left: comps go back to the right, match history to the left, and they can be moved again ("Move overlays").

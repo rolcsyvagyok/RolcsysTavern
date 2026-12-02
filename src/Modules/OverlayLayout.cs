@@ -47,6 +47,20 @@ public static class OverlayLayout
 
 	private static readonly List<Entry> entries = new List<Entry>();
 
+	private static WeakReference<FrameworkElement> blockerOwner;
+
+	private static Func<Rect> blockerArea;
+
+	/// <summary>
+	/// A panel that opens over the others (the minion list): while it is open, panels it would cover fade out,
+	/// and come back when it closes.
+	/// </summary>
+	public static void SetBlocker(FrameworkElement owner, Func<Rect> area)
+	{
+		blockerOwner = new WeakReference<FrameworkElement>(owner);
+		blockerArea = area;
+	}
+
 	private static string appliedStyle;
 
 	/// <param name="column">Place in the left column (0 = top), or -1 when the panel keeps its own position.</param>
@@ -82,6 +96,19 @@ public static class OverlayLayout
 		var scene = CurrentScene;
 		double scale = Math.Max(0.6, Math.Min(1.6, s.overlayScale));
 		var column = new List<(Entry Entry, FrameworkElement Element)>();
+		Rect block = Rect.Empty;
+		FrameworkElement owner = null;
+		try
+		{
+			if (!editing && blockerArea != null && blockerOwner != null && blockerOwner.TryGetTarget(out owner))
+			{
+				block = blockerArea();
+			}
+		}
+		catch
+		{
+			block = Rect.Empty;
+		}
 		foreach (var entry in entries.ToList())
 		{
 			if (!entry.Element.TryGetTarget(out var el))
@@ -91,6 +118,10 @@ public static class OverlayLayout
 			}
 			// Show or hide, with a short fade.
 			bool wanted = !smart || (entry.Show & scene) != 0;
+			if (wanted && !block.IsEmpty && el != owner && Covered(el, block))
+			{
+				wanted = false;
+			}
 			if (wanted != entry.Shown)
 			{
 				entry.Shown = wanted;
@@ -141,6 +172,28 @@ public static class OverlayLayout
 				// DesiredSize includes the panel's own scale; the overall size comes on top.
 				top += Math.Round(el.DesiredSize.Height * scale) + 8.0;
 			}
+		}
+	}
+
+	private static bool Covered(FrameworkElement el, Rect block)
+	{
+		try
+		{
+			// (The Team MMR panel spans from the corner of the screen to its card: only the card counts.)
+			if (el is LeaderBoardPanel lb && lb.Card != null)
+			{
+				el = lb.Card;
+			}
+			if (el.ActualWidth <= 0 || PresentationSource.FromVisual(el) == null)
+			{
+				return false;
+			}
+			var r = el.TransformToAncestor(Core.OverlayCanvas).TransformBounds(new Rect(0, 0, el.ActualWidth, el.ActualHeight));
+			return r.IntersectsWith(block);
+		}
+		catch
+		{
+			return false;
 		}
 	}
 

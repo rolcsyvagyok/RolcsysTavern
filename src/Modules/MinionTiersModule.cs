@@ -215,7 +215,16 @@ public class MinionTiersModule : Module
 		OverlayExtensions.SetIsOverlayHitTestVisible(root, true);
 		Core.OverlayCanvas.Children.Add(root);
 		OverlayLayout.Register(root, OverlayScene.Shop);
-		Panel.SetZIndex(root, 900);
+		// Above the other panels; panels it covers while open step aside (OverlayLayout).
+		Panel.SetZIndex(root, 1150);
+		OverlayLayout.SetBlocker(root, () =>
+		{
+			if (listHost == null || listHost.Visibility != Visibility.Visible || !listHost.IsVisible || listHost.ActualWidth <= 0)
+			{
+				return Rect.Empty;
+			}
+			return listHost.TransformToAncestor(Core.OverlayCanvas).TransformBounds(new Rect(0, 0, listHost.ActualWidth, listHost.ActualHeight));
+		});
 		EditMode.Register(root, EditName);
 	}
 
