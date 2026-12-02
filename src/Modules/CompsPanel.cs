@@ -51,6 +51,13 @@ public class CompsPanel
 
 	private string expanded;
 
+	/// <summary>Whether the A comps of this lobby are listed under the S ones (the "A comps" line at the bottom).</summary>
+	private bool showA;
+
+	private int moreA;
+
+	private const string MoreTag = "__A__";
+
 	private Action redraw;
 
 	private Point downMouse;
@@ -193,14 +200,21 @@ public class CompsPanel
 			pick = fittingA.Count > 0 ? fittingA : (sComps.Count > 0 ? sComps : list.OrderBy(c => c.Tier < 1 ? 9 : c.Tier).ToList());
 		}
 		List<CompGuideInfo> ordered = pick.OrderByDescending(c => fit[c]).ThenBy(c => c.Tier < 1 ? 9 : c.Tier).ThenByDescending(c => Stat(c)?.FirstPlace ?? 0.0).ThenBy(c => c.Name).ToList();
+		// The other comps of this lobby (A tier) can be opened below.
+		var others = list.Where(c => !ordered.Contains(c)).OrderBy(c => c.Tier < 1 ? 9 : c.Tier).ThenByDescending(c => fit[c]).ThenBy(c => c.Name).ToList();
+		moreA = others.Count;
+		if (showA)
+		{
+			ordered.AddRange(others);
+		}
 		CompGuideInfo best = ordered.FirstOrDefault(c => fit[c] > 0);
-		int count = Math.Max(3, Settings.Instance.compsMaxRows);
+		int count = showA ? ordered.Count : Math.Max(3, Settings.Instance.compsMaxRows);
 		List<CompGuideInfo> shown = ordered.Take(count).ToList();
 		if (best != null && !shown.Contains(best))
 		{
 			shown.Add(best);
 		}
-		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded;
+		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA;
 		if (text != shownKey)
 		{
 			shownKey = text;
@@ -255,6 +269,23 @@ public class CompsPanel
 			{
 				list.Children.Add(Details(item, board));
 			}
+		}
+		if (moreA > 0)
+		{
+			var more = new Border
+			{
+				Tag = "comp:" + MoreTag,
+				Background = Brushes.Transparent,
+				Cursor = Cursors.Hand,
+				Padding = new Thickness(4.0, 5.0, 4.0, 3.0),
+				Child = new TextBlock
+				{
+					Text = showA ? "▴ Hide the other comps" : $"▾ {moreA} more comps for this lobby (A tier)",
+					FontSize = 11.0,
+					Foreground = Gold
+				}
+			};
+			list.Children.Add(more);
 		}
 		if (!string.IsNullOrEmpty(ManualComps.Source))
 		{
@@ -775,6 +806,12 @@ public class CompsPanel
 		downPos = new Point(Canvas.GetLeft(root), Canvas.GetTop(root));
 		downOnHeader = IsInside(e.OriginalSource as DependencyObject, header);
 		downComp = (downOnHeader ? null : CompUnder(e.OriginalSource as DependencyObject));
+		// Outside "move overlays" a click acts at once (waiting for the button release lost clicks over the game).
+		if (!Settings.Instance.editOverlays)
+		{
+			OnUp(sender, e);
+			return;
+		}
 		root.CaptureMouse();
 		e.Handled = true;
 	}
@@ -833,6 +870,12 @@ public class CompsPanel
 					Log.Tier7.Error("comps panel redraw failed", ex);
 				}
 			}
+		}
+		else if (downComp == MoreTag)
+		{
+			showA = !showA;
+			shownKey = null;
+			Log.Tier7.Debug(showA ? "showing the A comps" : "A comps hidden");
 		}
 		else if (downComp != null)
 		{
