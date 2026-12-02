@@ -820,6 +820,10 @@ public class CompsPanel
 		scale.ScaleY = ratio;
 	}
 
+	private string lastTarget;
+
+	private DateTime lastClick;
+
 	private void OnDown(object sender, MouseButtonEventArgs e)
 	{
 		mouseDown = true;
@@ -831,6 +835,17 @@ public class CompsPanel
 		// Outside "move overlays" a click acts at once (waiting for the button release lost clicks over the game).
 		if (!Settings.Instance.editOverlays)
 		{
+			// A second click on the same thing right after the first (a double click, or the click arriving twice)
+			// would close what the first one opened: ignore it.
+			string target = downOnHeader ? "header" : downComp;
+			if (target != null && target == lastTarget && (e.ClickCount > 1 || (DateTime.Now - lastClick).TotalMilliseconds < 400))
+			{
+				mouseDown = false;
+				e.Handled = true;
+				return;
+			}
+			lastTarget = target;
+			lastClick = DateTime.Now;
 			OnUp(sender, e);
 			return;
 		}

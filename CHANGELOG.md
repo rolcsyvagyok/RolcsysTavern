@@ -4,6 +4,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 
 ## 2.6.14
 - The turn counter, minion list, comps, Team MMR, tribes and anomaly stay on screen during fights.
+- Comps: a quick second click (or a double click) no longer closes the comp the first click opened.
 
 ## 2.6.13
 - Battle odds take the damage cap into account (Solo: 5 damage on turns 1-3, 10 on turns 4-7, 15 from turn 8, none once four players are left; Duos: 15 until two teams are left), so lethal only counts against a hero at or under the cap.
