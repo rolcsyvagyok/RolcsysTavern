@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Threading;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -69,6 +70,17 @@ namespace Hearthstone_Deck_Tracker.Windows
 				handle = new WindowInteropHelper(this).Handle;
 				int style = GetWindowLong(handle, GWL_EXSTYLE);
 				SetWindowLong(handle, GWL_EXSTYLE, style | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE);
+				// Whether the overlay takes the mouse is decided often (not only on the 100 ms app tick): moving onto
+				// a panel and clicking straight away then reaches the panel instead of the game.
+				var clicks = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(15) };
+				clicks.Tick += delegate
+				{
+					if (IsVisible)
+					{
+						UpdateClickThrough();
+					}
+				};
+				clicks.Start();
 			};
 		}
 

@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.12
+- Panels react to a click straight away: moving onto a comp (or any panel) and clicking at once no longer clicks the game instead.
+
 ## 2.6.11
 - Panels are no longer all stacked on the left: comps go back to the right, match history to the left, and they can be moved again ("Move overlays").
 - The Team MMR panel follows the theme.
