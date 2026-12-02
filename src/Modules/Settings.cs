@@ -210,7 +210,12 @@ public class Settings
 
 	public double battleSimX = 0.5;
 
-	public double battleSimY = 0.055;
+	public double battleSimY = 0.0;
+
+	/// <summary>Battle odds: false = a thin bar that opens on hover (after a fight, hover the top of the screen); true = always open.</summary>
+	public bool battleSimAlwaysOpen;
+
+	public int battleSimLayout;
 
 	public double battleSimScale = 1.0;
 
@@ -250,6 +255,12 @@ public class Settings
 				_settings.opponentBoardLayout = 3;
 				_settings.opponentBoardX = -1.0;
 				_settings.opponentBoardY = -1.0;
+			}
+			// 2.6.5: the battle odds moved to the very top of the screen.
+			if (_settings.battleSimLayout < 1)
+			{
+				_settings.battleSimLayout = 1;
+				_settings.battleSimY = 0.0;
 			}
 			Log.Core.Info("Settings loaded from " + FilePath);
 		}

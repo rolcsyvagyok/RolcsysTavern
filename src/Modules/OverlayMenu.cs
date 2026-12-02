@@ -322,7 +322,8 @@ public class OverlayMenu
 			Tile("Enemy boards", instance.showOpponentBoards, on => Settings.Instance.showOpponentBoards = on, "Opponent boards"),
 			Tile("Battle odds", instance.showBattleSim, on => Settings.Instance.showBattleSim = on, "Battle odds"),
 			Tile("Minion list", instance.showMinionTiers, on => Settings.Instance.showMinionTiers = on, "Minion tiers"),
-			Tile("Turn counter", instance.showTurnCounter, on => Settings.Instance.showTurnCounter = on, "Minion tiers")));
+			Tile("Turn counter", instance.showTurnCounter, on => Settings.Instance.showTurnCounter = on, "Minion tiers"),
+			Tile("Odds always open", instance.battleSimAlwaysOpen, on => Settings.Instance.battleSimAlwaysOpen = on, "Battle odds")));
 		var panels = new System.Collections.Generic.List<FrameworkElement>
 		{
 			Tile("Top comps", instance.showCompsPanel, on => Settings.Instance.showCompsPanel = on, "Top compositions"),
@@ -541,7 +542,7 @@ public class OverlayMenu
 		instance.minionTiersY = 0.004;
 		instance.minionTiersScale = 1.0;
 		instance.battleSimX = 0.5;
-		instance.battleSimY = 0.055;
+		instance.battleSimY = 0.0;
 		instance.battleSimScale = 1.0;
 		instance.opponentBoardX = (instance.opponentBoardY = -1.0);
 		instance.opponentBoardScale = 1.0;

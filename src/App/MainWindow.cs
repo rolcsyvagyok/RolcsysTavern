@@ -266,7 +266,8 @@ namespace RolcsysBGHelper.App
 			OverlayRow(shop, "", "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v, s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
 
 			var combat = Group(page, "In combat");
-			OverlayRow(combat, "", "Battle odds", "Win / tie / loss from Firestone's simulator. A thin bar that opens when you hover it.", s.showBattleSim, v => s.showBattleSim = v, s.battleSimScale, 0.6, 2.0, v => s.battleSimScale = v);
+			OverlayRow(combat, "", "Battle odds", "Win / tie / loss from Firestone's simulator, at the top of the screen. A thin bar that opens when you hover it; after the fight, hover the top of the screen to see your odds again.", s.showBattleSim, v => s.showBattleSim = v, s.battleSimScale, 0.6, 2.0, v => s.battleSimScale = v,
+				Chip("Always open", s.battleSimAlwaysOpen, on => { s.battleSimAlwaysOpen = on; BGCompanion.Settings.Save(); }));
 
 			var board = Group(page, "On the leaderboard");
 			OverlayRow(board, "", "Opponent boards", "Hover a player to see their last board (in Duos, the whole team).", s.showOpponentBoards, v => s.showOpponentBoards = v, s.opponentBoardScale, 0.6, 2.0, v => s.opponentBoardScale = v);

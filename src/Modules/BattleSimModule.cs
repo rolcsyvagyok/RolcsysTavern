@@ -98,6 +98,8 @@ public class BattleSimModule : Module
 
 	private TextBlock notes;
 
+	private Border bar;
+
 	private bool expanded;
 
 	private void Refresh()
@@ -114,7 +116,21 @@ public class BattleSimModule : Module
 			Build();
 		}
 		bool hover = Hovered();
-		bool open = hover || EditMode.Preview(EditName);
+		bool editing = Settings.Instance.editOverlays;
+		bool always = Settings.Instance.battleSimAlwaysOpen;
+		bool open = hover || always || EditMode.Preview(EditName);
+		// In the shop (after a fight) the odds stay out of sight until the mouse goes to the top of the screen,
+		// unless they are set to always open.
+		bool inShop = !combat && !editing;
+		var wanted = inShop && !always && !hover ? Visibility.Hidden : Visibility.Visible;
+		if (inShop && (r == null || r.Error != null))
+		{
+			wanted = Visibility.Hidden;
+		}
+		if (root.Visibility != wanted)
+		{
+			root.Visibility = wanted;
+		}
 		string key = (r == null ? "edit" : $"{r.Done}|{r.Error}|{r.Win:F3}|{r.Tie:F3}|{r.Loss:F3}|{r.WinLethal:F3}|{r.LossLethal:F3}") + $"|{combat}|{BattleCapture.PartnerNote}|{BattleCapture.TheirPartnerNote}|{Settings.Instance.battleSimScale}";
 		if (key != shownKey)
 		{
@@ -151,6 +167,13 @@ public class BattleSimModule : Module
 		try
 		{
 			Point pt = root.PointFromScreen(new Point(p.X, p.Y));
+			if (root.Visibility != Visibility.Visible || !expanded)
+			{
+				// Closed or out of sight: the top strip where the bar is (a bit wider), so a flick to the top opens it.
+				double strip = Math.Max(40.0, bar.ActualHeight * ((ScaleTransform)root.LayoutTransform).ScaleY + 16.0);
+				Point top = Core.OverlayCanvas.PointFromScreen(new Point(p.X, p.Y));
+				return pt.X >= -40 && pt.X <= root.ActualWidth + 40 && top.Y >= -2 && top.Y <= strip;
+			}
 			// A little margin so it does not flicker at the edge.
 			return pt.X >= -6 && pt.Y >= -6 && pt.X <= root.ActualWidth + 6 && pt.Y <= root.ActualHeight + 6;
 		}
@@ -169,25 +192,26 @@ public class BattleSimModule : Module
 		}
 		status = new TextBlock { Foreground = Brushes.White, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
 		notes = new TextBlock { Foreground = Theme.Muted, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 0, 10, 6), Visibility = Visibility.Collapsed };
-		var bar = new Border
+		bar = new Border
 		{
 			Background = Theme.Frozen(Color.FromRgb(30, 33, 36)),
 			BorderBrush = Brushes.Black,
-			BorderThickness = new Thickness(0, 1, 0, 0),
+			BorderThickness = new Thickness(0, 0, 0, 1),
 			Padding = new Thickness(10, 6, 10, 6),
 			Child = status
 		};
+		// At the top of the screen: the bar first, the odds open downwards.
 		var stack = new StackPanel();
+		stack.Children.Add(bar);
 		stack.Children.Add(table);
 		stack.Children.Add(notes);
-		stack.Children.Add(bar);
 		root = new Border
 		{
 			Child = stack,
 			Background = Theme.Body,
 			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1.5),
-			CornerRadius = new CornerRadius(4),
+			CornerRadius = new CornerRadius(0, 0, 6, 6),
 			Width = 400,
 			IsHitTestVisible = false
 		};
@@ -196,7 +220,7 @@ public class BattleSimModule : Module
 		root.MouseLeftButtonUp += OnUp;
 		root.MouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
-		OverlayLayout.Register(root, OverlayScene.Combat);
+		OverlayLayout.Register(root, OverlayScene.Game);
 		Panel.SetZIndex(root, 4000);
 		EditMode.Register(root, EditName);
 		expanded = false;

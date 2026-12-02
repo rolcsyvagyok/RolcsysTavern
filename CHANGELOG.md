@@ -3,6 +3,7 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.5
+- Battle odds sit at the very top of the screen. After a fight, move the mouse to the top to see your odds again; or set them to always open (in-game menu, "Odds always open").
 - Click a comp to see its key minions; a comp without any gets a "Use my board" button that saves your board as its key minions.
 
 ## 2.6.4
