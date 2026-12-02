@@ -3,6 +3,7 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.7
+- Comps updated to HSReplay's new list (2 December): S Undead Overflow; A Goldrinn, Quilboar Keyword/End of Turn, Nether Drake, Ooze; B tier added. Your list updates too unless you edited it.
 - Themes: Classic (gold), Grotto (cave teal) and Midnight (black and white), for the overlays and the settings window (Settings, Look).
 - The battle odds move below the enemy board while it shows, instead of being covered.
 - The minion list buttons no longer shift when the Timewarp line appears.

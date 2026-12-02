@@ -16,6 +16,21 @@ public static class ManualComps
 	private const string DefaultList =
 		"# Top compositions: tier | tribe | name | key minions | add-ons (English card names, comma separated)\r\n" +
 		"# Lines starting with # are ignored. The tracker re-reads this file when it changes.\r\n" +
+		"# Source: HSReplay.net Battlegrounds comps (https://hsreplay.net/battlegrounds/comps/), tiers and cards as of 2 December 2026.\r\n" +
+		"S | Undead | Overflow | Titus Rivendare, Catacomb Crasher, Scaretaker | Thundering Abomination, Wintergrasp Ghoul, Balinda Stonehearth, Monstrous Macaw\r\n" +
+		"A | Beast | Goldrinn | Titus Rivendare, Banana Slamma, Sewer Lord, Goldrinn, the Great Wolf, Monstrous Macaw | Sewer Rat, Manasaber, Headhunter Gryphon\r\n" +
+		"A | Quilboar | Keyword / End of Turn | Drakkari Enchanter, Efficient Engineer, Sanguine Refiner, Earthsong Shaman, Temple Keeper | Sanguine Champion, Prickly Piper, Redtusk Thornraiser, Voidtouched Geopriestess\r\n" +
+		"A | Dragon | Nether Drake | Nether Drake, Drakkari Enchanter, Efficient Engineer | Ignition Specialist, Twilight Traverser\r\n" +
+		"A | Aberration | Ooze | Titus Rivendare, Underrot Infestor, Shambling Shadowfiend, Faceless Necromancer, Ominous Ooze | Tainted Tormentor, Merciless Warden, Sickly Ooze\r\n" +
+		"B | Dragon | Dragonstorm | Drakkari Enchanter, Efficient Engineer, Felfire Conjurer, Scaled Sovereign, Twilight Traverser | Ignition Specialist\r\n" +
+		"B | Pirate | APM Bounties | Sky Admiral Rogers, Proud Privateer, Wizened Captain, Brann Bronzebeard | Gunpowder Courier, Timecap'n Hooktail, Freedom Fighter\r\n" +
+		"B | Dragon | APM Evoker | Persistent Poet, Fire-forged Evoker, Sky Admiral Rogers, Proud Privateer | Amber Guardian, Brann Bronzebeard\r\n" +
+		"B | Mech | Divine Shield | Balinda Stonehearth, Surging Sanctifier, Light Generator, Defense Mechanism, Deflect-o-Bot | Divine Sparkbot, Rescue Bot, Hammer Hero\r\n";
+
+	/// <summary>The default list of 2.6.5 and 2.6.6.</summary>
+	private const string DefaultList265 =
+		"# Top compositions: tier | tribe | name | key minions | add-ons (English card names, comma separated)\r\n" +
+		"# Lines starting with # are ignored. The tracker re-reads this file when it changes.\r\n" +
 		"# Source: HSReplay.net Battlegrounds comps (https://hsreplay.net/battlegrounds/comps/), tiers and cards as of December 2026.\r\n" +
 		"S | Undead | APM Undead | Handless Forsaken, Sky Admiral Rogers, Proud Privateer, Forsaken Weaver, Snazzy Phantom | Enterprising Escapee, Brann Bronzebeard\r\n" +
 		"S | Elemental | Living Azerite | Living Azerite, Leyline Surfacer, Balinda Stonehearth, Kelp Keeper, Brann Bronzebeard | Felboar, Sky Admiral Rogers, Proud Privateer, Wildfire Elemental\r\n" +
@@ -242,7 +257,7 @@ public static class ManualComps
 	/// Lists earlier versions shipped as their default. A file that still is one of them (never edited) gets the
 	/// current default, so new comps reach everyone with the update. When the default changes, its old text goes here.
 	/// </summary>
-	private static readonly string[] PreviousDefaults = { OldDefaultList };
+	private static readonly string[] PreviousDefaults = { OldDefaultList, DefaultList265 };
 
 	private static string Normal(string text) => string.Join("\n", (text ?? "").Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0));
 
