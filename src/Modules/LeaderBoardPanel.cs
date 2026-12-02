@@ -140,7 +140,8 @@ public partial class LeaderBoardPanel : UserControl
 		List<PanelEntry> source = (from e in entries
 			orderby e.Mmr descending, e.Name
 			select e).ToList();
-		string text = (teams ? "T|" : "P|") + region + "|" + string.Join(";", source.Select((PanelEntry e) => string.Format("{0}={1}{2}", e.Name, e.Mmr, e.IsMine ? "*" : "")));
+		bool old = MmrTracker.OldSeason;
+		string text = (teams ? "T|" : "P|") + region + "|" + old + "|" + string.Join(";", source.Select((PanelEntry e) => string.Format("{0}={1}{2}", e.Name, e.Mmr, e.IsMine ? "*" : "")));
 		if (!(text == lastSignature))
 		{
 			lastSignature = text;
@@ -148,14 +149,15 @@ public partial class LeaderBoardPanel : UserControl
 			{
 				Name = e.Name,
 				MmrText = ((e.Mmr > 0) ? e.Mmr.ToString("N0") : below),
-				TierBrush = TierFor(e.Mmr),
+				TierBrush = old ? Theme.Muted : TierFor(e.Mmr),
 				NameBrush = (e.IsMine ? NameMine : NameNormal)
 			}).ToList();
 			List<int> list = (from e in source
 				where e.Mmr > 0 && !e.IsMine
 				select e.Mmr).ToList();
 			TitleText.Text = (teams ? "TEAM MMR" : "MMR");
-			RegionText.Text = region;
+			RegionText.Text = old ? region + " · last season" : region;
+			RegionText.ToolTip = old ? "A new season has just started: Blizzard's leaderboard has hardly anyone on it yet, so these are last season's ratings." : null;
 			AverageText.Text = ((list.Count > 0) ? $"avg {list.Average():N0}" : string.Empty);
 			AverageText.ToolTip = ((list.Count > 0) ? string.Format("Average of {0} opponent {1} found on the leaderboard", list.Count, teams ? "team(s)" : "player(s)") : null);
 			MessageText.Visibility = Visibility.Collapsed;

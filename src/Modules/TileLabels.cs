@@ -375,7 +375,7 @@ public class TileLabels
 			{
 				continue;
 			}
-			PlaceBadge(value, (value2 > 0) ? value2.ToString("N0") : text, LeaderBoardPanel.TierFor(value2), duos, width, height, screenRatio, num2, duosSpacing, fontSize, nextOpponentPlace);
+			PlaceBadge(value, (value2 > 0) ? value2.ToString("N0") : text, MmrTracker.OldSeason ? Theme.Muted : LeaderBoardPanel.TierFor(value2), duos, width, height, screenRatio, num2, duosSpacing, fontSize, nextOpponentPlace);
 			used[value] = true;
 		}
 		for (int num8 = 0; num8 < 8; num8++)

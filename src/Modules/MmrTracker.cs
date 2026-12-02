@@ -310,6 +310,7 @@ public class MmrTracker
 				if (leaderBoard.Count != 0)
 				{
 					Log.Mmr.Info("Success to get the leaderboard from " + url);
+					await CheckSeason(regionStr, !Core.Game.IsBattlegroundsSoloMatch);
 					leaderBoardReady = true;
 					PublishBoard();
 				}
@@ -586,6 +587,48 @@ public class MmrTracker
 	public static bool LastBoardDuos { get; private set; }
 
 	public static DateTime LastBoardAt { get; private set; }
+
+	/// <summary>
+	/// True at the start of a season: Blizzard's leaderboard for the current season (only players above about 8000
+	/// are listed) has hardly anyone yet, so the ratings shown are last season's.
+	/// </summary>
+	public static bool OldSeason { get; private set; }
+
+	private static DateTime seasonCheckedAt;
+
+	private static string seasonCheckedFor;
+
+	/// <summary>Asks Blizzard's own leaderboard which season is current and how many players it lists so far.</summary>
+	private async Task CheckSeason(string regionStr, bool duos)
+	{
+		string key = regionStr + (duos ? "duo" : "solo");
+		if (regionStr == "CN" || key == seasonCheckedFor && (DateTime.Now - seasonCheckedAt).TotalHours < 3)
+		{
+			return;
+		}
+		try
+		{
+			string Url(string board, string season) => $"https://hearthstone.blizzard.com/en-us/api/community/leaderboardsData?region={regionStr}&leaderboardId={board}" + (season == null ? "" : "&seasonId=" + season);
+			// The solo board's default season is the current one (the duos default can lag behind).
+			string solo = await client.GetStringAsync(Url("battlegrounds", null));
+			var m = System.Text.RegularExpressions.Regex.Match(solo, "\"seasonId\"\\s*:\\s*(\\d+)");
+			if (!m.Success)
+			{
+				return;
+			}
+			string json = duos ? await client.GetStringAsync(Url("battlegroundsduo", m.Groups[1].Value)) : solo;
+			var size = System.Text.RegularExpressions.Regex.Match(json, "\"totalSize\"\\s*:\\s*(\\d+)");
+			int listed = size.Success ? int.Parse(size.Groups[1].Value) : 0;
+			OldSeason = listed < 100;
+			seasonCheckedFor = key;
+			seasonCheckedAt = DateTime.Now;
+			Log.Mmr.Info($"season {m.Groups[1].Value}: {listed} {(duos ? "Duos" : "Solo")} players on Blizzard's leaderboard so far" + (OldSeason ? " - showing last season's ratings" : ""));
+		}
+		catch (Exception ex)
+		{
+			Log.Mmr.Debug("season check failed: " + ex.Message);
+		}
+	}
 
 	private void PublishBoard()
 	{
