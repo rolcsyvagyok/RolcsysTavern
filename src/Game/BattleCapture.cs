@@ -195,28 +195,34 @@ namespace RolcsysBGHelper.Game
 			}
 		}
 
-		/// <summary>While the damage cap applies (see <see cref="DamageCapActive"/>), a hero takes at most this much damage in a fight.</summary>
-		public const int DamageCap = 15;
-
 		/// <summary>
-		/// Whether the damage cap still applies. Solo: until the first player dies. Duos: until only two teams are left.
+		/// The most damage a hero can take in this fight, or 0 when there is no cap.
+		/// Solo: turns 1-3 at most 5, turns 4-7 at most 10, from turn 8 at most 15, no cap once only four players are left.
+		/// Duos: at most 15 until only two teams are left.
 		/// </summary>
-		public static bool DamageCapActive()
+		public static int DamageCap(int turn)
 		{
 			var heroes = Core.Game.Entities.Values.Where(e => e.IsHero && e.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE) > 0).ToList();
 			if (heroes.Count == 0)
 			{
-				return false;
+				return 0;
 			}
 			bool Dead(Entity h) => h.GetTag(GameTag.HEALTH) > 0 && h.GetTag(GameTag.HEALTH) + h.GetTag(GameTag.ARMOR) - h.GetTag(GameTag.DAMAGE) <= 0;
+			// Players still in the game, by player id (teammates can share a leaderboard place).
+			int alive = heroes.Where(h => !Dead(h)).Select(h => h.GetTag(GameTag.PLAYER_ID)).Where(id => id > 0).Distinct().Count();
 			if (Core.Game.IsBattlegroundsDuosMatch)
 			{
-				// Players still in the game (by player id: teammates can share a leaderboard place); two per team.
-				int alive = heroes.Where(h => !Dead(h)).Select(h => h.GetTag(GameTag.PLAYER_ID)).Where(id => id > 0).Distinct().Count();
-				return (alive + 1) / 2 > 2;
+				return (alive + 1) / 2 > 2 ? 15 : 0;
 			}
-			return !heroes.Any(Dead);
+			if (alive <= 4)
+			{
+				return 0;
+			}
+			return turn <= 3 ? 5 : turn <= 7 ? 10 : 15;
 		}
+
+		/// <summary>The cap used for the odds on show (0 = none).</summary>
+		public static int CurrentCap { get; private set; }
 
 		private static int HeroHp(int controller)
 		{
@@ -232,23 +238,24 @@ namespace RolcsysBGHelper.Game
 			SaveForDebugging(turn, json);
 			// The simulator does not know the damage cap: with it, a fight can only be lethal to a hero with
 			// no more health than the cap.
-			bool cap = DamageCapActive();
+			int cap = DamageCap(turn);
+			CurrentCap = cap;
 			int myHp = HeroHp(Core.Game.Player.Id);
 			int theirHp = HeroHp(Core.Game.Opponent.Id);
 			Simulator.Simulate(json, LobbyTribes.Seen, r =>
 			{
-				if (r != null && cap)
+				if (r != null && cap > 0)
 				{
-					if (theirHp > DamageCap)
+					if (theirHp > cap)
 					{
 						r.WinLethal = 0.0;
 					}
-					if (myHp > DamageCap)
+					if (myHp > cap)
 					{
 						r.LossLethal = 0.0;
 					}
-					r.DamageWon = Math.Min(r.DamageWon, DamageCap);
-					r.DamageLost = Math.Min(r.DamageLost, DamageCap);
+					r.DamageWon = Math.Min(r.DamageWon, cap);
+					r.DamageLost = Math.Min(r.DamageLost, cap);
 					r.Capped = true;
 				}
 				if (fight == currentFight)

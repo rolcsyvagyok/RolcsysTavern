@@ -278,7 +278,7 @@ public class BattleSimModule : Module
 		status.Foreground = r != null && r.Error != null ? Theme.Loss : Brushes.White;
 		if (done)
 		{
-			lines.Add($"Average damage: +{r.DamageWon:0.#} dealt / -{r.DamageLost:0.#} taken" + (r.Capped ? $" (capped at {BattleCapture.DamageCap}" + (Core.Game.IsBattlegroundsDuosMatch ? " until two teams are left)" : " until someone dies)") + $"" : ""));
+			lines.Add($"Average damage: +{r.DamageWon:0.#} dealt / -{r.DamageLost:0.#} taken" + (r.Capped ? $" (damage cap {BattleCapture.CurrentCap})" : ""));
 		}
 		notes.Text = string.Join("\n", lines);
 		notes.Visibility = expanded && notes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
