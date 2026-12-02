@@ -16,11 +16,38 @@ public static class ManualComps
 	private const string DefaultList =
 		"# Top compositions: tier | tribe | name | key minions | add-ons (English card names, comma separated)\r\n" +
 		"# Lines starting with # are ignored. The tracker re-reads this file when it changes.\r\n" +
+		"# Source: HSReplay.net Battlegrounds comps (https://hsreplay.net/battlegrounds/comps/), tiers and cards as of December 2026.\r\n" +
+		"S | Undead | APM Undead | Handless Forsaken, Sky Admiral Rogers, Proud Privateer, Forsaken Weaver, Snazzy Phantom | Enterprising Escapee, Brann Bronzebeard\r\n" +
+		"S | Elemental | Living Azerite | Living Azerite, Leyline Surfacer, Balinda Stonehearth, Kelp Keeper, Brann Bronzebeard | Felboar, Sky Admiral Rogers, Proud Privateer, Wildfire Elemental\r\n" +
+		"S | Quilboar | APM Shop Buff | Felboar, Balinda Stonehearth, Brann Bronzebeard | Hot-Air Surveyor, Sky Admiral Rogers, Proud Privateer, Twisted Wrathguard, Victorious Geomant, Enterprising Escapee, Gatekeeper Amalgam, Devilish Distractor\r\n" +
+		"S | Murloc | Keyword Murlocs | Hackerfin, Bile Spitter, Sewer Escapee, Kelp Keeper, Brann Bronzebeard | Young Murk-Eye, Bubble Gunner, Gormling Gourmet\r\n" +
+		"S | Beast | Tasty Lobstah | Titus Rivendare, Tasty Lobster, Headhunter Gryphon, Deathstrider | Sin'dorei Straight Shot, Lurking Lionfish, Hoarding Hyena\r\n" +
+		"A | Mech | APM Magnetic | Polarizing Beatboxer, Sky Admiral Rogers, Proud Privateer, Auto Reveille, Spark Snapper | Drone Duplicator, Enterprising Escapee, Brann Bronzebeard\r\n" +
+		"A | Undead | Attack Scaling | Handless Forsaken, Mummifier, Drustfallen Butcher, Dead Bellringer, Snazzy Phantom | Eternal Summoner, Titus Rivendare, Deathly Striker, Friendly Geist, Barrier Banshee\r\n" +
+		"A | Beast | Leviathan | Banana Slamma, Lurking Leviathan, Sewer Lord, Headhunter Gryphon | Ravaging Scorpid\r\n" +
+		"A | Any | Menagerie | Hot-Air Surveyor, Balinda Stonehearth, Gatekeeper Amalgam, Brann Bronzebeard | Felboar, Felfire Conjurer, Magicfin Mycologist, Dark Puppeteer, Victorious Geomant, Enterprising Escapee\r\n" +
+		"A | Demon | Self Damage | Ashen Corruptor, Balinda Stonehearth, Eredar Escapist, Devilish Distractor, Brann Bronzebeard | Tichondrius, Malchezaar, Prince of Dance, Wrath Weaver\r\n" +
+		"A | Demon | Shop Buff Demons | Felboar, Balinda Stonehearth, Imp-lusionist, Devilish Distractor | Insatiable Ur'zul, Soul Rewinder, Hot-Air Surveyor, Ashen Corruptor, Twisted Wrathguard, Brann Bronzebeard\r\n" +
+		"A | Elemental | Unbound Tempest | Air Revenant, Unbound Tempest, Kelp Keeper, Brann Bronzebeard, Tavern Tempest | Living Azerite, Flaming Enforcer\r\n" +
+		"A | Aberration | APM Deity | Sky Admiral Rogers, Proud Privateer, The Shadow of Doubt, Sha of Fear | Faceless Converter, Enterprising Escapee, Brann Bronzebeard\r\n" +
+		"A | Beast | Beetles | Banana Slamma, Turquoise Skitterer, Headhunter Gryphon, Ravaging Scorpid | Forest Rover, Buzzing Vermin, Lurking Leviathan, Sewer Lord\r\n" +
+		"A | Demon | Deathrattle Shop Buff | Titus Rivendare, Sacrificial Wrathguard, Imp-lusionist | Twisted Wrathguard, Balinda Stonehearth, Soulkeeping Jailer\r\n" +
+		"A | Aberration | Deathrattle Spells | Titus Rivendare, Headhunter Gryphon, Deathstrider, Faceless Converter | Sin'dorei Straight Shot, Sky Admiral Rogers, Proud Privateer, Unwilling Slacker, N'raqi Sapper, The Shadow of Doubt, Nightmare Corroder\r\n" +
+		"A | Murloc | Magicfin | Young Murk-Eye, Drakkari Enchanter, Felfire Conjurer, Magicfin Apprentice, Magicfin Mycologist, Brann Bronzebeard | Azsharan Cutlassier, Draconic Warden\r\n" +
+		"A | Mech | Magnetics Spells | Utility Drone, Hot-Air Surveyor, Balinda Stonehearth, Glambot | Drakkari Enchanter, Victorious Geomant, Rescue Bot\r\n" +
+		"A | Murloc | Venom Scam | Leeroy the Reckless, Bile Spitter, Sewer Escapee | Diremuck Forager, Heroic Underdog, Sky-hatch Runaway, Deadly Spore\r\n" +
+		"A | Pirate | APM Golden | Sky Admiral Rogers, Hooktusk, Master Marauder, Enterprising Escapee | Blade Collector, Proud Privateer, Brann Bronzebeard\r\n" +
+		"A | Quilboar | Gem Barrage | Razorfen Flapper, Trench Fighter | Titus Rivendare, Drakkari Enchanter, Felboar\r\n";
+
+	/// <summary>The list 2.6.4 wrote (names only): replaced by the full one when it was never edited.</summary>
+	private const string OldDefaultList =
+		"# Top compositions: tier | tribe | name | key minions (English card names, comma separated)\r\n" +
+		"# Lines starting with # are ignored. The tracker re-reads this file when it changes.\r\n" +
 		"S | Undead | APM Undead |\r\n" +
 		"S | Elemental | Living Azerite | Living Azerite\r\n" +
 		"S | Quilboar | APM Shop Buff |\r\n" +
 		"S | Murloc | Keyword Murlocs |\r\n" +
-		"S | Beast | Tasty Lobstah | Tasty Lobster\r\n" +
+		"S | Beast | Tasty Lobstah | Tasty Lobstah\r\n" +
 		"A | Mech | APM Magnetic |\r\n" +
 		"A | Undead | Attack Scaling |\r\n" +
 		"A | Beast | Leviathan |\r\n" +
@@ -88,7 +115,7 @@ public static class ManualComps
 		lastCheck = DateTime.UtcNow;
 		try
 		{
-			if (!File.Exists(FilePath))
+			if (!File.Exists(FilePath) || File.ReadAllText(FilePath) == OldDefaultList)
 			{
 				Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
 				File.WriteAllText(FilePath, DefaultList);
@@ -211,12 +238,22 @@ public static class ManualComps
 		return comps;
 	}
 
+	/// <summary>Where the list comes from (its "# Source:" line), shown under the comps panel.</summary>
+	public static string Source { get; private set; }
+
 	private static List<CompGuideInfo> Parse(IEnumerable<string> lines)
 	{
 		var list = new List<CompGuideInfo>();
+		Source = null;
 		foreach (string raw in lines)
 		{
 			string line = raw.Trim();
+			if (line.StartsWith("# Source:", StringComparison.OrdinalIgnoreCase))
+			{
+				string src = line.Substring(9).Trim();
+				int paren = src.IndexOf(" (", StringComparison.Ordinal);
+				Source = paren > 0 ? src.Substring(0, paren) : src.Split(',')[0];
+			}
 			if (line.Length == 0 || line.StartsWith("#"))
 			{
 				continue;

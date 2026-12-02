@@ -261,7 +261,7 @@ namespace RolcsysBGHelper.App
 				fav.Children.Add(Chip(t.Value.Label, favourites.Contains(race), on => TribesStrip.SetFavourite(race, on)));
 			}
 			OverlayRow(shop, "", "Tribes", "The lobby's tribes. Favourites (below) are highlighted.", s.showTribes, v => s.showTribes = v, s.tribesScale, 0.5, 2.0, v => s.tribesScale = v, fav);
-			OverlayRow(shop, "", "Top compositions", "Your list of top comps (the S comps to start with). Edit it to add or change comps and their key minions.", s.showCompsPanel, v => s.showCompsPanel = v, s.compsScale, 0.5, 2.0, v => s.compsScale = v,
+			OverlayRow(shop, "", "Top compositions", "The top comps with their key minions (from HSReplay.net's comp guides). Edit the list, or share it with a friend.", s.showCompsPanel, v => s.showCompsPanel = v, s.compsScale, 0.5, 2.0, v => s.compsScale = v,
 				CompsButtons());
 			OverlayRow(shop, "", "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v, s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
 

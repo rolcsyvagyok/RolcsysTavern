@@ -7,7 +7,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 - A rating of 0 (start of a season) shows as 0 instead of a dash; right after a game the current rating shows "…" until the new one arrives.
 - Minions on the boards look closer to the game: bevelled frame, health drop, the picture fills the oval; bigger and less cramped.
 - Battle odds count the minions in your hand (Choral / Timewarped Mrrrglr, Diremuck Forager and other hand-buff murlocs were simulated with an empty hand).
-- Comps show their key minions and add-ons.
+- Comps show their key minions and add-ons, from HSReplay.net's comp guides (S and A tiers).
 - Battle odds sit at the very top of the screen. After a fight, move the mouse to the top to see your odds again; or set them to always open (in-game menu, "Odds always open").
 - Click a comp to see its key minions; a comp without any gets a "Use my board" button that saves your board as its key minions.
 

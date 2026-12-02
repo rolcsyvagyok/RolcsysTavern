@@ -256,6 +256,16 @@ public class CompsPanel
 				list.Children.Add(Details(item, board));
 			}
 		}
+		if (!string.IsNullOrEmpty(ManualComps.Source))
+		{
+			list.Children.Add(new TextBlock
+			{
+				Text = "Comps: " + ManualComps.Source,
+				FontSize = 10.0,
+				Foreground = Muted,
+				Margin = new Thickness(4.0, 4.0, 0.0, 0.0)
+			});
+		}
 		if (stat != null && shown.Any((CompGuideInfo c) => stat(c) != null))
 		{
 			list.Children.Add(new TextBlock
