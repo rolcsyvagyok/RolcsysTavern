@@ -296,7 +296,7 @@ namespace RolcsysBGHelper.App
 			themeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 			var themeText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
 			themeText.Children.Add(new TextBlock { Text = "Theme" });
-			themeText.Children.Add(new TextBlock { Text = "Classic: dark with gold. Grotto: cave teal. Midnight: plain black and white.", Foreground = Muted, FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
+			themeText.Children.Add(new TextBlock { Text = "Classic: dark with gold. Grotto: cave stone and turquoise. Midnight: graphite grey.", Foreground = Muted, FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
 			themeRow.Children.Add(themeText);
 			var themeSegments = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 			var themeButtons = new System.Collections.Generic.List<(Border Button, string Value)>();
@@ -306,7 +306,7 @@ namespace RolcsysBGHelper.App
 				{
 					bool on = (s.panelTheme ?? "classic") == v;
 					b.Background = on ? Gold : Brushes.Transparent;
-					((TextBlock)b.Child).Foreground = on ? Brushes.Black : Text;
+					((TextBlock)b.Child).Foreground = on ? Theme.OnAccent : Text;
 				}
 			}
 			foreach (var (label, value, corners) in new[] { ("Classic", "classic", new CornerRadius(8, 0, 0, 8)), ("Grotto", "grotto", new CornerRadius(0)), ("Midnight", "midnight", new CornerRadius(0, 8, 8, 0)) })
@@ -347,9 +347,9 @@ namespace RolcsysBGHelper.App
 			{
 				bool g = s.panelStyle == "glass";
 				solid.Background = g ? Brushes.Transparent : Gold;
-				((TextBlock)solid.Child).Foreground = g ? Text : Brushes.Black;
+				((TextBlock)solid.Child).Foreground = g ? Text : Theme.OnAccent;
 				glass.Background = g ? Gold : Brushes.Transparent;
-				((TextBlock)glass.Child).Foreground = g ? Brushes.Black : Text;
+				((TextBlock)glass.Child).Foreground = g ? Theme.OnAccent : Text;
 			}
 			Border Segment(string label, string value, CornerRadius corners)
 			{

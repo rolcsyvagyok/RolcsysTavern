@@ -366,7 +366,7 @@ public class OverlayMenu
 			Text = editing ? "Done moving" : "Move & resize overlays",
 			FontFamily = new FontFamily("Segoe UI Semibold"),
 			FontSize = 13.0,
-			Foreground = editing ? Brushes.Black : TextBrush,
+			Foreground = editing ? Theme.OnAccent : TextBrush,
 			HorizontalAlignment = HorizontalAlignment.Center
 		};
 		var hint = new TextBlock

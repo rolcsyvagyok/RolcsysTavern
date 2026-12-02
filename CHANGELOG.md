@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.10
+- Grotto reworked: deep blue-green stone with a softer turquoise, darker sidebar and raised cards.
+- Midnight is now graphite grey instead of pure black and white.
+
 ## 2.6.9
 - In the shop, the last fight's odds stay as a small bar at the top and open when you hover it.
 

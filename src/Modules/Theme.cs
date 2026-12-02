@@ -32,6 +32,9 @@ public static class Theme
 
 	public static readonly SolidColorBrush AccentStrong = new SolidColorBrush(Color.FromArgb(150, 242, 179, 61));
 
+	/// <summary>Text on the accent colour (selected buttons): dark, tinted to the theme.</summary>
+	public static readonly SolidColorBrush OnAccent = new SolidColorBrush(Color.FromRgb(20, 16, 8));
+
 	// The settings window's own colours (also per theme).
 	public static readonly SolidColorBrush WinBg = new SolidColorBrush(Color.FromRgb(0x14, 0x16, 0x18));
 
@@ -45,7 +48,7 @@ public static class Theme
 
 	private struct Palette
 	{
-		public Color Accent, Text, Muted, Line, BodyTop, BodyBottom, Head, Outline, Bg, Side, Card, CardLine, Hover;
+		public Color Accent, OnAccent, Text, Muted, Line, BodyTop, BodyBottom, Head, Outline, Bg, Side, Card, CardLine, Hover;
 	}
 
 	private static Palette PaletteFor(string theme)
@@ -53,23 +56,25 @@ public static class Theme
 		switch (theme)
 		{
 		case "grotto":
+			// Deep blue-green cave stone with one turquoise light: darker sidebar, raised cards, softer glow.
 			return new Palette
 			{
-				Accent = Color.FromRgb(79, 227, 200), Text = Color.FromRgb(230, 251, 247), Muted = Color.FromRgb(143, 181, 176), Line = Color.FromRgb(42, 74, 80),
-				BodyTop = Color.FromRgb(12, 40, 46), BodyBottom = Color.FromRgb(6, 22, 28), Head = Color.FromRgb(6, 26, 32), Outline = Color.FromArgb(190, 79, 227, 200),
-				Bg = Color.FromRgb(0x0B, 0x1A, 0x1E), Side = Color.FromRgb(0x0E, 0x22, 0x26), Card = Color.FromRgb(0x12, 0x29, 0x2E), CardLine = Color.FromRgb(0x1F, 0x3E, 0x44), Hover = Color.FromRgb(0x18, 0x33, 0x38)
+				Accent = Color.FromRgb(72, 201, 176), OnAccent = Color.FromRgb(4, 33, 28), Text = Color.FromRgb(227, 238, 240), Muted = Color.FromRgb(138, 163, 168), Line = Color.FromRgb(36, 54, 63),
+				BodyTop = Color.FromRgb(22, 38, 46), BodyBottom = Color.FromRgb(13, 24, 30), Head = Color.FromRgb(10, 19, 24), Outline = Color.FromArgb(120, 72, 201, 176),
+				Bg = Color.FromRgb(0x10, 0x1B, 0x21), Side = Color.FromRgb(0x0A, 0x13, 0x18), Card = Color.FromRgb(0x16, 0x25, 0x2C), CardLine = Color.FromRgb(0x24, 0x37, 0x40), Hover = Color.FromRgb(0x1C, 0x2E, 0x36)
 			};
 		case "midnight":
+			// Graphite: neutral greys, a light grey accent, nothing pure black or pure white.
 			return new Palette
 			{
-				Accent = Color.FromRgb(240, 240, 240), Text = Color.FromRgb(242, 242, 242), Muted = Color.FromRgb(138, 138, 146), Line = Color.FromRgb(52, 52, 58),
-				BodyTop = Color.FromRgb(16, 16, 18), BodyBottom = Color.FromRgb(10, 10, 12), Head = Color.FromRgb(8, 8, 10), Outline = Color.FromArgb(200, 70, 70, 78),
-				Bg = Color.FromRgb(0x0A, 0x0A, 0x0C), Side = Color.FromRgb(0x11, 0x11, 0x14), Card = Color.FromRgb(0x16, 0x16, 0x1A), CardLine = Color.FromRgb(0x26, 0x26, 0x2C), Hover = Color.FromRgb(0x1E, 0x1E, 0x23)
+				Accent = Color.FromRgb(205, 208, 214), OnAccent = Color.FromRgb(26, 27, 30), Text = Color.FromRgb(232, 233, 236), Muted = Color.FromRgb(148, 151, 158), Line = Color.FromRgb(66, 68, 74),
+				BodyTop = Color.FromRgb(46, 47, 51), BodyBottom = Color.FromRgb(34, 35, 38), Head = Color.FromRgb(28, 29, 32), Outline = Color.FromArgb(200, 92, 94, 101),
+				Bg = Color.FromRgb(0x23, 0x24, 0x27), Side = Color.FromRgb(0x1C, 0x1D, 0x20), Card = Color.FromRgb(0x2C, 0x2D, 0x31), CardLine = Color.FromRgb(0x3A, 0x3C, 0x41), Hover = Color.FromRgb(0x35, 0x37, 0x3B)
 			};
 		default:
 			return new Palette
 			{
-				Accent = Color.FromRgb(242, 179, 61), Text = Color.FromRgb(237, 239, 244), Muted = Color.FromRgb(154, 163, 167), Line = Color.FromRgb(74, 82, 86),
+				Accent = Color.FromRgb(242, 179, 61), OnAccent = Color.FromRgb(20, 16, 8), Text = Color.FromRgb(237, 239, 244), Muted = Color.FromRgb(154, 163, 167), Line = Color.FromRgb(74, 82, 86),
 				BodyTop = Color.FromRgb(40, 44, 48), BodyBottom = Color.FromRgb(27, 30, 33), Head = Color.FromRgb(21, 23, 26), Outline = Color.FromArgb(170, 242, 179, 61),
 				Bg = Color.FromRgb(0x14, 0x16, 0x18), Side = Color.FromRgb(0x1A, 0x1D, 0x20), Card = Color.FromRgb(0x20, 0x23, 0x27), CardLine = Color.FromRgb(0x2E, 0x32, 0x37), Hover = Color.FromRgb(0x2A, 0x2E, 0x33)
 			};
@@ -110,6 +115,7 @@ public static class Theme
 		var p = PaletteFor(theme);
 		accent = p.Accent;
 		Set(Gold, p.Accent);
+		Set(OnAccent, p.OnAccent);
 		Set(GoldSoft, AccentAlpha(85));
 		Set(GoldLine, AccentAlpha(144));
 		Set(AccentFaint, AccentAlpha(40));
@@ -130,8 +136,8 @@ public static class Theme
 		{
 			// Glass: the theme's colours a little lighter and see-through, with a pale rim.
 			byte ga = (byte)Math.Round(255 * Math.Min(opacity, 0.82));
-			var top = Lift(p.BodyTop, 18);
-			var bottom = Lift(p.BodyBottom, 6);
+			var top = Lift(p.BodyTop, 12);
+			var bottom = Lift(p.BodyBottom, 4);
 			if (!Body.IsFrozen) Body.GradientStops[0].Color = Color.FromArgb(ga, top.R, top.G, top.B);
 			if (!Body.IsFrozen) Body.GradientStops[1].Color = Color.FromArgb(ga, bottom.R, bottom.G, bottom.B);
 			Set(Header, Color.FromArgb((byte)Math.Min(255, ga + 30), p.Head.R, p.Head.G, p.Head.B));
