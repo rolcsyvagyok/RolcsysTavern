@@ -43,14 +43,19 @@ public class ScamModule : Module
 
 	public override bool EnabledInSettings => Settings.Instance.showScam;
 
-	/// <summary>Venomous / Poisonous minions, those that give it, and "destroy the minion that killed this" (Leeroy).</summary>
+	/// <summary>Scam minions the text rules don't catch, by name.</summary>
+	private static readonly HashSet<string> ExtraScam = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Leeroy the Reckless", "Heroic Underdog" };
+
+	/// <summary>Venomous / Poisonous minions, those that give it, "destroy the minion that killed this" (Leeroy), Heroic Underdog.</summary>
 	public static bool IsScam(Card card)
 	{
 		string text = Regex.Replace(card.Text ?? "", "<[^>]+>", "");
 		return text.IndexOf("Venomous", StringComparison.OrdinalIgnoreCase) >= 0
 			|| text.IndexOf("Poisonous", StringComparison.OrdinalIgnoreCase) >= 0
 			|| text.IndexOf("destroy the minion that killed", StringComparison.OrdinalIgnoreCase) >= 0
-			|| card.Name == "Leeroy the Reckless";
+			// Attack set to the enemy's Health: it always kills what it hits.
+			|| Regex.IsMatch(text, @"Attack\b[^.]{0,60}\b(equal to|to)\b[^.]{0,60}\b(enemy|target|defender|it attacks|attacked|attacking)\b[^.]{0,40}Health", RegexOptions.IgnoreCase)
+			|| ExtraScam.Contains(card.Name);
 	}
 
 	protected override void OnStart()
