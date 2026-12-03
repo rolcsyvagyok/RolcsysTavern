@@ -36,6 +36,9 @@ public static class ArtCache
 	/// <summary>The whole Battlegrounds card as the game shows it.</summary>
 	public static ImageSource Card(string id) => Get("card-" + id + ".png", CardUrl(id));
 
+	/// <summary>The golden card (its id, e.g. TB_BaconUps_045): HearthstoneJSON keeps those renders as "&lt;id&gt;_triple".</summary>
+	public static ImageSource GoldenCard(string goldenId) => Get("card-" + goldenId + "_triple.png", CardUrl(goldenId + "_triple"));
+
 	private static ImageSource Get(string file, string url)
 	{
 		if (memory.TryGetValue(file, out var cached))

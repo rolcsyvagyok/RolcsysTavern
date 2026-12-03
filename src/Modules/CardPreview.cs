@@ -115,7 +115,7 @@ public static class CardPreview
 	private static void ShowGolden()
 	{
 		string g = GoldenId(hoveredId);
-		var picture = g != null ? ArtCache.Card(g) : null;
+		var picture = g != null ? ArtCache.GoldenCard(g) : null;
 		if (picture == null || popup.Visibility != Visibility.Visible)
 		{
 			return;

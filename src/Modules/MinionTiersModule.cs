@@ -138,7 +138,7 @@ public class MinionTiersModule : Module
 		{
 			goldenTimer.Stop();
 			string g = CardPreview.GoldenId(previewId);
-			var pic = g != null ? ArtCache.Card(g) : null;
+			var pic = g != null ? ArtCache.GoldenCard(g) : null;
 			if (pic != null && previewBox.Visibility == Visibility.Visible)
 			{
 				previewGolden.Source = pic;

@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.17
+- The golden card on hover now shows (it was an empty space).
+
 ## 2.6.16
 - The Scam panel sits in the right-hand column (below the comps).
 - Hovering a minion in the Scam panel, a comp's cards or the minion list shows the whole card; stay on it a moment and the golden version shows beside it (for every minion, including older ones like Brann).
