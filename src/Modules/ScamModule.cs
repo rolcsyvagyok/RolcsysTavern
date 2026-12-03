@@ -193,8 +193,8 @@ public class ScamModule : Module
 	private void Position()
 	{
 		var s = Settings.Instance;
-		double height = Core.OverlayWindow.Height;
-		double width = Core.OverlayWindow.Width;
+		double height = Core.OverlayWindow.ViewHeight;
+		double width = Core.OverlayWindow.ViewWidth;
 		double left = s.scamLeft >= 0.0 ? s.scamLeft : width - 250.0 * scale.ScaleX - height * 0.03;
 		double top = s.scamTop >= 0.0 ? s.scamTop : DefaultTop(height, height * 0.56);
 		Canvas.SetLeft(root, left);
@@ -205,7 +205,7 @@ public class ScamModule : Module
 	internal static double DefaultTop(double height, double fallback)
 	{
 		Rect comps = OverlayLayout.BoundsOf(CompsPanel.Root);
-		if (!comps.IsEmpty && comps.Left > Core.OverlayWindow.Width * 0.5 && comps.Bottom + 8.0 < height * 0.85)
+		if (!comps.IsEmpty && comps.Left > Core.OverlayWindow.ViewWidth * 0.5 && comps.Bottom + 8.0 < height * 0.85)
 		{
 			return Math.Max(fallback, comps.Bottom + 8.0);
 		}

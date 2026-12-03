@@ -146,9 +146,9 @@ public static class CardPreview
 			var window = Core.OverlayWindow;
 			Rect r = hoveredOver.TransformToAncestor(Core.OverlayCanvas).TransformBounds(new Rect(0, 0, hoveredOver.ActualWidth, hoveredOver.ActualHeight));
 			double w = golden.Visibility == Visibility.Visible ? 404.0 : 200.0;
-			bool left = r.Left + r.Width / 2.0 > window.Width / 2.0;
+			bool left = r.Left + r.Width / 2.0 > window.ViewWidth / 2.0;
 			double x = left ? r.Left - w - 8.0 : r.Right + 8.0;
-			double y = Math.Max(0.0, Math.Min(window.Height - 290.0, r.Top + r.Height / 2.0 - 140.0));
+			double y = Math.Max(0.0, Math.Min(window.ViewHeight - 290.0, r.Top + r.Height / 2.0 - 140.0));
 			Canvas.SetLeft(popup, Math.Max(0.0, x));
 			Canvas.SetTop(popup, y);
 		}

@@ -327,8 +327,8 @@ public class BattleSimModule : Module
 
 	private void Place()
 	{
-		double width = Core.OverlayWindow.Width;
-		double height = Core.OverlayWindow.Height;
+		double width = Core.OverlayWindow.ViewWidth;
+		double height = Core.OverlayWindow.ViewHeight;
 		root.UpdateLayout();
 		double left = Math.Max(0.0, Math.Min(width - root.ActualWidth, Settings.Instance.battleSimX * width - root.ActualWidth / 2.0));
 		double top = Math.Max(0.0, Math.Min(height - root.ActualHeight, Settings.Instance.battleSimY * height));
@@ -374,8 +374,8 @@ public class BattleSimModule : Module
 		if (dragging || Math.Abs(p.X - downMouse.X) + Math.Abs(p.Y - downMouse.Y) >= 4.0)
 		{
 			dragging = true;
-			double width = Core.OverlayWindow.Width;
-			double height = Core.OverlayWindow.Height;
+			double width = Core.OverlayWindow.ViewWidth;
+			double height = Core.OverlayWindow.ViewHeight;
 			Point snapped = EditMode.Snap(root, downPos.X + p.X - downMouse.X, downPos.Y + p.Y - downMouse.Y, Canvas.GetLeft(root), Canvas.GetTop(root));
 			double left = Math.Max(0.0, Math.Min(width - root.ActualWidth, snapped.X));
 			double top = Math.Max(0.0, Math.Min(height - root.ActualHeight, snapped.Y));

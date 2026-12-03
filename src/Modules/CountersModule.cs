@@ -273,7 +273,7 @@ public class CountersModule : Module
 	private void Position()
 	{
 		var s = Settings.Instance;
-		double height = Core.OverlayWindow.Height;
+		double height = Core.OverlayWindow.ViewHeight;
 		double left = s.countersLeft >= 0.0 ? s.countersLeft : height * 0.03;
 		double top = s.countersTop >= 0.0 ? s.countersTop : height * 0.66;
 		Canvas.SetLeft(root, left);

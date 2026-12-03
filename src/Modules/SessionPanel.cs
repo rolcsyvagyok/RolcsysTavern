@@ -317,8 +317,8 @@ public class SessionPanel
 
 	private void Position()
 	{
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+		double width = Core.OverlayWindow.ViewWidth;
+		double height = Core.OverlayWindow.ViewHeight;
 		double num = root.ActualWidth * scale.ScaleX;
 		double num2 = root.ActualHeight * scale.ScaleY;
 		double val = ((Settings.Instance.sessionOverlayLeft >= 0.0) ? Settings.Instance.sessionOverlayLeft : (height * 0.02));
@@ -355,8 +355,8 @@ public class SessionPanel
 		}
 		details.Visibility = Visibility.Visible;
 		details.UpdateLayout();
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+		double width = Core.OverlayWindow.ViewWidth;
+		double height = Core.OverlayWindow.ViewHeight;
 		double left = Canvas.GetLeft(root);
 		double top = Canvas.GetTop(root);
 		double num = root.ActualWidth * scale.ScaleX;

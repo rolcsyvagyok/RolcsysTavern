@@ -185,14 +185,14 @@ public class OpponentBoardsModule : Module
 		Point pt;
 		try
 		{
-			pt = window.PointFromScreen(new Point(p.X, p.Y));
+			pt = Core.OverlayCanvas.PointFromScreen(new Point(p.X, p.Y));
 		}
 		catch
 		{
 			return null;
 		}
-		double width = window.Width;
-		double height = window.Height;
+		double width = window.ViewWidth;
+		double height = window.ViewHeight;
 		if (width <= 0 || height <= 0 || pt.X < 0 || pt.Y < 0 || pt.X > width * 0.3)
 		{
 			return null;
@@ -309,8 +309,8 @@ public class OpponentBoardsModule : Module
 	private void PlacePanel()
 	{
 		panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-		double w = Core.OverlayWindow.Width;
-		double h = Core.OverlayWindow.Height;
+		double w = Core.OverlayWindow.ViewWidth;
+		double h = Core.OverlayWindow.ViewHeight;
 		double pw = panel.DesiredSize.Width;
 		double ph = panel.DesiredSize.Height;
 		double left;
@@ -364,8 +364,8 @@ public class OpponentBoardsModule : Module
 		if (dragging || Math.Abs(p.X - downMouse.X) + Math.Abs(p.Y - downMouse.Y) >= 4.0)
 		{
 			dragging = true;
-			double w = Core.OverlayWindow.Width;
-			double h = Core.OverlayWindow.Height;
+			double w = Core.OverlayWindow.ViewWidth;
+			double h = Core.OverlayWindow.ViewHeight;
 			Point snapped = EditMode.Snap(panel, downPos.X + p.X - downMouse.X, downPos.Y + p.Y - downMouse.Y, Canvas.GetLeft(panel), Canvas.GetTop(panel));
 			double left = Math.Max(0.0, Math.Min(w - panel.ActualWidth, snapped.X));
 			double top = Math.Max(0.0, Math.Min(h - panel.ActualHeight, snapped.Y));
@@ -416,7 +416,7 @@ public class OpponentBoardsModule : Module
 	private static FrameworkElement Build(List<(Entity Hero, int Pid, Snapshot Snap)> players)
 	{
 		double scale = Math.Max(0.6, Math.Min(2.0, Settings.Instance.opponentBoardScale));
-		double h = Core.OverlayWindow.Height;
+		double h = Core.OverlayWindow.ViewHeight;
 		double minionWidth = Math.Max(52.0, h * (players.Count > 1 ? 0.064 : 0.075));
 		var rows = new StackPanel { Margin = new Thickness(14, 8, 14, 10) };
 		for (int i = 0; i < players.Count; i++)

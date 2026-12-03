@@ -330,8 +330,8 @@ public partial class LeaderBoardPanel : UserControl
 	{
 		double num = LeaderGrid.ActualWidth * GridTransform.ScaleX;
 		double num2 = LeaderGrid.ActualHeight * GridTransform.ScaleY;
-		double left2 = Math.Max(0.0, Math.Min(left, ((FrameworkElement)(object)Core.OverlayWindow).Width - num));
-		double top2 = Math.Max(0.0, Math.Min(top, ((FrameworkElement)(object)Core.OverlayWindow).Height - num2));
+		double left2 = Math.Max(0.0, Math.Min(left, Core.OverlayWindow.ViewWidth - num));
+		double top2 = Math.Max(0.0, Math.Min(top, Core.OverlayWindow.ViewHeight - num2));
 		LeaderGrid.Margin = new Thickness(left2, top2, 0.0, 0.0);
 	}
 

@@ -70,6 +70,9 @@ public class Settings
 	/// <summary>Size of the menu button (and its menu).</summary>
 	public double menuScale = 1.0;
 
+	/// <summary>Shrink the whole overlay with the game when it runs in a window smaller than the screen.</summary>
+	public bool fitToGameWindow = true;
+
 	public bool anomalyBanner = true;
 
 	public double anomalyScale = 1.0;

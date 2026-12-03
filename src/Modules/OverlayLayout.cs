@@ -198,16 +198,16 @@ public static class OverlayLayout
 						double l = Canvas.GetLeft(el), t = Canvas.GetTop(el);
 						if (!double.IsNaN(l) && !double.IsNaN(t))
 						{
-							s.columnX = Math.Max(0.0, Math.Min(0.95, l / window.Width));
-							s.columnY = Math.Max(0.0, Math.Min(0.95, (t - offset) / window.Height));
+							s.columnX = Math.Max(0.0, Math.Min(0.95, l / window.ViewWidth));
+							s.columnY = Math.Max(0.0, Math.Min(0.95, (t - offset) / window.ViewHeight));
 						}
 						break;
 					}
 					offset += Math.Round(el.DesiredSize.Height * scale) + 8.0;
 				}
 			}
-			double left = Math.Round(s.columnX * window.Width);
-			double top = Math.Round(s.columnY * window.Height);
+			double left = Math.Round(s.columnX * window.ViewWidth);
+			double top = Math.Round(s.columnY * window.ViewHeight);
 			foreach (var (_, el) in ordered)
 			{
 				Canvas.SetLeft(el, left);

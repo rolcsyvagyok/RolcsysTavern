@@ -313,7 +313,7 @@ public class MinionTiersModule : Module
 		}
 		if (scroller != null)
 		{
-			scroller.MaxHeight = Math.Max(200.0, Core.OverlayWindow.Height * 0.82 / scale);
+			scroller.MaxHeight = Math.Max(200.0, Core.OverlayWindow.ViewHeight * 0.82 / scale);
 		}
 		int myTier = inGame ? (game.Player.Hero?.GetTag(HearthDb.Enums.GameTag.PLAYER_TECH_LEVEL) ?? 0) : 0;
 		if (myTier != shownMyTier)
@@ -457,8 +457,8 @@ public class MinionTiersModule : Module
 	private void PlaceNow()
 	{
 		var window = Core.OverlayWindow;
-		double width = window.Width;
-		double height = window.Height;
+		double width = window.ViewWidth;
+		double height = window.ViewHeight;
 		root.UpdateLayout();
 		double scale = ((ScaleTransform)root.LayoutTransform).ScaleX;
 		double barWidth = bar.ActualWidth * scale;
@@ -659,7 +659,7 @@ public class MinionTiersModule : Module
 			Content = list,
 			VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
 			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-			MaxHeight = Math.Max(200.0, Core.OverlayWindow.Height * 0.82)
+			MaxHeight = Math.Max(200.0, Core.OverlayWindow.ViewHeight * 0.82)
 		};
 		// Keep the rows as one ready-made bitmap that scrolling only moves, instead of redrawing every row.
 		list.CacheMode = new BitmapCache { EnableClearType = false, RenderAtScale = 1.0, SnapsToDevicePixels = true };
@@ -1080,8 +1080,8 @@ public class MinionTiersModule : Module
 		if (dragging || Math.Abs(p.X - downMouse.X) + Math.Abs(p.Y - downMouse.Y) >= 4.0)
 		{
 			dragging = true;
-			double width = Core.OverlayWindow.Width;
-			double height = Core.OverlayWindow.Height;
+			double width = Core.OverlayWindow.ViewWidth;
+			double height = Core.OverlayWindow.ViewHeight;
 			Point snapped = EditMode.Snap(root, downPos.X + p.X - downMouse.X, downPos.Y + p.Y - downMouse.Y, Canvas.GetLeft(root), Canvas.GetTop(root));
 			double left = Math.Max(0.0, Math.Min(width - root.ActualWidth, snapped.X));
 			double top = Math.Max(0.0, Math.Min(height - root.ActualHeight, snapped.Y));

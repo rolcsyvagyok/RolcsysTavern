@@ -659,8 +659,8 @@ public class TribesStrip
 	private void Position()
 	{
 		Settings instance = Settings.Instance;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
+		double height = Core.OverlayWindow.ViewHeight;
+		double width = Core.OverlayWindow.ViewWidth;
 		double length = ((instance.tribesLeft >= 0.0) ? instance.tribesLeft : (width / 2.0 - height * 0.55));
 		double length2 = ((instance.tribesTop >= 0.0) ? instance.tribesTop : (height * 0.02));
 		Canvas.SetLeft(root, length);

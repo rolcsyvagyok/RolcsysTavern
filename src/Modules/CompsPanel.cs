@@ -803,8 +803,8 @@ public class CompsPanel
 	private void Position()
 	{
 		Settings instance = Settings.Instance;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
+		double height = Core.OverlayWindow.ViewHeight;
+		double width = Core.OverlayWindow.ViewWidth;
 		double length = ((instance.compsLeft >= 0.0) ? instance.compsLeft : (width - 260.0 * scale.ScaleX - height * 0.03));
 		double length2 = ((instance.compsTop >= 0.0) ? instance.compsTop : (height * 0.08));
 		// (Docked in the left column, the shared layout moves it afterwards: use where it was last placed.)
@@ -818,7 +818,7 @@ public class CompsPanel
 	/// <summary>The list may use the screen down to the bottom edge (where the panel really is, also when docked).</summary>
 	private void FitHeight(double top)
 	{
-		double height = Core.OverlayWindow.Height;
+		double height = Core.OverlayWindow.ViewHeight;
 		double zoom = scale.ScaleX * Math.Max(0.6, Math.Min(1.6, Settings.Instance.overlayScale));
 		double room = (height - top - 24.0) / Math.Max(0.3, zoom) - 52.0;
 		listScroll.MaxHeight = Math.Max(160.0, room);

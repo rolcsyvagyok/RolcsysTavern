@@ -187,8 +187,8 @@ public class AnomalyModule : Module
 		{
 			var window = Core.OverlayWindow;
 			banner.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-			Canvas.SetLeft(banner, Math.Round((window.Width - banner.DesiredSize.Width) / 2.0));
-			Canvas.SetTop(banner, Math.Round(window.Height * 0.14));
+			Canvas.SetLeft(banner, Math.Round((window.ViewWidth - banner.DesiredSize.Width) / 2.0));
+			Canvas.SetTop(banner, Math.Round(window.ViewHeight * 0.14));
 			Panel.SetZIndex(banner, 1200);
 		}
 		host.Visibility = Visibility.Visible;
@@ -209,14 +209,14 @@ public class AnomalyModule : Module
 		}
 		else
 		{
-			left = window.Width / 2.0 + window.Height * 0.32;
-			top = window.Height * 0.02;
+			left = window.ViewWidth / 2.0 + window.ViewHeight * 0.32;
+			top = window.ViewHeight * 0.02;
 		}
 		Canvas.SetLeft(host, Math.Round(left));
 		Canvas.SetTop(host, Math.Round(top));
 		Panel.SetZIndex(host, 1100);
 		// The card opens to the left near the right edge of the screen.
-		Canvas.SetLeft(popup, left + 260.0 * scale > window.Width ? icon.Width - 252.0 : 0.0);
+		Canvas.SetLeft(popup, left + 260.0 * scale > window.ViewWidth ? icon.Width - 252.0 : 0.0);
 	}
 
 	private void ShowBanner(string name, string text)

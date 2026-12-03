@@ -381,6 +381,7 @@ namespace RolcsysBGHelper.App
 			style.Children.Add(styleRow);
 			Slider(style, "Panel opacity", s.panelOpacity, 0.4, 1.0, v => s.panelOpacity = v);
 			Slider(style, "Overall size", s.overlayScale, 0.6, 1.6, v => s.overlayScale = v);
+			Toggle(style, "Shrink with the game window", "When Hearthstone runs in a window smaller than the screen, the whole overlay shrinks with it so every panel keeps its place.", s.fitToGameWindow, v => s.fitToGameWindow = v);
 
 			var layout = Group(page, "Layout");
 			Toggle(layout, "Only what's needed", "Menu: match history. Shop: tribes, minion tiers, team MMR and the rest. Combat: battle odds. Panels fade in and out; everything shows while moving overlays.", s.smartOverlays, v => s.smartOverlays = v);

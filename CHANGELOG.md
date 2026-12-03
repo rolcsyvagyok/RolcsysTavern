@@ -3,6 +3,7 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.20
+- When Hearthstone runs in a window smaller than the screen, the whole overlay shrinks with it: every panel keeps its place and size relative to the game (Settings → Look: "Shrink with the game window").
 - Every panel can be resized with the mouse wheel in Move & resize mode: fixed the minion list (its list took the wheel), and the menu button and the anomaly icon can now be resized too. Reset positions also resets their sizes.
 
 ## 2.6.19

@@ -45,6 +45,19 @@ namespace Hearthstone_Deck_Tracker.Windows
 
 		private int lastLeft = int.MinValue, lastTop, lastWidth, lastHeight;
 
+		private bool lastFitSetting = true;
+
+		/// <summary>
+		/// How much smaller the game is than its screen (1 in full screen). The whole overlay is laid out at the
+		/// screen's size and shrunk by this, so every panel keeps its place and size relative to the game.
+		/// </summary>
+		public double Fit { get; private set; } = 1.0;
+
+		/// <summary>The overlay's size for laying out panels (the game's size before the shrink).</summary>
+		public double ViewWidth => Canvas.Width;
+
+		public double ViewHeight => Canvas.Height;
+
 		public Canvas Canvas { get; } = new Canvas { Background = Brushes.Transparent, ClipToBounds = true };
 
 		public OverlayWindow()
@@ -103,8 +116,10 @@ namespace Hearthstone_Deck_Tracker.Windows
 			{
 				Show();
 			}
-			if (left != lastLeft || top != lastTop || width != lastWidth || height != lastHeight)
+			bool fitSetting = BGCompanion.Settings.Instance.fitToGameWindow;
+			if (left != lastLeft || top != lastTop || width != lastWidth || height != lastHeight || fitSetting != lastFitSetting)
 			{
+				lastFitSetting = fitSetting;
 				lastLeft = left;
 				lastTop = top;
 				lastWidth = width;
@@ -120,10 +135,38 @@ namespace Hearthstone_Deck_Tracker.Windows
 				Top = top / sy;
 				Width = width / sx;
 				Height = height / sy;
-				Canvas.Width = Width;
-				Canvas.Height = Height;
+				double fit = fitSetting ? GameFit(left, top, width, height) : 1.0;
+				Fit = fit;
+				Canvas.Width = Width / fit;
+				Canvas.Height = Height / fit;
+				Canvas.LayoutTransform = fit >= 0.999 ? Transform.Identity : new ScaleTransform(fit, fit);
 			}
 			UpdateClickThrough();
+		}
+
+		/// <summary>The game's height against its screen's height (a window smaller than the screen gives below 1).</summary>
+		private static double GameFit(int left, int top, int width, int height)
+		{
+			try
+			{
+				var screen = System.Windows.Forms.Screen.FromRectangle(new System.Drawing.Rectangle(left, top, Math.Max(1, width), Math.Max(1, height)));
+				int sh = screen.Bounds.Height;
+				if (sh <= 0 || height <= 0)
+				{
+					return 1.0;
+				}
+				// Panels are placed by the game's height, so its height against the screen's decides.
+				double fit = (double)height / sh;
+				if (fit >= 0.97)
+				{
+					return 1.0;
+				}
+				return Math.Max(0.35, fit);
+			}
+			catch
+			{
+				return 1.0;
+			}
 		}
 
 		private bool OurAppOrGameInFront()

@@ -214,8 +214,8 @@ public class DeityIcon
 			icon.Visibility = Visibility.Collapsed;
 			return;
 		}
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+		double width = Core.OverlayWindow.ViewWidth;
+		double height = Core.OverlayWindow.ViewHeight;
 		double num2 = (icon.Height = (icon.Width = height * Settings.Instance.deityIconSize));
 		icon.StrokeThickness = Math.Max(1.0, num2 * 0.05);
 		icon.Stroke = (debugMarkers ? DebugRim : GoldRim);
@@ -250,7 +250,7 @@ public class DeityIcon
 		Point point2;
 		try
 		{
-			point2 = ((Visual)(object)Core.OverlayWindow).PointFromScreen(new Point(point.X, point.Y));
+			point2 = Core.OverlayCanvas.PointFromScreen(new Point(point.X, point.Y));
 		}
 		catch (InvalidOperationException)
 		{

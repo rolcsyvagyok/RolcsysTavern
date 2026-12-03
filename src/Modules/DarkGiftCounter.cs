@@ -333,8 +333,8 @@ public class DarkGiftCounter
 		// (Dims the content; the panel itself is faded in and out by OverlayLayout.)
 		root.Child.Opacity = ((!flag && (locked || captionOverride != null)) ? 0.55 : 1.0);
 		int num = Math.Min(5, Math.Max(Settings.Instance.darkGiftMaxUses, usesLeft));
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+		double width = Core.OverlayWindow.ViewWidth;
+		double height = Core.OverlayWindow.ViewHeight;
 		double num2 = Math.Max(8.0, height * 0.0125 * Settings.Instance.darkGiftLabelScale);
 		for (int i = 0; i < 5; i++)
 		{
@@ -429,8 +429,8 @@ public class DarkGiftCounter
 		if (dragging || !(Math.Abs(position.X - downMouse.X) + Math.Abs(position.Y - downMouse.Y) < 4.0))
 		{
 			dragging = true;
-			double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-			double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+			double width = Core.OverlayWindow.ViewWidth;
+			double height = Core.OverlayWindow.ViewHeight;
 			Point point = EditMode.Snap(root, downPos.X + position.X - downMouse.X, downPos.Y + position.Y - downMouse.Y, Canvas.GetLeft(root), Canvas.GetTop(root));
 			double num = Math.Max(0.0, Math.Min(width - root.ActualWidth, point.X));
 			double num2 = Math.Max(0.0, Math.Min(height - root.ActualHeight, point.Y));
@@ -602,14 +602,14 @@ public class DarkGiftCounter
 		Point point2;
 		try
 		{
-			point2 = ((Visual)(object)Core.OverlayWindow).PointFromScreen(new Point(point.X, point.Y));
+			point2 = Core.OverlayCanvas.PointFromScreen(new Point(point.X, point.Y));
 		}
 		catch (InvalidOperationException)
 		{
 			return false;
 		}
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+		double width = Core.OverlayWindow.ViewWidth;
+		double height = Core.OverlayWindow.ViewHeight;
 		double num = width / 2.0 + height * Settings.Instance.darkGiftHoverX;
 		double num2 = height * Settings.Instance.darkGiftHoverY;
 		double num3 = height * Settings.Instance.darkGiftHoverRadius;

@@ -172,8 +172,8 @@ public class OverlayMenu
 				{
 					dragging = true;
 					Close();
-					double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-					double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+					double width = Core.OverlayWindow.ViewWidth;
+					double height = Core.OverlayWindow.ViewHeight;
 					double k = MenuScale;
 					double num = Theme.HexHeight(52.0) * k;
 					Point point = EditMode.Snap(button, downPos.X + position.X - downMouse.X, downPos.Y + position.Y - downMouse.Y, Canvas.GetLeft(button), Canvas.GetTop(button));
@@ -258,8 +258,8 @@ public class OverlayMenu
 		}
 		else if (!dragging)
 		{
-			double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-			double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+			double width = Core.OverlayWindow.ViewWidth;
+			double height = Core.OverlayWindow.ViewHeight;
 			double k = MenuScale;
 			if (!(button.LayoutTransform is ScaleTransform st) || Math.Abs(st.ScaleX - k) > 0.001)
 			{
@@ -309,8 +309,8 @@ public class OverlayMenu
 
 	private void PlaceMenu()
 	{
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+		double width = Core.OverlayWindow.ViewWidth;
+		double height = Core.OverlayWindow.ViewHeight;
 		double left = Canvas.GetLeft(button);
 		double top = Canvas.GetTop(button);
 		double actualWidth = button.ActualWidth;

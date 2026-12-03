@@ -358,8 +358,8 @@ public class PartnerGiftsPanel
 	private void Position()
 	{
 		Settings instance = Settings.Instance;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
+		double height = Core.OverlayWindow.ViewHeight;
+		double width = Core.OverlayWindow.ViewWidth;
 		double length = ((instance.partnerGiftsLeft >= 0.0) ? instance.partnerGiftsLeft : (width - 260.0 * scale.ScaleX - height * 0.03));
 		double length2 = ((instance.partnerGiftsTop >= 0.0) ? instance.partnerGiftsTop : (height * 0.36));
 		Canvas.SetLeft(root, length);

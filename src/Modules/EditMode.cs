@@ -85,7 +85,7 @@ public static class EditMode
 			select Bounds(e.Element) into r
 			where r.HasValue
 			select r.Value).ToList();
-		list.Add(new Rect(0.0, 0.0, ((FrameworkElement)(object)Core.OverlayWindow).Width, ((FrameworkElement)(object)Core.OverlayWindow).Height));
+		list.Add(new Rect(0.0, 0.0, Core.OverlayWindow.ViewWidth, Core.OverlayWindow.ViewHeight));
 		return list;
 	}
 
@@ -204,7 +204,7 @@ public static class EditMode
 			select (Entry: e, Rect: Bounds(e.Element)) into tuple
 			where tuple.Rect.HasValue
 			select tuple).ToList();
-		Rect rect = new Rect(0.0, 0.0, ((FrameworkElement)(object)Core.OverlayWindow).Width, ((FrameworkElement)(object)Core.OverlayWindow).Height);
+		Rect rect = new Rect(0.0, 0.0, Core.OverlayWindow.ViewWidth, Core.OverlayWindow.ViewHeight);
 		foreach (Rect item3 in list.Select<(Entry, Rect?), Rect>(((Entry Entry, Rect? Rect) tuple) => tuple.Rect.Value).Concat(new Rect[1] { rect }).ToList())
 		{
 			bool flag = item3 == rect;
@@ -369,8 +369,8 @@ public static class EditMode
 		}
 		Build();
 		layer.Visibility = Visibility.Visible;
-		layer.Width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-		layer.Height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+		layer.Width = Core.OverlayWindow.ViewWidth;
+		layer.Height = Core.OverlayWindow.ViewHeight;
 		foreach (Entry entry in entries)
 		{
 			if (entry.Box == null)
@@ -431,8 +431,8 @@ public static class EditMode
 		}
 		bar.Visibility = Visibility.Visible;
 		bar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-		Canvas.SetLeft(bar, (((FrameworkElement)(object)Core.OverlayWindow).Width - bar.DesiredSize.Width) / 2.0);
-		Canvas.SetTop(bar, ((FrameworkElement)(object)Core.OverlayWindow).Height * 0.4 - bar.DesiredSize.Height / 2.0);
+		Canvas.SetLeft(bar, (Core.OverlayWindow.ViewWidth - bar.DesiredSize.Width) / 2.0);
+		Canvas.SetTop(bar, Core.OverlayWindow.ViewHeight * 0.4 - bar.DesiredSize.Height / 2.0);
 	}
 
 	public static void Clean()

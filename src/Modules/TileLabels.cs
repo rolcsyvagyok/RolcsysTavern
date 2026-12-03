@@ -282,8 +282,8 @@ public class TileLabels
 			return;
 		}
 		bool duos = Core.Game.IsBattlegroundsDuosMatch;
-		double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
-		double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
+		double width = Core.OverlayWindow.ViewWidth;
+		double height = Core.OverlayWindow.ViewHeight;
 		double screenRatio = 1.3333333333333333 / (width / height);
 		double num2 = (duos ? (height * 0.69 * 0.863 / 8.0) : (height * 0.69 / 8.0));
 		double duosSpacing = height * 0.69 * 0.137 / 3.0;
