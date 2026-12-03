@@ -263,6 +263,7 @@ namespace RolcsysBGHelper.App
 			OverlayRow(shop, "", "Tribes", "The lobby's tribes. Favourites (below) are highlighted.", s.showTribes, v => s.showTribes = v, s.tribesScale, 0.5, 2.0, v => s.tribesScale = v, fav);
 			OverlayRow(shop, "", "Anomaly", "The lobby's anomaly at the end of the tribe strip; hover it for the card.", s.showAnomaly, v => s.showAnomaly = v, s.anomalyScale, 0.6, 2.0, v => s.anomalyScale = v,
 				Chip("Banner at the start of a game", s.anomalyBanner, on => { s.anomalyBanner = on; BGCompanion.Settings.Save(); }));
+			OverlayRow(shop, "", "Scam", "Minions in this lobby that destroy what they hit: Venomous, Poisonous, Leeroy and the like, by tier.", s.showScam, v => s.showScam = v, s.scamScale, 0.5, 2.5, v => s.scamScale = v);
 			OverlayRow(shop, "", "Top compositions", "The top comps with their key minions (from HSReplay.net's comp guides). Edit the list, or share it with a friend.", s.showCompsPanel, v => s.showCompsPanel = v, s.compsScale, 0.5, 2.0, v => s.compsScale = v,
 				CompsButtons());
 			OverlayRow(shop, "", "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v, s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);

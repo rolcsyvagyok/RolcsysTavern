@@ -47,6 +47,15 @@ public class Settings
 	/// <summary>The lobby's anomaly next to the tribe strip (card on hover), and its banner at the start of a game.</summary>
 	public bool showAnomaly = true;
 
+	/// <summary>The "Scam" panel: Venomous / Poisonous / Leeroy minions in the lobby.</summary>
+	public bool showScam = true;
+
+	public double scamLeft = -1.0;
+
+	public double scamTop = -1.0;
+
+	public double scamScale = 1.0;
+
 	public bool anomalyBanner = true;
 
 	public double anomalyScale = 1.0;
