@@ -220,13 +220,21 @@ public class CompsPanel
 		List<CompGuideInfo> ordered = pick.OrderByDescending(c => fit[c]).ThenBy(c => c.Tier < 1 ? 9 : c.Tier).ThenByDescending(c => Stat(c)?.FirstPlace ?? 0.0).ThenBy(c => c.Name).ToList();
 		// The other comps of this lobby (B and lower) can be opened below.
 		var others = list.Where(c => !ordered.Contains(c)).OrderBy(c => c.Tier < 1 ? 9 : c.Tier).ThenByDescending(c => fit[c]).ThenBy(c => c.Name).ToList();
+		// At least 8 comps without opening anything: lower tiers fill up the list when S and A are fewer.
+		const int MinRows = 8;
+		if (!showA && ordered.Count < MinRows)
+		{
+			var fill = others.Take(MinRows - ordered.Count).ToList();
+			ordered.AddRange(fill);
+			others = others.Skip(fill.Count).ToList();
+		}
 		moreA = others.Count;
 		if (showA)
 		{
 			ordered.AddRange(others);
 		}
 		CompGuideInfo best = ordered.FirstOrDefault(c => fit[c] > 0);
-		int count = showA ? ordered.Count : Math.Max(3, Settings.Instance.compsMaxRows);
+		int count = showA ? ordered.Count : Math.Max(MinRows, Settings.Instance.compsMaxRows);
 		List<CompGuideInfo> shown = ordered.Take(count).ToList();
 		if (best != null && !shown.Contains(best))
 		{
@@ -260,7 +268,8 @@ public class CompsPanel
 	{
 		lobbyRaces = Tier7Data.LobbyRaces();
 		bool compsCollapsed = Settings.Instance.compsCollapsed;
-		subtitle.Text = (shown.Any(c => c.Tier == 1) ? (shown.Any(c => c.Tier == 2) ? "S & A" : "S") : "A") + " comps · " + total;
+		string tiers = string.Join(" ", shown.Select(c => c.Tier).Where(t => t >= 1 && t <= 4).Distinct().OrderBy(t => t).Select(t => "SABC"[t - 1].ToString()));
+		subtitle.Text = (tiers.Length > 0 ? tiers + " · " : "") + "comps · " + total;
 		fold.Text = (compsCollapsed ? "▸" : "▾");
 		list.Children.Clear();
 		list.Visibility = Visibility.Visible;
@@ -298,7 +307,7 @@ public class CompsPanel
 				Padding = new Thickness(4.0, 5.0, 4.0, 3.0),
 				Child = new TextBlock
 				{
-					Text = showA ? "▴ Hide the other comps" : $"▾ {moreA} more comps for this lobby (B tier)",
+					Text = showA ? "▴ Hide the other comps" : $"▾ {moreA} more comps for this lobby",
 					FontSize = 11.0,
 					Foreground = Gold
 				}

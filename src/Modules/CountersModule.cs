@@ -97,16 +97,16 @@ public class CountersModule : Module
 		{
 			if (preview)
 			{
-				rows.Add(("gem", "Blood Gem", "+1/+1", "Each Blood Gem gives this."));
+				rows.Add(("gem", "Blood Gem", "+2/+2", "Each Blood Gem gives this."));
 				rows.Add(("spell", "Tavern spells", "+1/+1", "Extra stats from your tavern spells."));
 				rows.Add(("refresh", "Free refreshes", "2", "Free refreshes left."));
 			}
 			return rows;
 		}
-		bool quilboar = LobbyTribes.Seen.Any(t => string.Equals(t, "QUILBOAR", StringComparison.OrdinalIgnoreCase));
 		int gemAtk = me.GetTag(GameTag.BACON_BLOODGEMBUFFATKVALUE);
 		int gemHp = me.GetTag(GameTag.BACON_BLOODGEMBUFFHEALTHVALUE);
-		if (quilboar || gemAtk > 0 || gemHp > 0)
+		// Plain +1/+1 gems are not worth a place: only once they have grown.
+		if (gemAtk > 0 || gemHp > 0)
 		{
 			rows.Add(("gem", "Blood Gem", $"+{1 + gemAtk}/+{1 + gemHp}", "Each Blood Gem you play gives this."));
 		}
@@ -269,13 +269,24 @@ public class CountersModule : Module
 		return grid;
 	}
 
-	/// <summary>Its own spot: the left side, low, unless moved.</summary>
+	/// <summary>
+	/// Its own spot: unless moved, the empty stone panel right of your hero power (above the gold), wrapping
+	/// to fit inside it.
+	/// </summary>
 	private void Position()
 	{
 		var s = Settings.Instance;
+		double width = Core.OverlayWindow.ViewWidth;
 		double height = Core.OverlayWindow.ViewHeight;
-		double left = s.countersLeft >= 0.0 ? s.countersLeft : height * 0.03;
-		double top = s.countersTop >= 0.0 ? s.countersTop : height * 0.66;
+		double k = Math.Max(0.1, scale.ScaleX);
+		double fitWidth = s.countersLeft >= 0.0 ? 330.0 : Math.Max(120.0, height * 0.24 / k);
+		if (Math.Abs(list.MaxWidth - fitWidth) > 0.5)
+		{
+			list.MaxWidth = fitWidth;
+		}
+		double tall = root.ActualHeight > 0 ? root.ActualHeight * k : 40.0;
+		double left = s.countersLeft >= 0.0 ? s.countersLeft : width / 2.0 + height * 0.255;
+		double top = s.countersTop >= 0.0 ? s.countersTop : height * 0.775 - tall / 2.0;
 		Canvas.SetLeft(root, left);
 		Canvas.SetTop(root, top);
 	}

@@ -58,6 +58,9 @@ public class Settings
 
 	public int scamLayout;
 
+	/// <summary>Layout version of the Counters panel (1: beside the hero power by default).</summary>
+	public int countersLayout;
+
 	/// <summary>The "Counters" panel: Blood Gem, tavern spells, free refreshes, gold next turn...</summary>
 	public bool showCounters = true;
 
@@ -297,6 +300,11 @@ public class Settings
 			// 2.6.5: the battle odds moved to the very top of the screen.
 			// 2.6.11: panels are free again by default (the column put everything on the left and kept it there).
 			// 2.6.16: the Scam panel's default spot moved to the right-hand column.
+			if (_settings.countersLayout < 1)
+			{
+				_settings.countersLeft = _settings.countersTop = -1.0;
+				_settings.countersLayout = 1;
+			}
 			if (_settings.scamLayout < 1)
 			{
 				_settings.scamLayout = 1;

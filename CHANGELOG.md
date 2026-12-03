@@ -2,6 +2,11 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.21
+- Counters now sit by default in the empty stone panel right of your hero power (above the gold), wrapping to fit it. Your old spot is reset once.
+- The Blood Gem counter only shows once gems are bigger than +1/+1.
+- Comps show at least 8 comps without clicking: lower tiers fill in when there are fewer S and A comps.
+
 ## 2.6.20
 - When Hearthstone runs in a window smaller than the screen, the whole overlay shrinks with it: every panel keeps its place and size relative to the game (Settings → Look: "Shrink with the game window").
 - Every panel can be resized with the mouse wheel in Move & resize mode: fixed the minion list (its list took the wheel), and the menu button and the anomaly icon can now be resized too. Reset positions also resets their sizes.
