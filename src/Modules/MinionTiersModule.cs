@@ -76,7 +76,7 @@ public class MinionTiersModule : Module
 
 	private DateTime gameStart;
 
-	/// <summary>Card type filter: a tribe, "ALL", "NEUTRAL", "SPELL", or null for everything.</summary>
+	/// <summary>Card type filter: a tribe, "ALL", "NEUTRAL", "SPELL", "SCAM", or null for everything.</summary>
 	private string typeFilter;
 
 	/// <summary>Keyword filter (Battlecry, Deathrattle...), or null.</summary>
@@ -584,7 +584,10 @@ public class MinionTiersModule : Module
 		bool complete = LobbyTribes.Complete;
 		var pool = CardDb.All.Where(c => c.TechLevel == tier && (c.IsBaconPoolMinion || c.IsBaconPoolSpell) && (duos || !c.IsDuosExclusive) && InLobby(c, tribes, complete)).ToList();
 		// Sections in HDT's order: each lobby tribe, then minions of every tribe, neutral minions, spells.
+		// First, "Scam": the minions that kill whatever they touch (Venomous / Poisonous, Leeroy...), whatever
+		// their tribe (they also stay in their own tribe's section).
 		var sections = new List<(string Key, string Title, List<Card> Cards)>();
+		sections.Add(("SCAM", "Scam", pool.Where(c => c.IsBaconPoolMinion && IsScam(c)).OrderBy(c => c.Name).ToList()));
 		foreach (string tribe in tribes.OrderBy(TribeLabel))
 		{
 			sections.Add((tribe, Plural(TribeLabel(tribe)), pool.Where(c => c.IsBaconPoolMinion && (c.Races.Contains(tribe) || (c.Races.Length == 0 && c.AssociatedRaces.Contains(tribe)))).OrderBy(c => c.Name).ToList()));
@@ -761,6 +764,16 @@ public class MinionTiersModule : Module
 
 	private static string Plural(string label) => label.EndsWith("s", StringComparison.Ordinal) ? label : label + "s";
 
+	/// <summary>Venomous / Poisonous minions, those that give it, and "destroy the minion that killed this" (Leeroy).</summary>
+	private static bool IsScam(Card card)
+	{
+		string text = Regex.Replace(card.Text ?? "", "<[^>]+>", "");
+		return text.IndexOf("Venomous", StringComparison.OrdinalIgnoreCase) >= 0
+			|| text.IndexOf("Poisonous", StringComparison.OrdinalIgnoreCase) >= 0
+			|| text.IndexOf("destroy the minion that killed", StringComparison.OrdinalIgnoreCase) >= 0
+			|| card.Name == "Leeroy the Reckless";
+	}
+
 	/// <summary>Keywords of a card, from the bold words in its text (so new ones like Rally show up by themselves).</summary>
 	private static IEnumerable<string> Keywords(Card card)
 	{
@@ -825,8 +838,9 @@ public class MinionTiersModule : Module
 		Brush fill = type == "ALL" ? Theme.Frozen(Color.FromRgb(120, 80, 150))
 			: type == "NEUTRAL" ? Theme.Frozen(Color.FromRgb(110, 100, 90))
 			: type == "SPELL" ? Theme.Frozen(Color.FromRgb(200, 150, 40))
+			: type == "SCAM" ? Theme.Frozen(Color.FromRgb(90, 160, 70))
 			: (Brush)TribesStrip.IconBrush(type) ?? Theme.Muted;
-		string caption = type == "ALL" ? "ALL" : type == "NEUTRAL" ? "NEUTRAL" : type == "SPELL" ? "SPELL" : TribeLabel(type).ToUpperInvariant();
+		string caption = type == "ALL" ? "ALL" : type == "NEUTRAL" ? "NEUTRAL" : type == "SPELL" ? "SPELL" : type == "SCAM" ? "SCAM" : TribeLabel(type).ToUpperInvariant();
 		bool on = typeFilter == type;
 		var circle = new Ellipse
 		{
