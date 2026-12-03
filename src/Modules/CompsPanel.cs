@@ -194,23 +194,25 @@ public class CompsPanel
 		}
 		Dictionary<string, LobbyComp> stats = (from c in lobbyStats ?? new List<LobbyComp>()
 			group c by c.Name).ToDictionary((IGrouping<string, LobbyComp> g) => g.Key, (IGrouping<string, LobbyComp> g) => g.First());
-		// S comps by default. Once the board points somewhere, the S comps it can still reach come first (best
-		// fit first); if it fits no S comp, the A comps it fits are shown instead.
+		// S and A comps by default (best fit to the board first, then S before A); B and lower open below.
+		// If the board fits none of them but fits a lower comp, those come in too.
 		var fit = list.ToDictionary(c => c, c => ManualComps.Fit(c, board));
-		var sComps = list.Where(c => c.Tier == 1).ToList();
-		var reachableS = sComps.Where(c => fit[c] > 0).ToList();
+		var main = list.Where(c => c.Tier == 1 || c.Tier == 2).ToList();
 		List<CompGuideInfo> pick;
-		if (reachableS.Count > 0)
+		if (main.Count == 0)
 		{
-			pick = reachableS.OrderByDescending(c => fit[c]).Concat(sComps.Where(c => fit[c] == 0)).ToList();
+			pick = list.ToList();
+		}
+		else if (board.Count > 0 && !main.Any(c => fit[c] > 0))
+		{
+			pick = main.Concat(list.Where(c => !main.Contains(c) && fit[c] > 0)).ToList();
 		}
 		else
 		{
-			var fittingA = list.Where(c => c.Tier == 2 && fit[c] > 0).OrderByDescending(c => fit[c]).ToList();
-			pick = fittingA.Count > 0 ? fittingA : (sComps.Count > 0 ? sComps : list.OrderBy(c => c.Tier < 1 ? 9 : c.Tier).ToList());
+			pick = main;
 		}
 		List<CompGuideInfo> ordered = pick.OrderByDescending(c => fit[c]).ThenBy(c => c.Tier < 1 ? 9 : c.Tier).ThenByDescending(c => Stat(c)?.FirstPlace ?? 0.0).ThenBy(c => c.Name).ToList();
-		// The other comps of this lobby (A tier) can be opened below.
+		// The other comps of this lobby (B and lower) can be opened below.
 		var others = list.Where(c => !ordered.Contains(c)).OrderBy(c => c.Tier < 1 ? 9 : c.Tier).ThenByDescending(c => fit[c]).ThenBy(c => c.Name).ToList();
 		moreA = others.Count;
 		if (showA)
@@ -252,7 +254,7 @@ public class CompsPanel
 	{
 		lobbyRaces = Tier7Data.LobbyRaces();
 		bool compsCollapsed = Settings.Instance.compsCollapsed;
-		subtitle.Text = (shown.Any(c => c.Tier == 1) ? "S" : "A") + " comps · " + total;
+		subtitle.Text = (shown.Any(c => c.Tier == 1) ? (shown.Any(c => c.Tier == 2) ? "S & A" : "S") : "A") + " comps · " + total;
 		fold.Text = (compsCollapsed ? "▸" : "▾");
 		list.Children.Clear();
 		list.Visibility = Visibility.Visible;
@@ -290,7 +292,7 @@ public class CompsPanel
 				Padding = new Thickness(4.0, 5.0, 4.0, 3.0),
 				Child = new TextBlock
 				{
-					Text = showA ? "▴ Hide the other comps" : $"▾ {moreA} more comps for this lobby (A tier)",
+					Text = showA ? "▴ Hide the other comps" : $"▾ {moreA} more comps for this lobby (B tier)",
 					FontSize = 11.0,
 					Foreground = Gold
 				}
@@ -915,7 +917,7 @@ public class CompsPanel
 		{
 			showA = !showA;
 			shownKey = null;
-			Log.Tier7.Debug(showA ? "showing the A comps" : "A comps hidden");
+			Log.Tier7.Debug(showA ? "showing the other comps" : "other comps hidden");
 		}
 		else if (downComp != null)
 		{

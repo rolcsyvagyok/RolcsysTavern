@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.19
+- Comps show S and A tiers by default (best fit to your board first); B tier opens from the line below.
+
 ## 2.6.18
 - The MMR and level labels on the leaderboard hide while the game's Guide (journal) is open.
 - Comps updated (3 December): new S comps Demons APM Shop Buff and APM Murlocs; Menagerie back in A; Eclectic Lightfang in B.
