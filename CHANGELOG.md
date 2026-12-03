@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.18
+- The MMR and level labels on the leaderboard hide while the game's Guide (journal) is open.
+
 ## 2.6.17
 - The golden card on hover now shows (it was an empty space).
 - A card preview no longer stays on screen when the panel redraws under the mouse.

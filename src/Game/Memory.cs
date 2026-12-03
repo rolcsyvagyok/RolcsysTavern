@@ -588,6 +588,67 @@ namespace RolcsysBGHelper.Game
 		/// Writes what the reader can see to MemoryDump.txt in the app's data folder: the Battlegrounds-related
 		/// classes and the fields of the main game objects. Used to find where Hearthstone keeps things.
 		/// </summary>
+		private static DateTime guideReadAt;
+
+		private static bool guideOpen;
+
+		private static string guideFields;
+
+		/// <summary>
+		/// Whether the Battlegrounds Guide (the journal: tavern spells, tiers, types) is open. Read at most ~3 times
+		/// a second from the guide button's state; its yes/no fields are logged when they change, to check which one it is.
+		/// </summary>
+		public static bool GuideOpen()
+		{
+			if ((DateTime.Now - guideReadAt).TotalMilliseconds < 300)
+			{
+				return guideOpen;
+			}
+			guideReadAt = DateTime.Now;
+			try
+			{
+				var o = Get("BattlegroundsGuideButton.s_instance") as IManagedObjectInstance;
+				if (o == null)
+				{
+					return guideOpen = false;
+				}
+				bool open = false;
+				var seen = new List<string>();
+				foreach (var f in o.TypeDefinition.Fields.Where(f => !f.TypeInfo.IsStatic))
+				{
+					object v;
+					try
+					{
+						v = o.GetValue<object>(f.Name);
+					}
+					catch
+					{
+						continue;
+					}
+					if (v is bool b)
+					{
+						seen.Add(f.Name + "=" + (b ? 1 : 0));
+						if (b && System.Text.RegularExpressions.Regex.IsMatch(f.Name, "open|shown|showing|visible|displayed|active", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+							&& f.Name.IndexOf("tutorial", StringComparison.OrdinalIgnoreCase) < 0)
+						{
+							open = true;
+						}
+					}
+				}
+				string fields = string.Join(", ", seen);
+				if (fields != guideFields)
+				{
+					guideFields = fields;
+					BGCompanion.Log.Core.Debug("memory: guide button " + fields + (open ? " -> guide open" : ""));
+				}
+				return guideOpen = open;
+			}
+			catch
+			{
+				return guideOpen = false;
+			}
+		}
+
 		public static string Dump()
 		{
 			var sb = new StringBuilder();
@@ -677,7 +738,7 @@ namespace RolcsysBGHelper.Game
 							}
 						}
 					}
-					foreach (string path2 in new[] { "GameState.s_instance", "NetCache.s_instance", "GameMgr.s_instance", "SceneMgr.s_instance", "PlayerLeaderboardManager.s_instance" })
+					foreach (string path2 in new[] { "GameState.s_instance", "NetCache.s_instance", "GameMgr.s_instance", "SceneMgr.s_instance", "PlayerLeaderboardManager.s_instance", "BattlegroundsGuideButton.s_instance" })
 					{
 						sb.AppendLine();
 						sb.AppendLine("== " + path2);

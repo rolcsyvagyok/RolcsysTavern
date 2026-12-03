@@ -8,6 +8,7 @@ using System.Windows;
 using Hearthstone_Deck_Tracker;
 using Hearthstone_Deck_Tracker.API;
 using Hearthstone_Deck_Tracker.Enums;
+using RolcsysBGHelper.Game;
 using Hearthstone_Deck_Tracker.Hearthstone.Entities;
 
 namespace BGCompanion;
@@ -111,6 +112,11 @@ public class MmrTracker
 			bool flag = Core.Game.IsBattlegroundsMatch && !Core.Game.IsInMenu && Core.Game.IsBattlegroundsDuosMatch;
 			leaderBoardPanel?.EditPreview(EditMode.Preview("Team MMR") && !flag);
 			string text = ((!Core.Game.IsBattlegroundsMatch) ? "not a battlegrounds match" : (Core.Game.IsInMenu ? "in menu" : ((Core.Game.GetTurnNumber() == 0) ? "turn 0" : ((oppDict == null) ? "no player data yet" : null))));
+			// The game's Guide (journal) covers the leaderboard: the MMR labels would sit on top of it.
+			if (text == null && Memory.GuideOpen())
+			{
+				text = "guide open";
+			}
 			if (text != null)
 			{
 				tileLabels.HideAll(text);
