@@ -4,6 +4,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 
 ## 2.6.18
 - The MMR and level labels on the leaderboard hide while the game's Guide (journal) is open.
+- Comps updated (3 December): new S comps Demons APM Shop Buff and APM Murlocs; Menagerie back in A; Eclectic Lightfang in B.
 
 ## 2.6.17
 - The golden card on hover now shows (it was an empty space).
