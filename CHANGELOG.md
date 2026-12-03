@@ -4,7 +4,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 
 ## 2.6.19
 - Comps show S and A tiers by default (best fit to your board first); B tier opens from the line below.
-- New Counters panel: Blood Gem size, tavern spell power, free refreshes, gold next turn, Elemental and Pirate buffs and spells cast. Only the ones in play show (Blood Gem whenever Quilboar are in the lobby).
+- New Counters panel, a small strip of icons with numbers (hover one for its name): Blood Gem size, tavern spell power, free refreshes, gold next turn, Elemental and Pirate buffs and spells cast. Only the ones in play show (Blood Gem whenever Quilboar are in the lobby).
 - The Scam panel no longer covers the comps: by default it sits below them, and it steps aside while the comps are over it.
 
 ## 2.6.18

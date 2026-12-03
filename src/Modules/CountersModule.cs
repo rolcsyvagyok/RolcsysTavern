@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using Hearthstone_Deck_Tracker.API;
 using Hearthstone_Deck_Tracker.Hearthstone.Entities;
 using Hearthstone_Deck_Tracker.Utility.Extensions;
@@ -26,7 +27,7 @@ public class CountersModule : Module
 	/// <summary>The panel on the overlay (the comps panel pushes it aside).</summary>
 	internal static FrameworkElement Root;
 
-	private StackPanel list;
+	private WrapPanel list;
 
 	private FrameworkElement header;
 
@@ -50,11 +51,11 @@ public class CountersModule : Module
 
 	protected override void OnStart()
 	{
-		list = new StackPanel { Margin = new Thickness(6.0, 4.0, 6.0, 6.0) };
-		FrameworkElement frame = Theme.Frame("Counters", list, out header, null, 190.0);
-		header.ToolTip = "Blood Gems, tavern spells, free refreshes and other running buffs. Drag to move, scroll to resize in Move & resize mode.";
+		list = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5.0, 4.0, 5.0, 4.0), MaxWidth = 330.0 };
+		FrameworkElement frame = Theme.Shell(list);
+		header = frame;
 		root = new Border { Background = Brushes.Transparent, Child = frame, LayoutTransform = scale, Visibility = Visibility.Collapsed };
-		header.MouseLeftButtonDown += OnDown;
+		root.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
 		root.MouseWheel += OnWheel;
@@ -87,18 +88,18 @@ public class CountersModule : Module
 	}
 
 	/// <summary>The counters worth showing right now: (label, value, tooltip).</summary>
-	internal static List<(string Label, string Value, string Tip)> Read(bool preview)
+	internal static List<(string Icon, string Label, string Value, string Tip)> Read(bool preview)
 	{
-		var rows = new List<(string, string, string)>();
+		var rows = new List<(string, string, string, string)>();
 		var game = Core.Game;
 		Entity me = game?.PlayerEntity;
 		if (me == null)
 		{
 			if (preview)
 			{
-				rows.Add(("Blood Gem", "+1/+1", "Each Blood Gem gives this."));
-				rows.Add(("Tavern spells", "+1/+1", "Extra stats from your tavern spells."));
-				rows.Add(("Free refreshes", "2", "Free refreshes left."));
+				rows.Add(("gem", "Blood Gem", "+1/+1", "Each Blood Gem gives this."));
+				rows.Add(("spell", "Tavern spells", "+1/+1", "Extra stats from your tavern spells."));
+				rows.Add(("refresh", "Free refreshes", "2", "Free refreshes left."));
 			}
 			return rows;
 		}
@@ -107,40 +108,40 @@ public class CountersModule : Module
 		int gemHp = me.GetTag(GameTag.BACON_BLOODGEMBUFFHEALTHVALUE);
 		if (quilboar || gemAtk > 0 || gemHp > 0)
 		{
-			rows.Add(("Blood Gem", $"+{1 + gemAtk}/+{1 + gemHp}", "Each Blood Gem you play gives this."));
+			rows.Add(("gem", "Blood Gem", $"+{1 + gemAtk}/+{1 + gemHp}", "Each Blood Gem you play gives this."));
 		}
 		int spellAtk = me.GetTag(GameTag.TAVERN_SPELL_ATTACK_INCREASE);
 		int spellHp = me.GetTag(GameTag.TAVERN_SPELL_HEALTH_INCREASE);
 		if (spellAtk > 0 || spellHp > 0)
 		{
-			rows.Add(("Tavern spells", $"+{spellAtk}/+{spellHp}", "Extra stats your tavern spells give (spell power)."));
+			rows.Add(("spell", "Tavern spells", $"+{spellAtk}/+{spellHp}", "Extra stats your tavern spells give (spell power)."));
 		}
 		int elemAtk = me.GetTag(GameTag.BACON_ELEMENTAL_BUFFATKVALUE);
 		int elemHp = me.GetTag(GameTag.BACON_ELEMENTAL_BUFFHEALTHVALUE);
 		if (elemAtk > 0 || elemHp > 0)
 		{
-			rows.Add(("Elementals", $"+{elemAtk}/+{elemHp}", "Extra stats on the Elementals in your tavern."));
+			rows.Add(("ELEMENTAL", "Elementals", $"+{elemAtk}/+{elemHp}", "Extra stats on the Elementals in your tavern."));
 		}
 		int pirAtk = me.GetTag(GameTag.BACON_PIRATE_BUFFATKVALUE);
 		int pirHp = me.GetTag(GameTag.BACON_PIRATE_BUFFHEALTHVALUE);
 		if (pirAtk > 0 || pirHp > 0)
 		{
-			rows.Add(("Pirates", $"+{pirAtk}/+{pirHp}", "Extra stats on your Pirates."));
+			rows.Add(("PIRATE", "Pirates", $"+{pirAtk}/+{pirHp}", "Extra stats on your Pirates."));
 		}
 		int free = FreeRefreshes(game, me);
 		if (free > 0)
 		{
-			rows.Add(("Free refreshes", free.ToString(), "Free refreshes left."));
+			rows.Add(("refresh", "Free refreshes", free.ToString(), "Free refreshes left."));
 		}
 		int gold = me.GetTag(GameTag.BACON_PLAYER_EXTRA_GOLD_NEXT_TURN) - me.GetTag(GameTag.BACON_PLAYER_OVERDRAWN_GOLD_NEXT_TURN);
 		if (gold != 0)
 		{
-			rows.Add(("Gold next turn", (gold > 0 ? "+" : "") + gold, "Extra (or overdrawn) gold you get next turn."));
+			rows.Add(("gold", "Gold next turn", (gold > 0 ? "+" : "") + gold, "Extra (or overdrawn) gold you get next turn."));
 		}
 		int spells = me.GetTag(GameTag.NUM_SPELLS_PLAYED_THIS_GAME);
 		if (spells > 0 && (spellAtk > 0 || spellHp > 0 || spells >= 5))
 		{
-			rows.Add(("Spells cast", spells.ToString(), "Spells you cast this game."));
+			rows.Add(("spells", "Spells cast", spells.ToString(), "Spells you cast this game."));
 		}
 		return rows;
 	}
@@ -177,30 +178,95 @@ public class CountersModule : Module
 			OnHide();
 			return;
 		}
-		string key = string.Join("|", rows.Select(r => r.Label + "=" + r.Value)) + "|" + Theme.GoldColor;
+		// (Card art arrives a moment after the first ask: rebuild once it is there.)
+		string key = string.Join("|", rows.Select(r => r.Icon + "=" + r.Value + (r.Icon == "gem" && GemArt() != null ? "*" : ""))) + "|" + Theme.GoldColor;
 		if (key != shownKey)
 		{
 			shownKey = key;
 			list.Children.Clear();
 			foreach (var r in rows)
 			{
-				list.Children.Add(Row(r.Label, r.Value, r.Tip));
+				list.Children.Add(Chip(r.Icon, r.Label, r.Value, r.Tip));
 			}
 		}
 		Position();
 		root.Visibility = Visibility.Visible;
 	}
 
-	private static FrameworkElement Row(string label, string value, string tip)
+	private static ImageSource GemArt() => ArtCache.Art(CardDb.ByName("Blood Gem")?.Id ?? "BG20_GEM");
+
+	/// <summary>One counter: a round icon and its number; the name is in the tooltip.</summary>
+	private static FrameworkElement Chip(string icon, string label, string value, string tip)
 	{
-		var grid = new Grid { Margin = new Thickness(0, 1, 0, 1), ToolTip = tip };
-		grid.ColumnDefinitions.Add(new ColumnDefinition());
-		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-		grid.Children.Add(new TextBlock { Text = label, FontSize = 12.5, Foreground = Theme.Muted, VerticalAlignment = VerticalAlignment.Center });
-		var v = new TextBlock { Text = value, FontFamily = Theme.TitleFont, FontSize = 14.0, Foreground = Theme.Gold, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-		Grid.SetColumn(v, 1);
-		grid.Children.Add(v);
-		return new Border { Child = grid, Background = Theme.Row, CornerRadius = new CornerRadius(4.0), Padding = new Thickness(7.0, 3.0, 7.0, 3.0), Margin = new Thickness(0, 0, 0, 2) };
+		var panel = new StackPanel { Orientation = Orientation.Horizontal };
+		panel.Children.Add(Icon(icon));
+		panel.Children.Add(new TextBlock { Text = value, FontFamily = Theme.TitleFont, FontSize = 15.0, Foreground = Theme.Text, Margin = new Thickness(5, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center });
+		var chip = new Border
+		{
+			Child = panel,
+			Background = Theme.Row,
+			CornerRadius = new CornerRadius(14.0),
+			Padding = new Thickness(2.0, 2.0, 8.0, 2.0),
+			Margin = new Thickness(2.0),
+			ToolTip = label + ": " + value + "\n" + tip
+		};
+		ToolTipService.SetInitialShowDelay(chip, 150);
+		return chip;
+	}
+
+	private const double IconSize = 26.0;
+
+	private static FrameworkElement Icon(string kind)
+	{
+		var ring = new Ellipse { Width = IconSize, Height = IconSize, Stroke = Theme.GoldLine, StrokeThickness = 1.5 };
+		var grid = new Grid { Width = IconSize, Height = IconSize, VerticalAlignment = VerticalAlignment.Center };
+		Brush fill = null;
+		if (kind == "gem")
+		{
+			fill = GemArt() is ImageSource art ? new ImageBrush(art) { Stretch = Stretch.UniformToFill } : null;
+		}
+		else if (kind == kind.ToUpperInvariant())
+		{
+			fill = TribesStrip.IconBrush(kind);
+		}
+		if (fill != null)
+		{
+			grid.Children.Add(new Ellipse { Width = IconSize, Height = IconSize, Fill = fill });
+			grid.Children.Add(ring);
+			return grid;
+		}
+		grid.Children.Add(new Ellipse { Width = IconSize, Height = IconSize, Fill = Theme.AccentMid });
+		grid.Children.Add(ring);
+		var glyph = new Path { Fill = Theme.Gold, Stretch = Stretch.Uniform, Width = IconSize * 0.56, Height = IconSize * 0.56, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+		switch (kind)
+		{
+			case "gem":
+				// Blood Gem without its art yet: a red gem.
+				glyph.Data = Geometry.Parse("M 5,0 L 15,0 L 20,6 L 10,20 L 0,6 Z");
+				glyph.Fill = new SolidColorBrush(Color.FromRgb(214, 64, 72));
+				break;
+			case "spell":
+			case "spells":
+				// A four-pointed sparkle.
+				glyph.Data = Geometry.Parse("M 10,0 Q 11.5,8.5 20,10 Q 11.5,11.5 10,20 Q 8.5,11.5 0,10 Q 8.5,8.5 10,0 Z");
+				if (kind == "spells")
+				{
+					glyph.Fill = Theme.Muted;
+				}
+				break;
+			case "refresh":
+				// A circular arrow, like the game's refresh button.
+				glyph.Data = Geometry.Parse("M 10,2 A 8,8 0 1 0 18,10 L 15,10 A 5,5 0 1 1 10,5 L 10,8.5 L 15,3.5 L 10,-1.5 Z");
+				break;
+			case "gold":
+				glyph.Data = new EllipseGeometry(new Point(10, 10), 10, 10);
+				glyph.Fill = new SolidColorBrush(Color.FromRgb(240, 196, 64));
+				glyph.Stroke = new SolidColorBrush(Color.FromRgb(150, 104, 20));
+				glyph.StrokeThickness = 2.0;
+				break;
+		}
+		grid.Children.Add(glyph);
+		return grid;
 	}
 
 	/// <summary>Its own spot: the left side, low, unless moved.</summary>
