@@ -2,11 +2,14 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.16
+- The Scam panel sits in the right-hand column (below the comps), and hovering a minion in it shows the whole card.
+
 ## 2.6.15
 - Minion list: a "Scam" group at the top with the Venomous / Poisonous minions, the ones that give it, and Leeroy (they stay in their tribe too). Also a filter.
 
 ## 2.6.15
-- New "Scam" panel: the Venomous / Poisonous minions in this lobby, the ones that give it, Leeroy and Heroic Underdog, by tier. Bottom left by default, movable; on/off in the in-game menu.
+- New "Scam" panel: the Venomous / Poisonous minions in this lobby, the ones that give it, Leeroy and Heroic Underdog, by tier. Movable; on/off in the in-game menu.
 
 ## 2.6.14
 - The turn counter, minion list, comps, Team MMR, tribes and anomaly stay on screen during fights.

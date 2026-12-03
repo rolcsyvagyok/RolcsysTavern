@@ -56,6 +56,8 @@ public class Settings
 
 	public double scamScale = 1.0;
 
+	public int scamLayout;
+
 	public bool anomalyBanner = true;
 
 	public double anomalyScale = 1.0;
@@ -279,6 +281,12 @@ public class Settings
 			}
 			// 2.6.5: the battle odds moved to the very top of the screen.
 			// 2.6.11: panels are free again by default (the column put everything on the left and kept it there).
+			// 2.6.16: the Scam panel's default spot moved to the right-hand column.
+			if (_settings.scamLayout < 1)
+			{
+				_settings.scamLayout = 1;
+				_settings.scamLeft = _settings.scamTop = -1.0;
+			}
 			if (_settings.dockLayout < 2)
 			{
 				// Back to the default spots: comps (and partner's Dark Discovery) on the right, match history on the left.
