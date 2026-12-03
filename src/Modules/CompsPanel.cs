@@ -694,6 +694,9 @@ public class CompsPanel
 			Grid.SetColumn(element2, 3);
 			grid.Children.Add(element2);
 		}
+		// The whole card on hover (and its golden version after a moment).
+		grid.Background = Brushes.Transparent;
+		CardPreview.Attach(grid, card.Id);
 		return grid;
 	}
 

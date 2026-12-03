@@ -52,6 +52,12 @@ public class MinionTiersModule : Module
 
 	private Border previewBox;
 
+	private Image previewGolden;
+
+	private System.Windows.Threading.DispatcherTimer goldenTimer;
+
+	private string previewId;
+
 	private ScrollViewer scroller;
 
 	private Border listSlot;
@@ -122,8 +128,26 @@ public class MinionTiersModule : Module
 			Margin = new Thickness(8.0, 6.0, 8.0, 8.0)
 		};
 		preview = new Image { Width = 210.0, Height = 290.0, Stretch = Stretch.Uniform };
+		// The golden version shows beside it when the mouse stays on a minion.
+		previewGolden = new Image { Width = 210.0, Height = 290.0, Stretch = Stretch.Uniform, Visibility = Visibility.Collapsed };
+		var pictures = new StackPanel { Orientation = Orientation.Horizontal };
+		pictures.Children.Add(preview);
+		pictures.Children.Add(previewGolden);
+		goldenTimer = new System.Windows.Threading.DispatcherTimer { Interval = CardPreview.GoldenDelay };
+		goldenTimer.Tick += delegate
+		{
+			goldenTimer.Stop();
+			string g = CardPreview.GoldenId(previewId);
+			var pic = g != null ? ArtCache.Card(g) : null;
+			if (pic != null && previewBox.Visibility == Visibility.Visible)
+			{
+				previewGolden.Source = pic;
+				previewGolden.Visibility = Visibility.Visible;
+				previewBox.Width = 428.0;
+			}
+		};
 		var previewStack = new StackPanel();
-		previewStack.Children.Add(preview);
+		previewStack.Children.Add(pictures);
 		previewStack.Children.Add(details);
 		previewBox = new Border
 		{
@@ -996,6 +1020,7 @@ public class MinionTiersModule : Module
 		{
 			outline.Visibility = Visibility.Hidden;
 			previewBox.Visibility = Visibility.Hidden;
+			goldenTimer.Stop();
 		};
 		return frame;
 	}
@@ -1006,6 +1031,11 @@ public class MinionTiersModule : Module
 		string text = Markup.Replace(card.Text ?? "", "").Replace("\n", " ").Replace("  ", " ").Trim();
 		details.Text = card.Name + (card.IsBaconPoolMinion ? $"  {card.Attack}/{card.Health}" : "") + (text.Length > 0 ? "\n" + text : "");
 		var picture = ArtCache.Card(card.Id);
+		previewId = card.Id;
+		previewGolden.Visibility = Visibility.Collapsed;
+		previewBox.Width = 214.0;
+		goldenTimer.Stop();
+		goldenTimer.Start();
 		preview.Source = picture;
 		preview.Visibility = picture != null ? Visibility.Visible : Visibility.Collapsed;
 		previewBox.Background = Theme.Body;

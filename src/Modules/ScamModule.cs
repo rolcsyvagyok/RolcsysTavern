@@ -82,11 +82,7 @@ public class ScamModule : Module
 			EditMode.Unregister(root);
 			Core.OverlayCanvas.Children.Remove(root);
 		}
-		if (cardPopup != null)
-		{
-			Core.OverlayCanvas.Children.Remove(cardPopup);
-			cardPopup = null;
-		}
+
 		root = null;
 		shownKey = null;
 	}
@@ -97,7 +93,7 @@ public class ScamModule : Module
 		{
 			root.Visibility = Visibility.Collapsed;
 		}
-		HideCard();
+		CardPreview.Hide();
 	}
 
 	protected override void OnUpdate()
@@ -183,16 +179,9 @@ public class ScamModule : Module
 			CornerRadius = new CornerRadius(4.0),
 			Padding = new Thickness(4.0, 3.0, 4.0, 3.0)
 		};
-		row.MouseEnter += delegate
-		{
-			row.Background = Theme.RowHover;
-			ShowCard(card, row);
-		};
-		row.MouseLeave += delegate
-		{
-			row.Background = Theme.Row;
-			HideCard();
-		};
+		row.MouseEnter += delegate { row.Background = Theme.RowHover; };
+		row.MouseLeave += delegate { row.Background = Theme.Row; };
+		CardPreview.Attach(row, card.Id);
 		return row;
 	}
 
@@ -206,47 +195,6 @@ public class ScamModule : Module
 		double top = s.scamTop >= 0.0 ? s.scamTop : height * 0.56;
 		Canvas.SetLeft(root, left);
 		Canvas.SetTop(root, top);
-		// The card opens on the side with more room.
-		cardOnLeft = left + 125.0 * scale.ScaleX > width / 2.0;
-	}
-
-	private bool cardOnLeft = true;
-
-	private Border cardPopup;
-
-	private Image cardImage;
-
-	/// <summary>The whole card, next to the panel, while a row is hovered.</summary>
-	private void ShowCard(Card card, FrameworkElement row)
-	{
-		if (cardPopup == null)
-		{
-			cardImage = new Image { Width = 210.0 };
-			cardPopup = new Border { Child = cardImage, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
-			Core.OverlayCanvas.Children.Add(cardPopup);
-			Panel.SetZIndex(cardPopup, 1300);
-		}
-		cardImage.Source = ArtCache.Card(card.Id);
-		if (cardImage.Source == null)
-		{
-			return;
-		}
-		Point at = row.TransformToAncestor(Core.OverlayCanvas).Transform(new Point(0, 0));
-		double panelLeft = Canvas.GetLeft(root);
-		double panelWidth = root.ActualWidth * scale.ScaleX;
-		double x = cardOnLeft ? panelLeft - 216.0 : panelLeft + panelWidth + 6.0;
-		double y = Math.Max(0.0, Math.Min(Core.OverlayWindow.Height - 300.0, at.Y - 110.0));
-		Canvas.SetLeft(cardPopup, x);
-		Canvas.SetTop(cardPopup, y);
-		cardPopup.Visibility = Visibility.Visible;
-	}
-
-	private void HideCard()
-	{
-		if (cardPopup != null)
-		{
-			cardPopup.Visibility = Visibility.Collapsed;
-		}
 	}
 
 	private void OnDown(object sender, MouseButtonEventArgs e)
