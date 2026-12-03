@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.22
+- Spirit of the Beast (Goldrinn, Elder Moonbeast): shown in the Counters with the Beast icon, and the battle odds now count it (it was left at 0).
+
 ## 2.6.21
 - Counters now sit by default in the empty stone panel right of your hero power (above the gold), wrapping to fit it. Your old spot is reset once.
 - The Blood Gem counter only shows once gems are bigger than +1/+1.

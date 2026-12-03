@@ -122,6 +122,11 @@ public class CountersModule : Module
 		{
 			rows.Add(("ELEMENTAL", "Elementals", $"+{elemAtk}/+{elemHp}", "Extra stats on the Elementals in your tavern."));
 		}
+		var beast = SpiritOfTheBeast(me);
+		if (beast.Atk > 0 || beast.Hp > 0)
+		{
+			rows.Add(("BEAST", "Spirit of the Beast", $"+{beast.Atk}/+{beast.Hp}", "Extra stats your Beasts get from Spirit of the Beast (Goldrinn, Elder Moonbeast)."));
+		}
 		int pirAtk = me.GetTag(GameTag.BACON_PIRATE_BUFFATKVALUE);
 		int pirHp = me.GetTag(GameTag.BACON_PIRATE_BUFFHEALTHVALUE);
 		if (pirAtk > 0 || pirHp > 0)
@@ -144,6 +149,35 @@ public class CountersModule : Module
 			rows.Add(("spells", "Spells cast", spells.ToString(), "Spells you cast this game."));
 		}
 		return rows;
+	}
+
+	private const string BeastBlessing = "BG34_Giant_362pe";
+
+	/// <summary>
+	/// "Spirit of the Beast": the game keeps its size on a player enchantment ("Goldrinn's Blessing Player
+	/// Enchant") as script data 1/2 (attack/health).
+	/// </summary>
+	internal static (int Atk, int Hp) SpiritOfTheBeast(Entity player)
+	{
+		try
+		{
+			if (player == null || Core.Game?.Entities == null)
+			{
+				return (0, 0);
+			}
+			var mine = Core.Game.Entities.Values.Where(e => e.CardId == BeastBlessing && e.GetTag(GameTag.ATTACHED) == player.Id).ToList();
+			if (mine.Count == 0)
+			{
+				return (0, 0);
+			}
+			var live = mine.Where(e => e.IsInPlay).ToList();
+			var from = live.Count > 0 ? live : mine;
+			return (from.Max(e => e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_1)), from.Max(e => e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_2)));
+		}
+		catch
+		{
+			return (0, 0);
+		}
 	}
 
 	/// <summary>Free refreshes: kept on our Refresh button (and its enchantment).</summary>

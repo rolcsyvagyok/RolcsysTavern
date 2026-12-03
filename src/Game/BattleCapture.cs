@@ -565,6 +565,10 @@ namespace RolcsysBGHelper.Game
 				d["ElementalHealthBuff"] = player.GetTag(GameTag.BACON_ELEMENTAL_BUFFHEALTHVALUE);
 				d["TavernSpellAttackBuff"] = player.GetTag(GameTag.TAVERN_SPELL_ATTACK_INCREASE);
 				d["TavernSpellHealthBuff"] = player.GetTag(GameTag.TAVERN_SPELL_HEALTH_INCREASE);
+				// "Spirit of the Beast" (Goldrinn / Elder Moonbeast): kept on a player enchantment.
+				var beast = BGCompanion.CountersModule.SpiritOfTheBeast(player);
+				d["GoldrinnBuffAtk"] = beast.Atk;
+				d["GoldrinnBuffHealth"] = beast.Hp;
 			}
 			return d;
 		}
