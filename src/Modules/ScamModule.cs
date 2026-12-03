@@ -23,6 +23,9 @@ public class ScamModule : Module
 
 	private Border root;
 
+	/// <summary>The panel on the overlay (the comps panel pushes it aside).</summary>
+	internal static FrameworkElement Root;
+
 	private StackPanel list;
 
 	private FrameworkElement header;
@@ -69,6 +72,7 @@ public class ScamModule : Module
 		root.MouseLeftButtonUp += OnUp;
 		root.MouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
+		Root = root;
 		OverlayLayout.Register(root, OverlayScene.Game);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
 		Panel.SetZIndex(root, 1000);
@@ -192,9 +196,20 @@ public class ScamModule : Module
 		double height = Core.OverlayWindow.Height;
 		double width = Core.OverlayWindow.Width;
 		double left = s.scamLeft >= 0.0 ? s.scamLeft : width - 250.0 * scale.ScaleX - height * 0.03;
-		double top = s.scamTop >= 0.0 ? s.scamTop : height * 0.56;
+		double top = s.scamTop >= 0.0 ? s.scamTop : DefaultTop(height, height * 0.56);
 		Canvas.SetLeft(root, left);
 		Canvas.SetTop(root, top);
+	}
+
+	/// <summary>Below the comps panel when it is in the same column (it hides while the comps cover it).</summary>
+	internal static double DefaultTop(double height, double fallback)
+	{
+		Rect comps = OverlayLayout.BoundsOf(CompsPanel.Root);
+		if (!comps.IsEmpty && comps.Left > Core.OverlayWindow.Width * 0.5 && comps.Bottom + 8.0 < height * 0.85)
+		{
+			return Math.Max(fallback, comps.Bottom + 8.0);
+		}
+		return fallback;
 	}
 
 	private void OnDown(object sender, MouseButtonEventArgs e)

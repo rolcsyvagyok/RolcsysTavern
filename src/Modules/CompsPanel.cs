@@ -133,10 +133,16 @@ public class CompsPanel
 		root.PreviewMouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
 		OverlayLayout.Register(root, OverlayScene.Game, 2);
+		Root = root;
+		// The small side panels (Scam, Counters) step aside while the comps are over them.
+		OverlayLayout.SetBlocker(root, () => OverlayLayout.BoundsOf(root), el => el == ScamModule.Root || el == CountersModule.Root);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
 		SetScale(Settings.Instance.compsScale);
 		EditMode.Register(root, "Top compositions");
 	}
+
+	/// <summary>The comps panel on the overlay (other panels keep clear of it).</summary>
+	internal static FrameworkElement Root;
 
 	public void Clean()
 	{

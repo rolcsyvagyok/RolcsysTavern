@@ -58,6 +58,15 @@ public class Settings
 
 	public int scamLayout;
 
+	/// <summary>The "Counters" panel: Blood Gem, tavern spells, free refreshes, gold next turn...</summary>
+	public bool showCounters = true;
+
+	public double countersLeft = -1.0;
+
+	public double countersTop = -1.0;
+
+	public double countersScale = 1.0;
+
 	public bool anomalyBanner = true;
 
 	public double anomalyScale = 1.0;

@@ -47,18 +47,43 @@ public static class OverlayLayout
 
 	private static readonly List<Entry> entries = new List<Entry>();
 
-	private static WeakReference<FrameworkElement> blockerOwner;
+	private class Blocker
+	{
+		public WeakReference<FrameworkElement> Owner;
 
-	private static Func<Rect> blockerArea;
+		public Func<Rect> Area;
+
+		/// <summary>Which panels step aside for it (null: every other panel).</summary>
+		public Func<FrameworkElement, bool> Affects;
+	}
+
+	private static readonly List<Blocker> blockers = new List<Blocker>();
 
 	/// <summary>
 	/// A panel that opens over the others (the minion list): while it is open, panels it would cover fade out,
 	/// and come back when it closes.
 	/// </summary>
-	public static void SetBlocker(FrameworkElement owner, Func<Rect> area)
+	public static void SetBlocker(FrameworkElement owner, Func<Rect> area, Func<FrameworkElement, bool> affects = null)
 	{
-		blockerOwner = new WeakReference<FrameworkElement>(owner);
-		blockerArea = area;
+		blockers.RemoveAll(b => !b.Owner.TryGetTarget(out var o) || o == owner);
+		blockers.Add(new Blocker { Owner = new WeakReference<FrameworkElement>(owner), Area = area, Affects = affects });
+	}
+
+	/// <summary>Where a panel is on the overlay right now (empty when it is hidden).</summary>
+	public static Rect BoundsOf(FrameworkElement el)
+	{
+		try
+		{
+			if (el == null || !el.IsVisible || el.ActualWidth <= 0 || el.Opacity < 0.05 || PresentationSource.FromVisual(el) == null)
+			{
+				return Rect.Empty;
+			}
+			return el.TransformToAncestor(Core.OverlayCanvas).TransformBounds(new Rect(0, 0, el.ActualWidth, el.ActualHeight));
+		}
+		catch
+		{
+			return Rect.Empty;
+		}
 	}
 
 	private static string appliedStyle;
@@ -96,18 +121,36 @@ public static class OverlayLayout
 		var scene = CurrentScene;
 		double scale = Math.Max(0.6, Math.Min(1.6, s.overlayScale));
 		var column = new List<(Entry Entry, FrameworkElement Element)>();
-		Rect block = Rect.Empty;
-		FrameworkElement owner = null;
-		try
+		// Open panels that others step aside for (only those that are themselves shown).
+		var blocks = new List<(FrameworkElement Owner, Rect Area, Func<FrameworkElement, bool> Affects)>();
+		if (!editing)
 		{
-			if (!editing && blockerArea != null && blockerOwner != null && blockerOwner.TryGetTarget(out owner))
+			foreach (var b in blockers.ToList())
 			{
-				block = blockerArea();
+				if (!b.Owner.TryGetTarget(out var o))
+				{
+					blockers.Remove(b);
+					continue;
+				}
+				var ownerEntry = entries.FirstOrDefault(e => e.Element.TryGetTarget(out var oe) && oe == o);
+				if (ownerEntry != null && !ownerEntry.Shown)
+				{
+					continue;
+				}
+				Rect area;
+				try
+				{
+					area = b.Area();
+				}
+				catch
+				{
+					area = Rect.Empty;
+				}
+				if (!area.IsEmpty)
+				{
+					blocks.Add((o, area, b.Affects));
+				}
 			}
-		}
-		catch
-		{
-			block = Rect.Empty;
 		}
 		foreach (var entry in entries.ToList())
 		{
@@ -118,7 +161,7 @@ public static class OverlayLayout
 			}
 			// Show or hide, with a short fade.
 			bool wanted = !smart || (entry.Show & scene) != 0;
-			if (wanted && !block.IsEmpty && el != owner && Covered(el, block))
+			if (wanted && blocks.Any(b => b.Owner != el && (b.Affects == null || b.Affects(el)) && Covered(el, b.Area)))
 			{
 				wanted = false;
 			}

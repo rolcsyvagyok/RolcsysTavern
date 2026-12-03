@@ -329,6 +329,7 @@ public class OverlayMenu
 		{
 			Tile("Top comps", instance.showCompsPanel, on => Settings.Instance.showCompsPanel = on, "Top compositions"),
 			Tile("Scam", instance.showScam, on => Settings.Instance.showScam = on, ScamModule.OverlayName),
+			Tile("Counters", instance.showCounters, on => Settings.Instance.showCounters = on, CountersModule.OverlayName),
 			Tile("Match history", instance.sessionWindowOpen, delegate(bool on)
 			{
 				Settings.Instance.sessionWindowOpen = on;
@@ -532,6 +533,7 @@ public class OverlayMenu
 	internal static void ResetPositions()
 	{
 		Settings.Instance.scamLeft = Settings.Instance.scamTop = -1.0;
+		Settings.Instance.countersLeft = Settings.Instance.countersTop = -1.0;
 		Settings instance = Settings.Instance;
 		instance.tribesLeft = (instance.tribesTop = -1.0);
 		instance.tribesScale = 1.0;
