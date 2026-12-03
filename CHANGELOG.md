@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.20
+- Every panel can be resized with the mouse wheel in Move & resize mode: fixed the minion list (its list took the wheel), and the menu button and the anomaly icon can now be resized too. Reset positions also resets their sizes.
+
 ## 2.6.19
 - Comps show S and A tiers by default (best fit to your board first); B tier opens from the line below.
 - New Counters panel, a small strip of icons with numbers (hover one for its name): Blood Gem size, tavern spell power, free refreshes, gold next turn, Elemental and Pirate buffs and spells cast. Only the ones in play show (Blood Gem whenever Quilboar are in the lobby).

@@ -225,7 +225,7 @@ public class MinionTiersModule : Module
 		root.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
-		root.MouseWheel += (s, e) =>
+		root.PreviewMouseWheel += (s, e) =>
 		{
 			if (Settings.Instance.editOverlays)
 			{

@@ -174,7 +174,7 @@ public class TileLabels
 			}
 		};
 		border.MouseLeftButtonUp += (s, e) => EndDrag();
-		border.MouseWheel += (s, e) =>
+		border.PreviewMouseWheel += (s, e) =>
 		{
 			if (!Settings.Instance.editOverlays)
 			{

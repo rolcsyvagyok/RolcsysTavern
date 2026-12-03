@@ -67,6 +67,9 @@ public class Settings
 
 	public double countersScale = 1.0;
 
+	/// <summary>Size of the menu button (and its menu).</summary>
+	public double menuScale = 1.0;
+
 	public bool anomalyBanner = true;
 
 	public double anomalyScale = 1.0;

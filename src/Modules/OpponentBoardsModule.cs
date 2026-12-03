@@ -300,7 +300,7 @@ public class OpponentBoardsModule : Module
 			panel.MouseLeftButtonDown += OnDown;
 			panel.MouseMove += OnMove;
 			panel.MouseLeftButtonUp += OnUp;
-			panel.MouseWheel += OnWheel;
+			panel.PreviewMouseWheel += OnWheel;
 			EditMode.Register(panel, EditName);
 		}
 		PlacePanel();

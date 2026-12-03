@@ -63,7 +63,7 @@ public class PartnerGiftsPanel
 		header.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
-		root.MouseWheel += OnWheel;
+		root.PreviewMouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
 		OverlayLayout.Register(root, OverlayScene.Shop, 3);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);

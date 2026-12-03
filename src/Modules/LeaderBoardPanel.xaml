@@ -39,7 +39,7 @@
     <FrameworkElement.LayoutTransform>
       <ScaleTransform x:Name="GridTransform" ScaleX="1" ScaleY="1" />
     </FrameworkElement.LayoutTransform>
-    <Border Name="Card" Width="260" Background="{StaticResource CardBg}" CornerRadius="2" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0" TextElement.FontFamily="Segoe UI" MouseWheel="Card_MouseWheel">
+    <Border Name="Card" Width="260" Background="{StaticResource CardBg}" CornerRadius="2" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0" TextElement.FontFamily="Segoe UI" PreviewMouseWheel="Card_MouseWheel">
       <Grid>
         <StackPanel>
           <Border Name="Header" Background="{StaticResource HeaderBg}" BorderBrush="{StaticResource GoldLine}" BorderThickness="0,0,0,1" Padding="7,4,5,4" Cursor="SizeAll" MouseLeftButtonDown="Header_MouseLeftButtonDown" MouseLeftButtonUp="Header_MouseLeftButtonUp" MouseMove="Header_MouseMove">

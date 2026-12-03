@@ -87,6 +87,18 @@ public class AnomalyModule : Module
 		};
 		icon.MouseEnter += delegate { popup.Visibility = Visibility.Visible; };
 		icon.MouseLeave += delegate { popup.Visibility = Visibility.Collapsed; };
+		// Resize with the wheel in Move & resize mode (it moves with the tribe strip).
+		icon.PreviewMouseWheel += (sender, e) =>
+		{
+			if (Settings.Instance.editOverlays)
+			{
+				double now = Settings.Instance.anomalyScale;
+				Settings.Instance.anomalyScale = Math.Round(Math.Max(0.6, Math.Min(2.0, now + (e.Delta > 0 ? 0.1 : -0.1))), 3);
+				Settings.Save();
+				Place();
+				e.Handled = true;
+			}
+		};
 		host.Children.Add(icon);
 		host.Children.Add(popup);
 		Canvas.SetTop(popup, size * 1.1547 + 6.0);

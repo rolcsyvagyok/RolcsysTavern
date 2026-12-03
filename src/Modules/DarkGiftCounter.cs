@@ -172,7 +172,7 @@ public class DarkGiftCounter
 		root.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
-		root.MouseWheel += OnWheel;
+		root.PreviewMouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
 		OverlayLayout.Register(root, OverlayScene.Shop);
 		Panel.SetZIndex(root, 1000);

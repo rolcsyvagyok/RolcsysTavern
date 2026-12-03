@@ -205,7 +205,7 @@ public class TribesStrip
 		root.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
-		root.MouseWheel += OnWheel;
+		root.PreviewMouseWheel += OnWheel;
 		Core.OverlayCanvas.Children.Add(root);
 		OverlayLayout.Register(root, OverlayScene.Game);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);

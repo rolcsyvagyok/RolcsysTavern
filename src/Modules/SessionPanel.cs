@@ -228,7 +228,7 @@ public class SessionPanel
 		};
 		root.MouseMove += OnDragMove;
 		root.MouseLeftButtonUp += OnDragEnd;
-		root.MouseWheel += delegate(object s, MouseWheelEventArgs e)
+		root.PreviewMouseWheel += delegate(object s, MouseWheelEventArgs e)
 		{
 			if (Settings.Instance.editOverlays)
 			{

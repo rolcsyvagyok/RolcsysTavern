@@ -151,6 +151,18 @@ public class OverlayMenu
 			button.CaptureMouse();
 			e.Handled = true;
 		};
+		button.PreviewMouseWheel += delegate(object s, MouseWheelEventArgs e)
+		{
+			if (Settings.Instance.editOverlays)
+			{
+				double now = MenuScale;
+				double val = EditMode.SnapScale(button, now, now + (e.Delta > 0 ? 0.1 : -0.1));
+				Settings.Instance.menuScale = Math.Round(Math.Max(0.6, Math.Min(2.0, val)), 3);
+				Settings.Save();
+				Update();
+				e.Handled = true;
+			}
+		};
 		button.MouseMove += delegate(object s, MouseEventArgs e)
 		{
 			if (pressed && Settings.Instance.editOverlays)
@@ -162,11 +174,12 @@ public class OverlayMenu
 					Close();
 					double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
 					double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
-					double num = Theme.HexHeight(52.0);
+					double k = MenuScale;
+					double num = Theme.HexHeight(52.0) * k;
 					Point point = EditMode.Snap(button, downPos.X + position.X - downMouse.X, downPos.Y + position.Y - downMouse.Y, Canvas.GetLeft(button), Canvas.GetTop(button));
-					double num2 = Math.Max(0.0, Math.Min(width - 52.0, point.X));
+					double num2 = Math.Max(0.0, Math.Min(width - 52.0 * k, point.X));
 					double num3 = Math.Max(0.0, Math.Min(height - num, point.Y));
-					Settings.Instance.menuButtonX = (num2 + 26.0) / width;
+					Settings.Instance.menuButtonX = (num2 + 26.0 * k) / width;
 					Settings.Instance.menuButtonY = (num3 + num / 2.0) / height;
 					Canvas.SetLeft(button, num2);
 					Canvas.SetTop(button, num3);
@@ -247,8 +260,14 @@ public class OverlayMenu
 		{
 			double width = ((FrameworkElement)(object)Core.OverlayWindow).Width;
 			double height = ((FrameworkElement)(object)Core.OverlayWindow).Height;
-			double length = width * Settings.Instance.menuButtonX - 26.0;
-			double length2 = height * Settings.Instance.menuButtonY - Theme.HexHeight(52.0) / 2.0;
+			double k = MenuScale;
+			if (!(button.LayoutTransform is ScaleTransform st) || Math.Abs(st.ScaleX - k) > 0.001)
+			{
+				button.LayoutTransform = new ScaleTransform(k, k);
+				menu.LayoutTransform = new ScaleTransform(k, k);
+			}
+			double length = width * Settings.Instance.menuButtonX - 26.0 * k;
+			double length2 = height * Settings.Instance.menuButtonY - Theme.HexHeight(52.0) * k / 2.0;
 			Canvas.SetLeft(button, length);
 			Canvas.SetTop(button, length2);
 			button.Visibility = Visibility.Visible;
@@ -258,6 +277,8 @@ public class OverlayMenu
 			}
 		}
 	}
+
+	private static double MenuScale => Math.Max(0.6, Math.Min(2.0, Settings.Instance.menuScale));
 
 	private static bool InBattlegrounds()
 	{
@@ -534,6 +555,7 @@ public class OverlayMenu
 	{
 		Settings.Instance.scamLeft = Settings.Instance.scamTop = -1.0;
 		Settings.Instance.countersLeft = Settings.Instance.countersTop = -1.0;
+		Settings.Instance.scamScale = Settings.Instance.countersScale = Settings.Instance.anomalyScale = Settings.Instance.menuScale = 1.0;
 		Settings instance = Settings.Instance;
 		instance.tribesLeft = (instance.tribesTop = -1.0);
 		instance.tribesScale = 1.0;
