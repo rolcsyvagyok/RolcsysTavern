@@ -95,41 +95,40 @@ public static class Theme
 	/// <paramref name="opacity"/> is how opaque the panel backgrounds are (text is always fully opaque).
 	/// </summary>
 	/// <summary>Changes a shared brush's colour (skipped if something has locked it, instead of failing).</summary>
-	private static void Set(SolidColorBrush brush, Color color)
+	private static void Set(SolidColorBrush brush, string name, Color color)
 	{
 		if (!brush.IsFrozen)
 		{
 			brush.Color = color;
 		}
-		else if (!warnedLocked)
+		else if (warnedLocked.Add(name))
 		{
-			warnedLocked = true;
-			Log.Core.Warn("theme: a shared colour is locked (used in a template?), it keeps its old colour");
+			Log.Core.Warn("theme: the shared colour '" + name + "' is locked (used in a template?), it keeps its old colour");
 		}
 	}
 
-	private static bool warnedLocked;
+	private static readonly System.Collections.Generic.HashSet<string> warnedLocked = new System.Collections.Generic.HashSet<string>();
 
 	public static void ApplyLook(bool glass, double opacity, string theme = "classic")
 	{
 		var p = PaletteFor(theme);
 		accent = p.Accent;
-		Set(Gold, p.Accent);
-		Set(OnAccent, p.OnAccent);
-		Set(GoldSoft, AccentAlpha(85));
-		Set(GoldLine, AccentAlpha(144));
-		Set(AccentFaint, AccentAlpha(40));
-		Set(AccentMid, AccentAlpha(60));
-		Set(AccentStrong, AccentAlpha(150));
-		Set(RowHover, AccentAlpha(56));
-		Set(Text, p.Text);
-		Set(Muted, p.Muted);
-		Set(Line, p.Line);
-		Set(WinBg, p.Bg);
-		Set(WinSide, p.Side);
-		Set(WinCard, p.Card);
-		Set(WinCardLine, p.CardLine);
-		Set(WinHover, p.Hover);
+		Set(Gold, "Gold", p.Accent);
+		Set(OnAccent, "OnAccent", p.OnAccent);
+		Set(GoldSoft, "GoldSoft", AccentAlpha(85));
+		Set(GoldLine, "GoldLine", AccentAlpha(144));
+		Set(AccentFaint, "AccentFaint", AccentAlpha(40));
+		Set(AccentMid, "AccentMid", AccentAlpha(60));
+		Set(AccentStrong, "AccentStrong", AccentAlpha(150));
+		Set(RowHover, "RowHover", AccentAlpha(56));
+		Set(Text, "Text", p.Text);
+		Set(Muted, "Muted", p.Muted);
+		Set(Line, "Line", p.Line);
+		Set(WinBg, "WinBg", p.Bg);
+		Set(WinSide, "WinSide", p.Side);
+		Set(WinCard, "WinCard", p.Card);
+		Set(WinCardLine, "WinCardLine", p.CardLine);
+		Set(WinHover, "WinHover", p.Hover);
 		byte a = (byte)Math.Round(255 * opacity);
 		Color Lift(Color c, int by) => Color.FromRgb((byte)Math.Min(255, c.R + by), (byte)Math.Min(255, c.G + by), (byte)Math.Min(255, c.B + by));
 		if (glass)
@@ -140,15 +139,15 @@ public static class Theme
 			var bottom = Lift(p.BodyBottom, 4);
 			if (!Body.IsFrozen) Body.GradientStops[0].Color = Color.FromArgb(ga, top.R, top.G, top.B);
 			if (!Body.IsFrozen) Body.GradientStops[1].Color = Color.FromArgb(ga, bottom.R, bottom.G, bottom.B);
-			Set(Header, Color.FromArgb((byte)Math.Min(255, ga + 30), p.Head.R, p.Head.G, p.Head.B));
-			Set(Outline, Color.FromArgb(150, 200, 215, 235));
+			Set(Header, "Header", Color.FromArgb((byte)Math.Min(255, ga + 30), p.Head.R, p.Head.G, p.Head.B));
+			Set(Outline, "Outline", Color.FromArgb(150, 200, 215, 235));
 		}
 		else
 		{
 			if (!Body.IsFrozen) Body.GradientStops[0].Color = Color.FromArgb(a, p.BodyTop.R, p.BodyTop.G, p.BodyTop.B);
 			if (!Body.IsFrozen) Body.GradientStops[1].Color = Color.FromArgb(a, p.BodyBottom.R, p.BodyBottom.G, p.BodyBottom.B);
-			Set(Header, Color.FromArgb((byte)Math.Min(255, a + 5), p.Head.R, p.Head.G, p.Head.B));
-			Set(Outline, p.Outline);
+			Set(Header, "Header", Color.FromArgb((byte)Math.Min(255, a + 5), p.Head.R, p.Head.G, p.Head.B));
+			Set(Outline, "Outline", p.Outline);
 		}
 	}
 

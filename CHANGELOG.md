@@ -4,6 +4,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 
 ## 2.6.17
 - The golden card on hover now shows (it was an empty space).
+- A card preview no longer stays on screen when the panel redraws under the mouse.
 
 ## 2.6.16
 - The Scam panel sits in the right-hand column (below the comps).

@@ -24,6 +24,9 @@ public static class CardPreview
 
 	private static DispatcherTimer timer;
 
+	/// <summary>Closes the preview when the row it belongs to is gone (panels redraw their rows) or the mouse left it.</summary>
+	private static DispatcherTimer watch;
+
 	private static string hoveredId;
 
 	private static FrameworkElement hoveredOver;
@@ -84,6 +87,14 @@ public static class CardPreview
 			popup = new Border { Child = row, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
 			Core.OverlayCanvas.Children.Add(popup);
 			Panel.SetZIndex(popup, 1400);
+			watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+			watch.Tick += delegate
+			{
+				if (hoveredOver == null || !hoveredOver.IsVisible || !hoveredOver.IsMouseOver || PresentationSource.FromVisual(hoveredOver) == null)
+				{
+					Hide();
+				}
+			};
 			timer = new DispatcherTimer { Interval = GoldenDelay };
 			timer.Tick += delegate
 			{
@@ -99,6 +110,7 @@ public static class CardPreview
 		popup.Visibility = Visibility.Visible;
 		timer.Stop();
 		timer.Start();
+		watch.Start();
 	}
 
 	public static void Hide()
@@ -106,6 +118,7 @@ public static class CardPreview
 		hoveredId = null;
 		hoveredOver = null;
 		timer?.Stop();
+		watch?.Stop();
 		if (popup != null)
 		{
 			popup.Visibility = Visibility.Collapsed;
