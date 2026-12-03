@@ -4,7 +4,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 
 ## 2.6.16
 - The Scam panel sits in the right-hand column (below the comps).
-- Hovering a minion in the Scam panel, a comp's cards or the minion list shows the whole card; stay on it a moment and the golden version shows beside it.
+- Hovering a minion in the Scam panel, a comp's cards or the minion list shows the whole card; stay on it a moment and the golden version shows beside it (for every minion, including older ones like Brann).
 
 ## 2.6.15
 - Minion list: a "Scam" group at the top with the Venomous / Poisonous minions, the ones that give it, and Leeroy (they stay in their tribe too). Also a filter.

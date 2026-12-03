@@ -123,6 +123,9 @@ namespace Hearthstone_Deck_Tracker.Hearthstone
 
 		public int TechLevel { get; set; }
 
+		/// <summary>The golden version of a Battlegrounds minion (its own card, e.g. TB_BaconUps_045 for Brann).</summary>
+		public int GoldenDbfId { get; set; }
+
 		public string Type { get; set; }
 
 		public string[] Races { get; set; } = new string[0];

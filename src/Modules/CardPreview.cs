@@ -52,6 +52,17 @@ public static class CardPreview
 		{
 			return null;
 		}
+		// The card data names each minion's golden version; older minions' golden cards have other ids
+		// (Brann's is TB_BaconUps_045), so "_G" alone is only the fallback.
+		var card = RolcsysBGHelper.Game.CardDb.ById(cardId);
+		if (card != null && card.GoldenDbfId > 0)
+		{
+			var gold = RolcsysBGHelper.Game.CardDb.ByDbf(card.GoldenDbfId);
+			if (gold != null && gold.Id != cardId)
+			{
+				return gold.Id;
+			}
+		}
 		string g = cardId + "_G";
 		return RolcsysBGHelper.Game.CardDb.ById(g) != null ? g : null;
 	}

@@ -105,6 +105,7 @@ namespace RolcsysBGHelper.Game
 					Health = Int(item, "health"),
 					Cost = Int(item, "cost"),
 					TechLevel = Int(item, "techLevel"),
+					GoldenDbfId = Int(item, "battlegroundsPremiumDbfId"),
 					Type = Str(item, "type"),
 					Races = (item.TryGetValue("races", out var r) && r is object[] races) ? races.OfType<string>().ToArray()
 						: (Str(item, "race") is string one ? new[] { one } : new string[0]),
