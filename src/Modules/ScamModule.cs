@@ -64,7 +64,9 @@ public class ScamModule : Module
 	protected override void OnStart()
 	{
 		list = new StackPanel { Margin = new Thickness(6.0) };
-		FrameworkElement frame = Theme.Frame("Scam", list, out header, null, 250.0);
+		// ✕ in the header hides the list (like the comps panel's); it comes back from the ⚙ menu.
+		Grid hide = Hiding.HeaderButton(OverlayName, () => OnHide());
+		FrameworkElement frame = Theme.Frame("Scam", list, out header, hide, 250.0);
 		header.ToolTip = "Minions in this lobby that destroy what they hit (Venomous, Poisonous, Leeroy...). Drag to move, scroll to resize in Move & resize mode.";
 		root = new Border { Background = Brushes.Transparent, Child = frame, LayoutTransform = scale, Visibility = Visibility.Collapsed };
 		header.MouseLeftButtonDown += OnDown;

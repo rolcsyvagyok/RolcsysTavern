@@ -51,7 +51,15 @@ public class PartnerGiftsPanel
 		{
 			Margin = new Thickness(6.0, 6.0, 6.0, 6.0)
 		};
-		FrameworkElement child = Theme.Frame("Partner's Dark Discovery", list, out header, null, 260.0);
+		// ✕ hides the panel (comes back from the ⚙ menu, "Partner gifts").
+		Grid hide = Hiding.HeaderButton(OverlayName, delegate
+		{
+			if (root != null)
+			{
+				root.Visibility = Visibility.Collapsed;
+			}
+		});
+		FrameworkElement child = Theme.Frame("Partner's Dark Discovery", list, out header, hide, 260.0);
 		header.ToolTip = "What your partner is choosing from in Dark Discovery (Hearthstone hides it while you watch). Drag to move, scroll to resize in Move & resize mode.";
 		root = new Border
 		{

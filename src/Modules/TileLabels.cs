@@ -373,6 +373,13 @@ public class TileLabels
 			}
 			else if (!idToName.TryGetValue(num6, out value3) || string.IsNullOrEmpty(value3) || !nameToMmr.TryGetValue(value3, out value2))
 			{
+				// Name not found yet (it can load late, or only shows once you fight them): "?" instead of no label,
+				// so a missing label never looks like a bug. Nothing before the lobby's ratings are in.
+				if (nameToMmr.Count > 0)
+				{
+					PlaceBadge(value, "?", Theme.Muted, duos, width, height, screenRatio, num2, duosSpacing, fontSize, nextOpponentPlace);
+					used[value] = true;
+				}
 				continue;
 			}
 			PlaceBadge(value, (value2 > 0) ? value2.ToString("N0") : text, MmrTracker.OldSeason ? Theme.Muted : LeaderBoardPanel.TierFor(value2), duos, width, height, screenRatio, num2, duosSpacing, fontSize, nextOpponentPlace);

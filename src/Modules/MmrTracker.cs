@@ -42,6 +42,10 @@ public class MmrTracker
 
 	private int idScansAfterDone;
 
+	private DateTime scanStarted = DateTime.MinValue;
+
+	private DateTime lastLateScan = DateTime.MinValue;
+
 	private string region = string.Empty;
 
 	private int myMmr = -1;
@@ -647,18 +651,43 @@ public class MmrTracker
 	{
 		if (idScansAfterDone != int.MaxValue)
 		{
-			int num = oppDict?.Count ?? 0;
-			int num2 = idToName.Values.Count((string n) => oppDict != null && oppDict.ContainsKey(n));
-			if (num2 >= num || idScansAfterDone >= 60)
+			// Done when every opponent on the leaderboard has a name. (It used to count only the names seen so far:
+			// a player whose name had not loaded yet was never noticed, the scan stopped and their tile had no MMR.)
+			var pids = TileLabels.LeaderboardHeroes().Select(h => h.GetTag(HearthDb.Enums.GameTag.PLAYER_ID)).Where(p => p > 0).Distinct().ToList();
+			int num = Math.Max(oppDict?.Count ?? 0, pids.Count - 1);
+			int num2 = Math.Max(idToName.Values.Count((string n) => oppDict != null && oppDict.ContainsKey(n)), pids.Count(p => idToName.ContainsKey(p)));
+			// Names can load late: keep looking for up to 5 minutes, every few seconds after the first minute.
+			bool late = idScansAfterDone >= 60;
+			if (num2 >= num || (late && DateTime.Now - scanStarted > TimeSpan.FromMinutes(5.0)))
 			{
-				Log.Mmr.Info($"Player id scan finished ({num2}/{num}), stop reading memory until next match.");
+				Log.Mmr.Info($"Player id scan finished ({num2}/{num}), stop reading memory until next match." + (num2 < num ? " Unnamed: player " + string.Join(", ", pids.Where(p => !idToName.ContainsKey(p))) : ""));
 				ClearMemory();
 				idScansAfterDone = int.MaxValue;
 			}
 			else
 			{
+				if (idScansAfterDone == 0)
+				{
+					scanStarted = DateTime.Now;
+				}
 				idScansAfterDone++;
+				if (late && DateTime.Now - lastLateScan < TimeSpan.FromSeconds(3.0))
+				{
+					return;
+				}
+				lastLateScan = DateTime.Now;
 				GetLobbyNames();
+				// Names found now (after the lobby was read) still need their MMR.
+				foreach (var kv in idToName.ToList())
+				{
+					if (oppDict != null && !oppDict.ContainsKey(kv.Value))
+					{
+						int mmr = (leaderBoard != null && leaderBoard.TryGetValue(kv.Value, out var t) && int.TryParse(t, out var r)) ? r : 0;
+						oppDict[kv.Value] = mmr;
+						LobbyInfo.SetPlayer(kv.Key, kv.Value, mmr);
+						Log.Mmr.Info($"{kv.Value} (player {kv.Key}) found late: " + ((mmr > 0) ? mmr.ToString("N0") : "not on the leaderboard"));
+					}
+				}
 			}
 		}
 	}
