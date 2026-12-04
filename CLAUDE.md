@@ -1,5 +1,7 @@
 # Notes for working on Bob's Grotto
 
+Read `DEVELOPMENT.md` first: architecture, patterns, known game tags, build check and release steps.
+
 ## Before every release
 1. Refresh the default comps list (`DefaultList` in `src/Modules/ManualComps.cs`) - but only if it was last
    checked more than 3 days ago (the "as of" date in its `# Source:` line, or the date of

@@ -1,0 +1,124 @@
+# Bob's Grotto: developer notes
+
+This file is the memory for future work on the app. Read it first (and `CLAUDE.md` for the release checklist);
+it should save re-discovering things from the code.
+
+## What it is
+
+- Standalone WPF overlay for Hearthstone Battlegrounds (net48, C#), formerly the "Rolcsy's Tavern" HDT plugin.
+  It still carries small HDT-style shims (`src/Compat`: `Core`, `Entity`, `GameTag` enums) so old plugin code runs.
+- Repo: github.com/rolcsyvagyok/RolcsysTavern. Owner's local copy: `C:\RolcsysTavern`.
+- Exe/folder names still say RolcsysTavern (`%LOCALAPPDATA%\RolcsysTavern`, data in
+  `%APPDATA%\RolcsysTavern`). Only the display name is "Bob's Grotto".
+- Namespace `BGCompanion` (modules) and `RolcsysBGHelper.*` (game/app). Log tags: `[Tier7]` = comps, `[Core]`,
+  `[Session]`, etc.
+
+## Rules from the owner (do not break)
+
+- **Never release until the owner says "release".** Keep committing locally meanwhile. A push = a release
+  (see Release), so never push either; ignore the "unpushed commits" hook.
+- Before a release: the comps refresh step in `CLAUDE.md` (only if last checked > 3 days ago).
+- No reconnect / connection-cutting features. No copying Nomi's Kitchen code. No Firestone comp-guide data (ToS).
+- HSReplay comp pages may be used for the default comps list, credited ("# Source: HSReplay.net" line).
+  WebFetch can't read them; use the built-in browser on the owner's PC (hsreplay.net is allowed there).
+- No personal name in the app (that is why it was renamed).
+
+## Layout of the code
+
+| Where | What |
+|---|---|
+| `src/App/Program.cs` | start-up, `Theme.ApplyLook`, shortcut renames |
+| `src/App/OverlayWindow.cs` | transparent topmost window over the game; follows the HS window; click-through timer (15 ms); **Fit** (shrinks the whole canvas when the game is windowed) |
+| `src/App/MainWindow.cs` | settings window (pages: Overlays, Look, Comps...); `OverlayRow`, `Toggle`, `Slider` helpers |
+| `src/App/Updater.cs` | self-updater from GitHub releases |
+| `src/Game/PowerLogReader.cs`, `GameTracker.cs` | Power.log parsing into entities/tags; `GameTracker.TagId(name)` for tags not in the enum |
+| `src/Game/BattleCapture.cs` | builds the simulator input from both boards; damage cap; `GlobalInfo` (player-wide buffs) |
+| `src/Game/Simulator.cs`, `SimRuntime.cs` | battle simulator runner (results shown by `BattleSimModule`) |
+| `src/Game/Memory.cs` | reads game memory (UnitySpy, `src/Vendor`) e.g. MMR, `GuideOpen()` |
+| `src/Game/CardDb.cs` | cards.json (HearthstoneJSON), `ByName`, `GoldenDbfId` |
+| `src/Modules/*Module.cs` | each overlay feature is a `Module` (OnStart/OnUpdate/OnHide/OnStop), registered in `BGCompanionPlugin.cs` |
+| `src/Modules/OverlayLayout.cs` | scenes (Menu/Shop/Combat/Game), fading, blockers, overall scale, dock column |
+| `src/Modules/EditMode.cs` | "Move & resize" mode: outlines, snapping, `Preview(name)` |
+| `src/Modules/Theme.cs` | themes (classic, grotto, midnight), shared brushes, `Frame`/`Shell` panel builders |
+| `src/Modules/Settings.cs` | all settings (XML in `%APPDATA%\RolcsysTavern\BGCompanionSettings.xml`) + one-time migrations |
+| `src/Modules/ManualComps.cs` | default comps list (`DefaultList`), `PreviousDefaults`, import/export, `Fit`, `DisplayName` |
+| `src/Modules/CompsPanel.cs` | comps panel (S/A first, at least 8 rows, expand a comp to see cards) |
+| `src/Modules/CountersModule.cs` | Counters strip (Blood Gem, tavern spells, free refreshes, gold, Elemental/Pirate/Beast buffs) |
+| `src/Modules/ScamModule.cs` | Scam list (venomous/poisonous, Leeroy, Heroic Underdog...) |
+| `src/Modules/CardPreview.cs` | hover card preview + golden version after 0.7 s (`{goldenId}_triple.png`) |
+| `src/Modules/MmrTracker.cs`, `TileLabels.cs`, `LeaderBoardPanel.*` | MMR, labels on leaderboard tiles, Team MMR |
+| `CHANGELOG.md` | one section per version; the updater shows it |
+
+## Patterns to follow
+
+- **New panel**: copy `ScamModule`/`CountersModule`: root `Border` with `LayoutTransform = scale`, add to
+  `Core.OverlayCanvas`, `OverlayLayout.Register(root, scene)`, `OverlayExtensions.SetIsOverlayHitTestVisible(root, true)`,
+  `EditMode.Register(root, Name)`, drag in edit mode, **resize with `PreviewMouseWheel`** (not `MouseWheel`: inner
+  lists swallow it). Settings `showX`, `xLeft/xTop` (-1 = default spot), `xScale`. Add a tile in `OverlayMenu.cs`,
+  a row in `MainWindow.cs`, and reset lines in `OverlayMenu` "reset positions".
+- **Positions**: use `Core.OverlayWindow.ViewWidth/ViewHeight` (never the window's `Width/Height`: the canvas is
+  scaled when the game is windowed). Default spots are fractions of the height (e.g. `height * 0.56`).
+  Cursor points: `Core.OverlayCanvas.PointFromScreen(...)`.
+- **Changing a default position** of an existing panel: add a `xLayout` int setting and a one-time migration in
+  `Settings.cs` that resets `xLeft/xTop` (see `scamLayout`, `countersLayout`, `dockLayout`).
+- **Blockers**: `OverlayLayout.SetBlocker(owner, area, affects)` hides panels covered by an open panel (minion list
+  hides what it covers; comps hide Scam/Counters). Faded panels get `IsHitTestVisible=false` so they can't eat clicks.
+- **Theme brushes**: never put `Theme.*` brushes into styles/templates/setters (that freezes them and theme switching
+  breaks). Assign them in code. `Theme.Set` skips frozen brushes and logs "locked colour <name>".
+- **Clicks in the overlay** act on mouse-down outside edit mode (mouse-up was sometimes lost over the game), with a
+  400 ms repeat guard.
+- **Game values**: prefer tags the game keeps on the player entity (`Core.Game.PlayerEntity`). Known ones:
+  - `TAVERN_SPELL_ATTACK_INCREASE/HEALTH_INCREASE` = tavern spell power
+  - `BACON_BLOODGEMBUFFATKVALUE/HEALTHVALUE` = Blood Gem extra (gem = +1/+1 + these)
+  - `BACON_ELEMENTAL_BUFFATKVALUE/HEALTHVALUE`, `BACON_PIRATE_BUFFATKVALUE/HEALTHVALUE`
+  - `BACON_PLAYER_EXTRA_GOLD_NEXT_TURN` minus `BACON_PLAYER_OVERDRAWN_GOLD_NEXT_TURN`
+  - `NUM_SPELLS_PLAYED_THIS_GAME`, `BACON_ELEMENTAL_PLAY_COUNTER`
+  - Free refreshes: `BACON_FREE_REFRESH_COUNT` on our `TB_BaconShop_8p_Reroll_Button` entity
+  - Spirit of the Beast: enchantment `BG34_Giant_362pe` attached to the player, `TAG_SCRIPT_DATA_NUM_1/2`
+    (fed to the sim as `GoldrinnBuffAtk/Health`)
+  - Not found yet: Undead attack bonus, beetle buff (need a log from such a game).
+  To find a new one: stage the owner's Power.log and grep `TAG_CHANGE Entity=<player name>` or the card name.
+- **Damage cap** (`BattleCapture.DamageCap`): Solo 5 (turns 1-3), 10 (4-7), 15 (8+) until 4 players are left,
+  then none. Duos: 15 while more than 2 teams are alive.
+- **Duos**: a teammate board from an earlier turn is Unknown (no odds until both boards are seen this turn).
+- **Golden cards**: `Card.GoldenDbfId` (battlegroundsPremiumDbfId); image `{goldenId}_triple.png`.
+
+## Owner's PC (through the desktop app link)
+
+- Folders granted: `C:\RolcsysTavern`, `C:\Program Files (x86)\Hearthstone` (Logs),
+  `C:\Users\Rolcsy\AppData\Roaming\RolcsysTavern`.
+- App log: `%APPDATA%\RolcsysTavern\BGCompanion-YYYY-MM-DD.log` (first place to look for any bug).
+  Game logs: `C:\Program Files (x86)\Hearthstone\Logs\Hearthstone_<date>\Power.log`.
+- Weekly scheduled task "Bob's Grotto comps update" (Mondays 19:23 Budapest) writes
+  `C:\RolcsysTavern\comps-latest.txt` and updates the owner's `comps.txt`; it never pushes.
+
+## Build check (cloud session, no Windows)
+
+The real build is `build.bat` on Windows (`dotnet build`). In the cloud a compile-only check is used:
+
+```
+/tmp/claude-0/pwsh/pwsh -NoProfile -File tools/checkbuild/compile.ps1 "<repo>/src;<repo>/tools/checkbuild/stubs"
+```
+
+It needs (rebuild in a new session; they live in /tmp): PowerShell 7.4.6 for Linux in `/tmp/claude-0/pwsh`
+(provides Roslyn), and the PowerShell 7.4.6 **win-x64** zip unpacked in `/tmp/claude-0/pwshwin` (provides the WPF
+reference assemblies), both from github.com/PowerShell/PowerShell releases. XAML `x:Name` fields must be added by
+hand to `tools/checkbuild/stubs/LeaderBoardPanel.g.cs` when the XAML gets a new name. Expect "errors: 0".
+
+## Release (only on "release")
+
+1. Bump `<Version>` in `RolcsysTavern.csproj`, add a `## x.y.z` section at the top of `CHANGELOG.md`, commit
+   (trailer: `Co-Authored-By` + `Claude-Session` lines).
+2. `git fetch origin && git bundle create tavern-update.bundle origin/main..main`
+3. Send the bundle to the owner and write it to `C:\RolcsysTavern\tavern-update.bundle` (device_commit_files, force).
+4. `release-watcher.bat` on the PC (stops after 5 h; `release.bat` = one run) pushes and tags; GitHub Actions builds
+   the release. Check with `git ls-remote origin refs/tags/vX.Y.Z`, then `git fetch`.
+   Not picked up: read `C:\RolcsysTavern\watcher-log.txt`, ask the owner to start `release-watcher.bat`.
+
+## Open items
+
+- Journal ("guide") detection for hiding MMR labels is a guess (`Memory.GuideOpen`); check the log line
+  "memory: guide button ..." if it misbehaves.
+- Counters default spot (right of the hero power) was placed from screenshots; adjust if the owner reports it off.
+- Ideas offered but not asked for: hold Alt to freeze the enemy board band; full internal rename of exe/folders;
+  point the updater at a renamed repo.
