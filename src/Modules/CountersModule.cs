@@ -16,7 +16,8 @@ namespace BGCompanion;
 
 /// <summary>
 /// "Counters": the running buffs and freebies the game keeps on the player - Blood Gem size, tavern spell
-/// power, free refreshes, gold next turn, Elemental and Pirate buffs, spells cast. Only the ones that matter show.
+/// power, free refreshes, gold next turn, Elemental and Pirate buffs, spells cast (only with a card that grows with
+/// it). Only the ones that matter show.
 /// </summary>
 public class CountersModule : Module
 {
@@ -152,11 +153,53 @@ public class CountersModule : Module
 			rows.Add(("gold", "Gold next turn", (gold > 0 ? "+" : "") + gold, "Extra (or overdrawn) gold you get next turn."));
 		}
 		int spells = me.GetTag(GameTag.NUM_SPELLS_PLAYED_THIS_GAME);
-		if (spells > 0 && (spellAtk > 0 || spellHp > 0 || spells >= 5))
+		string user = spells > 0 ? SpellCountUser(game) : null;
+		if (user != null)
 		{
-			rows.Add(("spells", "Spells cast", spells.ToString(), "Spells you cast this game."));
+			rows.Add(("spells", "Spells cast", spells.ToString(), $"Spells you cast this game ({user} grows with it)."));
 		}
 		return rows;
+	}
+
+	/// <summary>
+	/// Cards that grow with the spells cast this game (the battle simulator's list): only with one of these on the
+	/// board, in hand or as a trinket (or the Spell Siphon effect on a minion) is "Spells cast" worth a place.
+	/// </summary>
+	private static readonly string[] SpellCountCards =
+	{
+		"BG35_921", "BG36_318", "BG32_822", "BG34_780", "BG34_110", "BG37_330", "BG31_924t", "BG31_924_Gt", "BG28_555",
+		"BG32_MagicItem_932", "BG36_MidGameEffect_000t30"
+	};
+
+	/// <summary>The name of one of my cards that uses the spell count, or null if none does.</summary>
+	private static string SpellCountUser(Hearthstone_Deck_Tracker.Hearthstone.GameV2 game)
+	{
+		try
+		{
+			int me = game.Player.Id;
+			foreach (var e in game.Entities.Values)
+			{
+				if (e.Controller != me || !(e.IsInPlay || e.IsInHand) || string.IsNullOrEmpty(e.CardId))
+				{
+					continue;
+				}
+				string id = e.CardId;
+				if (SpellCountCards.Any(c => id == c || id == c + "_G" || id.StartsWith(c + "e", StringComparison.Ordinal)))
+				{
+					// An enchantment (Spell Siphon) counts only while it sits on a minion of mine.
+					if (e.GetTag(GameTag.CARDTYPE) == (int)CardType.ENCHANTMENT
+						&& !(game.Entities.TryGetValue(e.GetTag(GameTag.ATTACHED), out var on) && on.IsMinion && on.Controller == me))
+					{
+						continue;
+					}
+					return e.GetTag(GameTag.CARDTYPE) == (int)CardType.ENCHANTMENT ? "Spell Siphon" : Hearthstone_Deck_Tracker.Hearthstone.Database.GetCardFromId(id)?.Name ?? "a card of yours";
+				}
+			}
+		}
+		catch (InvalidOperationException)
+		{
+		}
+		return null;
 	}
 
 	private const string BeastBlessing = "BG34_Giant_362pe";
@@ -268,81 +311,171 @@ public class CountersModule : Module
 
 	private static ImageSource OozeArt() => ArtCache.Art(GrowingOozeId);
 
-	/// <summary>One counter: a round icon and its number; the name is in the tooltip.</summary>
+	/// <summary>
+	/// One counter: a game-style medallion and its number (white with a dark outline, like the game's stat numbers)
+	/// on a dark stone pill with a thin gold edge; the name is in the tooltip.
+	/// </summary>
 	private static FrameworkElement Chip(string icon, string label, string value, string tip)
 	{
 		var panel = new StackPanel { Orientation = Orientation.Horizontal };
 		panel.Children.Add(Icon(icon));
-		panel.Children.Add(new TextBlock { Text = value, FontFamily = Theme.TitleFont, FontSize = 15.0, Foreground = Theme.Text, Margin = new Thickness(5, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center });
+		panel.Children.Add(new TextBlock
+		{
+			Text = value,
+			FontFamily = Theme.TitleFont,
+			FontSize = 15.5,
+			FontWeight = FontWeights.Bold,
+			Foreground = Brushes.White,
+			Margin = new Thickness(5, 0, 3, 0),
+			VerticalAlignment = VerticalAlignment.Center,
+			Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, BlurRadius = 3.0, ShadowDepth = 0.0, Opacity = 1.0 }
+		});
 		var chip = new Border
 		{
 			Child = panel,
-			Background = Theme.Row,
-			CornerRadius = new CornerRadius(14.0),
-			Padding = new Thickness(2.0, 2.0, 8.0, 2.0),
-			Margin = new Thickness(2.0),
-			ToolTip = label + ": " + value + "\n" + tip
+			Background = new LinearGradientBrush(Color.FromArgb(235, 44, 36, 30), Color.FromArgb(235, 20, 16, 13), 90.0),
+			BorderBrush = Frozen(Color.FromArgb(200, 150, 112, 52)),
+			BorderThickness = new Thickness(1.0),
+			CornerRadius = new CornerRadius(16.0),
+			Padding = new Thickness(1.0, 1.0, 8.0, 1.0),
+			Margin = new Thickness(2.0)
 		};
+		chip.ToolTip = label + ": " + value + "\n" + tip;
 		ToolTipService.SetInitialShowDelay(chip, 150);
 		return chip;
 	}
 
-	private const double IconSize = 26.0;
+	private const double IconSize = 28.0;
 
+	private static SolidColorBrush Frozen(Color c)
+	{
+		var b = new SolidColorBrush(c);
+		b.Freeze();
+		return b;
+	}
+
+	private static RadialGradientBrush Jewel(Color light, Color dark)
+	{
+		var b = new RadialGradientBrush { GradientOrigin = new Point(0.38, 0.3), Center = new Point(0.45, 0.4), RadiusX = 0.75, RadiusY = 0.75 };
+		b.GradientStops.Add(new GradientStop(light, 0.0));
+		b.GradientStops.Add(new GradientStop(dark, 1.0));
+		b.Freeze();
+		return b;
+	}
+
+	// The bevelled gold rim of the game's frames: bright at the top, deep bronze at the bottom.
+	private static readonly Brush RimGold = MakeRim();
+
+	private static Brush MakeRim()
+	{
+		var b = new LinearGradientBrush { StartPoint = new Point(0.3, 0.0), EndPoint = new Point(0.7, 1.0) };
+		b.GradientStops.Add(new GradientStop(Color.FromRgb(255, 236, 170), 0.0));
+		b.GradientStops.Add(new GradientStop(Color.FromRgb(226, 172, 72), 0.45));
+		b.GradientStops.Add(new GradientStop(Color.FromRgb(150, 96, 30), 0.8));
+		b.GradientStops.Add(new GradientStop(Color.FromRgb(92, 56, 16), 1.0));
+		b.Freeze();
+		return b;
+	}
+
+	private static readonly Brush Edge = Frozen(Color.FromRgb(30, 18, 6));
+
+	/// <summary>
+	/// A round medallion like the game's: a dark outer edge, a bevelled gold rim, a jewel-like centre (card art,
+	/// tribe art or a coloured glass), a vignette and a gloss, then the glyph with a soft shadow.
+	/// </summary>
 	private static FrameworkElement Icon(string kind)
 	{
-		var ring = new Ellipse { Width = IconSize, Height = IconSize, Stroke = Theme.GoldLine, StrokeThickness = 1.5 };
 		var grid = new Grid { Width = IconSize, Height = IconSize, VerticalAlignment = VerticalAlignment.Center };
-		Brush fill = null;
-		if (kind == "gem")
-		{
-			fill = GemArt() is ImageSource art ? new ImageBrush(art) { Stretch = Stretch.UniformToFill } : null;
-		}
-		else if (kind == "ooze")
-		{
-			fill = OozeArt() is ImageSource art ? new ImageBrush(art) { Stretch = Stretch.UniformToFill } : Theme.AccentMid;
-		}
-		else if (kind == kind.ToUpperInvariant())
-		{
-			fill = TribesStrip.IconBrush(kind);
-		}
-		if (fill != null)
-		{
-			grid.Children.Add(new Ellipse { Width = IconSize, Height = IconSize, Fill = fill });
-			grid.Children.Add(ring);
-			return grid;
-		}
-		grid.Children.Add(new Ellipse { Width = IconSize, Height = IconSize, Fill = Theme.AccentMid });
-		grid.Children.Add(ring);
-		var glyph = new Path { Fill = Theme.Gold, Stretch = Stretch.Uniform, Width = IconSize * 0.56, Height = IconSize * 0.56, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+		grid.Children.Add(new Ellipse { Fill = Edge });
+		grid.Children.Add(new Ellipse { Fill = RimGold, Margin = new Thickness(1.0) });
+		var inset = new Thickness(3.6);
+		Brush centre = null;
+		Geometry glyph = null;
+		Brush glyphFill = Frozen(Color.FromRgb(255, 244, 214));
 		switch (kind)
 		{
 			case "gem":
-				// Blood Gem without its art yet: a red gem.
-				glyph.Data = Geometry.Parse("M 5,0 L 15,0 L 20,6 L 10,20 L 0,6 Z");
-				glyph.Fill = new SolidColorBrush(Color.FromRgb(214, 64, 72));
-				break;
-			case "spell":
-			case "spells":
-				// A four-pointed sparkle.
-				glyph.Data = Geometry.Parse("M 10,0 Q 11.5,8.5 20,10 Q 11.5,11.5 10,20 Q 8.5,11.5 0,10 Q 8.5,8.5 10,0 Z");
-				if (kind == "spells")
+				centre = GemArt() is ImageSource gem ? new ImageBrush(gem) { Stretch = Stretch.UniformToFill } : null;
+				if (centre == null)
 				{
-					glyph.Fill = Theme.Muted;
+					centre = Jewel(Color.FromRgb(255, 110, 120), Color.FromRgb(96, 10, 24));
+					glyph = Geometry.Parse("M 5,1 L 15,1 L 20,7 L 10,20 L 0,7 Z M 5,1 L 10,7 L 15,1 M 0,7 L 20,7 M 10,7 L 10,20");
+					glyphFill = Frozen(Color.FromRgb(255, 190, 196));
 				}
 				break;
+			case "ooze":
+				centre = OozeArt() is ImageSource ooze ? new ImageBrush(ooze) { Stretch = Stretch.UniformToFill } : Jewel(Color.FromRgb(160, 230, 90), Color.FromRgb(30, 80, 20));
+				break;
+			case "spell":
+				// Tavern spell power: violet arcane glass with a bright four-pointed spark.
+				centre = Jewel(Color.FromRgb(196, 128, 255), Color.FromRgb(46, 12, 92));
+				glyph = Geometry.Parse("M 10,0 Q 11.4,8.6 20,10 Q 11.4,11.4 10,20 Q 8.6,11.4 0,10 Q 8.6,8.6 10,0 Z");
+				break;
+			case "spells":
+				// Spells cast: blue glass with a spellbook.
+				centre = Jewel(Color.FromRgb(110, 190, 255), Color.FromRgb(12, 40, 100));
+				glyph = Geometry.Parse("M 10,4 C 7,2 3,2 0,3 L 0,17 C 3,16 7,16 10,18 C 13,16 17,16 20,17 L 20,3 C 17,2 13,2 10,4 Z M 10,5.5 L 10,16.5 M 13.5,6 L 15.5,8 L 13.5,10 L 11.5,8 Z");
+				break;
 			case "refresh":
-				// A circular arrow, like the game's refresh button.
-				glyph.Data = Geometry.Parse("M 10,2 A 8,8 0 1 0 18,10 L 15,10 A 5,5 0 1 1 10,5 L 10,8.5 L 15,3.5 L 10,-1.5 Z");
+				// Free refreshes: the tavern's teal with two chasing arrows.
+				centre = Jewel(Color.FromRgb(110, 226, 196), Color.FromRgb(8, 70, 66));
+				glyph = Geometry.Parse("M 10,2 A 8,8 0 0 1 17.6,7.5 L 20,6.5 L 18.6,12.5 L 13.4,9.2 L 15.6,8.3 A 6,6 0 0 0 10,4.4 Z M 10,18 A 8,8 0 0 1 2.4,12.5 L 0,13.5 L 1.4,7.5 L 6.6,10.8 L 4.4,11.7 A 6,6 0 0 0 10,15.6 Z");
 				break;
 			case "gold":
-				glyph.Data = new EllipseGeometry(new Point(10, 10), 10, 10);
-				glyph.Fill = new SolidColorBrush(Color.FromRgb(240, 196, 64));
-				glyph.Stroke = new SolidColorBrush(Color.FromRgb(150, 104, 20));
-				glyph.StrokeThickness = 2.0;
+				// Gold next turn: a bright gold coin with its raised ring, on dark amber.
+				centre = Jewel(Color.FromRgb(150, 92, 20), Color.FromRgb(46, 24, 4));
+				glyph = Geometry.Parse("M 10,0 A 10,10 0 1 1 9.99,0 Z M 10,3.2 A 6.8,6.8 0 1 0 10.01,3.2 Z M 10,5.2 A 4.8,4.8 0 1 1 9.99,5.2 Z");
+				var coin = new LinearGradientBrush { StartPoint = new Point(0.2, 0.0), EndPoint = new Point(0.8, 1.0) };
+				coin.GradientStops.Add(new GradientStop(Color.FromRgb(255, 240, 160), 0.0));
+				coin.GradientStops.Add(new GradientStop(Color.FromRgb(240, 180, 50), 0.55));
+				coin.GradientStops.Add(new GradientStop(Color.FromRgb(170, 104, 18), 1.0));
+				coin.Freeze();
+				glyphFill = coin;
+				break;
+			default:
+				if (kind == kind.ToUpperInvariant())
+				{
+					centre = TribesStrip.IconBrush(kind);
+				}
 				break;
 		}
-		grid.Children.Add(glyph);
+		grid.Children.Add(new Ellipse { Fill = centre ?? Jewel(Color.FromRgb(120, 110, 100), Color.FromRgb(30, 26, 22)), Margin = inset, Stroke = Edge, StrokeThickness = 0.8 });
+		// Vignette: the centre sinks into the rim.
+		var vignette = new RadialGradientBrush();
+		vignette.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.62));
+		vignette.GradientStops.Add(new GradientStop(Color.FromArgb(150, 0, 0, 0), 1.0));
+		vignette.Freeze();
+		grid.Children.Add(new Ellipse { Fill = vignette, Margin = inset, IsHitTestVisible = false });
+		if (glyph != null)
+		{
+			grid.Children.Add(new Path
+			{
+				Data = glyph,
+				Fill = glyphFill,
+				Stroke = kind == "spells" || kind == "gem" ? Frozen(Color.FromArgb(200, 10, 20, 50)) : kind == "gold" ? Frozen(Color.FromRgb(96, 56, 8)) : null,
+				StrokeThickness = 1.0,
+				StrokeLineJoin = PenLineJoin.Round,
+				Stretch = Stretch.Uniform,
+				Width = IconSize * (kind == "refresh" || kind == "gold" ? 0.6 : 0.5),
+				Height = IconSize * (kind == "refresh" || kind == "gold" ? 0.6 : 0.5),
+				HorizontalAlignment = HorizontalAlignment.Center,
+				VerticalAlignment = VerticalAlignment.Center,
+				Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, BlurRadius = 3.0, ShadowDepth = 0.8, Opacity = 0.85 }
+			});
+		}
+		// Gloss across the top of the glass.
+		var gloss = new LinearGradientBrush(Color.FromArgb(95, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90.0);
+		gloss.Freeze();
+		grid.Children.Add(new Ellipse
+		{
+			Fill = gloss,
+			Width = IconSize * 0.62,
+			Height = IconSize * 0.34,
+			Margin = new Thickness(0, IconSize * 0.16, 0, 0),
+			HorizontalAlignment = HorizontalAlignment.Center,
+			VerticalAlignment = VerticalAlignment.Top,
+			IsHitTestVisible = false
+		});
 		return grid;
 	}
 

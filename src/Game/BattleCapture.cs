@@ -66,6 +66,9 @@ namespace RolcsysBGHelper.Game
 
 		private static int pendingSide;
 
+		/// <summary>Turn of the last fight whose first boards were read (hand-offs are only followed after that).</summary>
+		private static int readyTurn;
+
 		private static DateTime pendingSince;
 
 		private static int pendingCount;
@@ -91,6 +94,7 @@ namespace RolcsysBGHelper.Game
 			{
 				gameStart = game.StartTime;
 				lastBoards.Clear();
+				seenSecrets.Clear();
 				Current = null;
 				PartnerNote = TheirPartnerNote = null;
 				BGCompanion.MatchState.RestoreSim(gameStart);
@@ -157,6 +161,7 @@ namespace RolcsysBGHelper.Game
 					return;
 				}
 				friendlyFighter = firstFriendly = friendly.PlayerId;
+				readyTurn = turn;
 				enemyFighter = firstEnemy = enemy.PlayerId;
 				secondFriendly = secondEnemy = 0;
 				pendingSide = 0;
@@ -332,10 +337,34 @@ namespace RolcsysBGHelper.Game
 		}
 
 		/// <summary>
+		/// Called by the log reader when the game names a new fighter (BACON_CURRENT_COMBAT_PLAYER_ID). In Duos that
+		/// is the moment the second board is on the table, secrets placed, before its first attack. The game logs a
+		/// whole fight at once, so waiting for the board to settle (the old way) could find it already beaten: a turn
+		/// 2 Akazamzarak board (1 minion, 2 secrets) was never read and the odds stayed at an empty-board "100%".
+		/// </summary>
+		internal static void OnFighterChanged()
+		{
+			var game = Core.Game;
+			if (game == null || !game.IsBattlegroundsDuosMatch || !game.IsBattlegroundsCombatPhase || GameTracker.CatchingUp
+				|| readyTurn != game.GetTurnNumber() || !BGCompanion.Settings.Instance.showBattleSim)
+			{
+				return;
+			}
+			try
+			{
+				WatchHandoff(true);
+			}
+			catch (Exception ex)
+			{
+				BGCompanion.Log.Tier7.Debug("battle sim: hand-off not read: " + ex.Message);
+			}
+		}
+
+		/// <summary>
 		/// Duos: when a side's first board is beaten, the other teammate's board is put on the table. Remember it,
 		/// so next turn's odds use the newest version of that board.
 		/// </summary>
-		public static void WatchHandoff()
+		public static void WatchHandoff(bool now = false)
 		{
 			var game = Core.Game;
 			if (!game.IsBattlegroundsDuosMatch)
@@ -354,15 +383,15 @@ namespace RolcsysBGHelper.Game
 					continue;
 				}
 				int count = Minions(controller).Count;
-				if (pendingSide != side || count != pendingCount)
+				if (!now && (pendingSide != side || count != pendingCount))
 				{
 					pendingSide = side;
 					pendingCount = count;
 					pendingSince = DateTime.Now;
 					continue;
 				}
-				// Same board for a moment: it has finished arriving.
-				if ((DateTime.Now - pendingSince).TotalMilliseconds >= 300)
+				// Same board for a moment: it has finished arriving (or the game just said it is the fighter now).
+				if (now || (DateTime.Now - pendingSince).TotalMilliseconds >= 300)
 				{
 					var b = CaptureSide(controller, side == 1, turn);
 					if (b != null && b.PlayerId == pid)
@@ -471,20 +500,49 @@ namespace RolcsysBGHelper.Game
 				.OrderBy(e => e.Id)
 				.Select(e => (object)HeroPowerJson(e, all, friendly)).ToList();
 			var trinkets = all.Where(e => e.IsInPlay && e.Controller == controller && e.GetTag(GameTag.CARDTYPE) == (int)CardType.BATTLEGROUND_TRINKET)
-				.OrderBy(e => e.Id)
+				// In the order the game shows them (script data 6), as Firestone sends them.
+				.OrderBy(e => e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_6)).ThenBy(e => e.Id)
 				.Select(e => (object)new Dictionary<string, object>
 				{
 					["cardId"] = e.CardId ?? "",
 					["entityId"] = e.Id,
 					["scriptDataNum1"] = e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_1),
+					["scriptDataNum2"] = e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_2),
 					["scriptDataNum6"] = e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_6)
 				}).ToList();
-			var questRewards = all.Where(e => e.IsInPlay && e.Controller == controller && e.GetTag(GameTag.CARDTYPE) == (int)CardType.BATTLEGROUND_QUEST_REWARD)
-				.Select(e => (object)(e.CardId ?? "")).ToList();
+			var rewardEntities = all.Where(e => e.IsInPlay && e.Controller == controller && e.GetTag(GameTag.CARDTYPE) == (int)CardType.BATTLEGROUND_QUEST_REWARD)
+				.OrderBy(e => e.Id).ToList();
+			var questRewards = rewardEntities.Select(e => (object)(e.CardId ?? "")).ToList();
+			// Quest rewards with their counter (script data 1), and quests still in progress (they can finish mid-fight).
+			var questRewardEntities = rewardEntities.Select(e => (object)new Dictionary<string, object>
+			{
+				["cardId"] = e.CardId ?? "",
+				["entityId"] = e.Id,
+				["scriptDataNum1"] = e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_1)
+			}).ToList();
+			var inSecretZone = all.Where(e => e.Controller == controller && e.GetTag(GameTag.ZONE) == (int)Zone.SECRET).OrderBy(e => e.Id).ToList();
+			var questEntities = inSecretZone.Where(e => e.GetTag(GameTag.QUEST) == 1 && e.GetTag(GameTag.CARDTYPE) == (int)CardType.SPELL)
+				.Select(e => (object)new Dictionary<string, object>
+				{
+					["CardId"] = e.CardId ?? "",
+					["RewardDbfId"] = e.GetTag(GameTag.QUEST_REWARD_DATABASE_ID),
+					["ProgressCurrent"] = e.GetTag(GameTag.QUEST_PROGRESS),
+					["ProgressTotal"] = e.GetTag(GameTag.QUEST_PROGRESS_TOTAL)
+				}).ToList();
 			Entity player = all.FirstOrDefault(e => e.IsPlayer && e.GetTag(GameTag.PLAYER_ID) == controller);
 			int health = hero.GetTag(GameTag.HEALTH) + hero.GetTag(GameTag.ARMOR) - hero.GetTag(GameTag.DAMAGE);
 			int tier = hero.GetTag(GameTag.PLAYER_TECH_LEVEL);
 			int pid = PlayerIdOf(hero, friendly);
+			// Secrets on the table now, plus those placed earlier in this fight (they are in play only while the
+			// fight is being logged: used up before the board is read, as Akazamzarak's were in a lost "100%").
+			var secrets = SecretsJson(inSecretZone.Where(e => e.GetTag(GameTag.QUEST) != 1 && !string.IsNullOrEmpty(e.CardId)).ToList(), player);
+			if (seenSecrets.TryGetValue(pid, out var seen) && seen.Turn == turn)
+			{
+				var have = new HashSet<int>(secrets.Select(s => (int)((Dictionary<string, object>)s)["entityId"]));
+				bool hasDeity = secrets.Any(s => (string)((Dictionary<string, object>)s)["cardId"] == SecretDeity);
+				secrets.AddRange(seen.Secrets.Where(s => !have.Contains((int)((Dictionary<string, object>)s)["entityId"])
+					&& !(hasDeity && (string)((Dictionary<string, object>)s)["cardId"] == SecretDeity)));
+			}
 			if (tier <= 0)
 			{
 				tier = LeaderboardTag(pid, GameTag.PLAYER_TECH_LEVEL);
@@ -500,8 +558,8 @@ namespace RolcsysBGHelper.Game
 					["friendly"] = friendly,
 					["heroPowers"] = heroPowers,
 					["questRewards"] = questRewards,
-					["questRewardEntities"] = new List<object>(),
-					["questEntities"] = new List<object>(),
+					["questRewardEntities"] = questRewardEntities,
+					["questEntities"] = questEntities,
 					// Our own hand (the opponent's is hidden): Choral / Timewarped Mrrrglr take its stats, Diremuck
 					// Forager summons from it, and so on. Only minions; their stats include every hand buff.
 					["hand"] = friendly
@@ -511,7 +569,7 @@ namespace RolcsysBGHelper.Game
 							.ToList()
 						: new List<object>(),
 					["trinkets"] = trinkets,
-					["secrets"] = new List<object>(),
+					["secrets"] = secrets,
 					["globalInfo"] = GlobalInfo(player, minions)
 				},
 				["board"] = board,
@@ -572,7 +630,8 @@ namespace RolcsysBGHelper.Game
 		// Player tags with no HearthDb name yet (numbers from Firestone's tag list, hs-reference-data game-tags.ts).
 		private const int PiratesPlayedTag = 2358, FriendlyDiedLastTurnTag = 2717, ElementalsPlayedTag = 2878, TavernSpellsPlayedTag = 3088,
 			MagnetizedTag = 3670, PiratesSummonedTag = 3685, BattlecriesTriggeredTag = 3873, BeastsSummonedTag = 3962, BaconGoldSpentTag = 4212,
-			VolumizerAttackTag = 4468, VolumizerHealthTag = 4469;
+			VolumizerAttackTag = 4468, VolumizerHealthTag = 4469, SpellsPlayedThisTurnTag = 3491, DeathrattlesTriggeredTag = 4639,
+			MrrgltonsPlayedTag = 4652, BackToBackCastTag = 4665, GoldenPlayedTag = 4799, TastyLobsterTag = 4803;
 
 		private static readonly string[] GlobalNames =
 		{
@@ -637,6 +696,14 @@ namespace RolcsysBGHelper.Game
 				d["MagnetizedThisGame"] = player.GetTag((GameTag)MagnetizedTag);
 				d["BattlecriesTriggeredThisGame"] = player.GetTag((GameTag)BattlecriesTriggeredTag);
 				d["FriendlyMinionsDeadLastCombat"] = player.GetTag((GameTag)FriendlyDiedLastTurnTag);
+				d["DeathrattlesTriggeredThisGame"] = player.GetTag((GameTag)DeathrattlesTriggeredTag);
+				d["GoldenMinionsPlayedThisGame"] = player.GetTag((GameTag)GoldenPlayedTag);
+				d["MrrgltonsPlayedThisGame"] = player.GetTag((GameTag)MrrgltonsPlayedTag);
+				d["BackToBackCastThisGame"] = player.GetTag((GameTag)BackToBackCastTag);
+				d["TastyLobstersBuff"] = player.GetTag((GameTag)TastyLobsterTag);
+				// This turn's plays (the fight closes the turn, so they are still set when it starts).
+				d["TavernSpellsCastThisTurn"] = player.GetTag((GameTag)SpellsPlayedThisTurnTag);
+				d["CardsPlayedThisTurn"] = player.GetTag(GameTag.NUM_CARDS_PLAYED_THIS_TURN);
 				// Game-long counters the game keeps on player enchantments ("... Player Enchant"), script data 1/2.
 				// All of them were 0 before 2.6.35: minions these summon in combat (Undead, Beetles, Whelps...) came
 				// out without their bonus.
@@ -683,7 +750,98 @@ namespace RolcsysBGHelper.Game
 			return d;
 		}
 
-		private const string EmbraceYourRage = "TB_BaconShop_HP_103", RebornRites = "TB_BaconShop_HP_024", LockAndLoad = "BG22_HERO_000p_Alt";
+		private const string SecretDeity = "BG_OldGod";
+
+		/// <summary>Secrets placed this fight, by the PLAYER_ID they belong to (with the turn they were seen).</summary>
+		private static readonly Dictionary<int, (int Turn, List<object> Secrets)> seenSecrets = new Dictionary<int, (int, List<object>)>();
+
+		/// <summary>
+		/// Called by the log reader when an entity moves into the secret zone. A fight's copy of a player is built as
+		/// its hero, hero power, then secrets, all made by the same creator: the nearest hero before the secret with
+		/// that creator says whose secret it is. Kept for the turn, so the capture has it even once it is used up.
+		/// </summary>
+		internal static void OnSecretPlaced(Entity e)
+		{
+			try
+			{
+				var game = Core.Game;
+				if (game == null || !game.IsBattlegroundsMatch || string.IsNullOrEmpty(e.CardId)
+					|| e.GetTag(GameTag.QUEST) == 1 || e.GetTag(GameTag.CARDTYPE) != (int)CardType.SPELL)
+				{
+					return;
+				}
+				int creator = e.GetTag(GameTag.CREATOR);
+				var owner = game.Entities.Values
+					.Where(h => h.IsHero && h.Id < e.Id && h.GetTag(GameTag.PLAYER_ID) > 0 && (creator <= 0 || h.GetTag(GameTag.CREATOR) == creator))
+					.OrderByDescending(h => h.Id).FirstOrDefault();
+				int pid = owner?.GetTag(GameTag.PLAYER_ID) ?? 0;
+				if (pid <= 0)
+				{
+					return;
+				}
+				int turn = game.GetTurnNumber();
+				if (!seenSecrets.TryGetValue(pid, out var seen) || seen.Turn != turn)
+				{
+					seen = (turn, new List<object>());
+					seenSecrets[pid] = seen;
+				}
+				var player = game.Entities.Values.FirstOrDefault(p => p.IsPlayer && p.GetTag(GameTag.PLAYER_ID) == e.GetTag(GameTag.CONTROLLER));
+				seen.Secrets.RemoveAll(s => (int)((Dictionary<string, object>)s)["entityId"] == e.Id);
+				seen.Secrets.AddRange(SecretsJson(new List<Entity> { e }, player));
+				BGCompanion.Log.Tier7.Debug($"battle sim: secret {e.CardId} for player {pid}");
+			}
+			catch (Exception ex)
+			{
+				BGCompanion.Log.Tier7.Debug("battle sim: secret not read: " + ex.Message);
+			}
+		}
+
+		/// <summary>
+		/// The player's secrets for the simulator; this season that is the "Secret Deity" every player has. Its script
+		/// data 1 counts down the Aberration deaths left before the deity wakes mid-fight (4 → 0, back to full in the
+		/// shop). The deity's stored stats are on the player (BACON_OLD_GOD_ATTACK/HEALTH) and which deity it is on the
+		/// game entity (BACON_GLOBAL_OLD_GOD_DBID); the simulator reads them from the secret, so they go there. Only the
+		/// newest secret of each card (old fight copies can linger). Before 2.6.36 no secrets were sent: no deity ever woke.
+		/// </summary>
+		private static List<object> SecretsJson(List<Entity> secrets, Entity player)
+		{
+			int dbf = Core.Game.GameEntity?.GetTag(GameTag.BACON_GLOBAL_OLD_GOD_DBID) ?? 0;
+			return secrets.GroupBy(e => e.CardId).Select(g => g.OrderBy(e => e.Id).Last()).OrderBy(e => e.Id)
+				.Select(e =>
+				{
+					var tags = new Dictionary<string, object>();
+					int sd2 = e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_2), sd3 = e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_3), sd6 = e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_6);
+					if (e.CardId == SecretDeity)
+					{
+						int atk = player?.GetTag(GameTag.BACON_OLD_GOD_ATTACK) ?? 0, hp = player?.GetTag(GameTag.BACON_OLD_GOD_HEALTH) ?? 0;
+						if (atk > 0 || hp > 0)
+						{
+							sd2 = atk;
+							sd3 = hp;
+							tags[((int)GameTag.BACON_OLD_GOD_ATTACK).ToString()] = atk;
+							tags[((int)GameTag.BACON_OLD_GOD_HEALTH).ToString()] = hp;
+						}
+						if (dbf > 0)
+						{
+							sd6 = dbf;
+							tags[((int)GameTag.BACON_GLOBAL_OLD_GOD_DBID).ToString()] = dbf;
+						}
+					}
+					return (object)new Dictionary<string, object>
+					{
+						["entityId"] = e.Id,
+						["cardId"] = e.CardId,
+						["triggered"] = false,
+						["scriptDataNum1"] = e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_1),
+						["scriptDataNum2"] = sd2,
+						["scriptDataNum3"] = sd3,
+						["scriptDataNum6"] = sd6,
+						["tags"] = tags
+					};
+				}).ToList();
+		}
+
+		private const string EmbraceYourRage ="TB_BaconShop_HP_103", RebornRites = "TB_BaconShop_HP_024", LockAndLoad = "BG22_HERO_000p_Alt";
 
 		/// <summary>
 		/// A hero power for the simulator, read the way Firestone reads it: used = activated this turn, info..info6 =
@@ -728,12 +886,55 @@ namespace RolcsysBGHelper.Game
 			};
 		}
 
+		/// <summary>
+		/// A minion's enchantments, magnetics stacked on magnetics included. A Magnetic minion leaves a MAGNETIC
+		/// enchantment on its target whose CREATOR is the magnetic minion; anything magnetized onto that minion
+		/// earlier stays attached to it (now off the board), so its effects (Deathrattles, Divine Shield...) were
+		/// lost. Followed recursively like Firestone does, skipping ones the game already copied onto the target.
+		/// </summary>
+		private static List<Entity> EnchantmentsOf(Entity m, List<Entity> all, bool inHand)
+		{
+			bool IsEnchant(Entity e) => e.GetTag(GameTag.CARDTYPE) == (int)CardType.ENCHANTMENT;
+			var result = all.Where(e => e.GetTag(GameTag.ATTACHED) == m.Id && (e.IsInPlay || inHand && e.IsInHand) && IsEnchant(e))
+				.OrderBy(e => e.Id).ToList();
+			var seen = new HashSet<int>(result.Select(e => e.Id));
+			foreach (var e in result)
+			{
+				int copied = e.GetTag(GameTag.COPIED_FROM_ENTITY_ID);
+				if (copied > 0)
+				{
+					seen.Add(copied);
+				}
+			}
+			var visited = new HashSet<int> { m.Id };
+			var queue = new Queue<Entity>(result.Where(e => e.GetTag(GameTag.MAGNETIC) == 1));
+			while (queue.Count > 0)
+			{
+				int creator = queue.Dequeue().GetTag(GameTag.CREATOR);
+				if (creator <= 0 || !visited.Add(creator))
+				{
+					continue;
+				}
+				foreach (var sub in all.Where(e => e.GetTag(GameTag.ATTACHED) == creator && IsEnchant(e) && e.GetTag(GameTag.MAGNETIC) == 1
+					&& e.GetTag(GameTag.ZONE) != (int)Zone.REMOVEDFROMGAME).OrderBy(e => e.Id))
+				{
+					// Already on the target (the same entity, or a copy the game made of it)?
+					if (!seen.Add(sub.Id) || result.Any(r => r.CardId == sub.CardId && r.GetTag(GameTag.CREATOR) == sub.GetTag(GameTag.CREATOR)))
+					{
+						continue;
+					}
+					result.Add(sub);
+					queue.Enqueue(sub);
+				}
+			}
+			return result;
+		}
+
 		private static Dictionary<string, object> MinionJson(Entity m, List<Entity> all, bool friendly, bool inHand = false)
 		{
 			int T(GameTag t) => m.GetTag(t);
 			// (Enchantments on a card in hand sit in the hand zone too.)
-			var enchantments = all.Where(e => e.GetTag(GameTag.ATTACHED) == m.Id && (e.IsInPlay || inHand && e.IsInHand) && e.GetTag(GameTag.CARDTYPE) == (int)CardType.ENCHANTMENT)
-				.OrderBy(e => e.Id)
+			var enchantments = EnchantmentsOf(m, all, inHand)
 				.Select(e => (object)new Dictionary<string, object>
 				{
 					["originEntityId"] = e.Id,

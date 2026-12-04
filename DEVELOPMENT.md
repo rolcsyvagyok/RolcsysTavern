@@ -108,11 +108,28 @@ it should save re-discovering things from the code.
     summoned, 3670 Magnetized, 3873 Battlecries triggered, 2717 friendly minions died last turn, 2878 Elementals played
     (= FrostlingBonus), 3088 tavern spells, 4468/4469 Volumizer. Goldrinn = `BGS_018pe` + `BG34_Giant_362pe`; Deep Blue
     = `BG26_502pe`; Choral = `BG26_354e` on a board minion (script data 1/2, halved if its creator is golden).
+  - Magnetics (`EnchantmentsOf`): a Magnetic minion leaves a `MAGNETIC` enchantment on its target with CREATOR =
+    the magnetic minion. Magnetics stacked on that minion earlier stay attached to it (off the board), so they are
+    followed recursively (as Firestone does), skipping any the target already has (same id, `COPIED_FROM_ENTITY_ID`,
+    or same card + creator). In fight copies the game re-creates every enchantment on the copy, so those are flat.
   - Hero powers (`HeroPowerJson`): used = `BACON_HERO_POWER_ACTIVATED == 1`, info..info6 = script data 1-6,
     scoreValue1-3, locked = `LOCK_VISUAL`. Embrace Your Rage → card id of the minion it created (CREATOR = hero power),
     Lock and Load → that minion as a whole minion object, Reborn Rites → `CARD_TARGET` when info is 0.
-  - Still not sent: Deathrattles triggered, Tasty Lobster, Mutated Lasher, Golden minions played, hero damage taken
-    (no source found yet). The opponent's counters can only be what their player entity shows us (discards are not shown).
+  - More player tags: 4639 Deathrattles triggered, 4799 golden minions played, 4652 Mrrgltons, 4665 back-to-back,
+    4803 Tasty Lobster, 3491 spells this turn (→ TavernSpellsCastThisTurn), NUM_CARDS_PLAYED_THIS_TURN.
+  - Secrets (`SecretsJson`, `OnSecretPlaced`): sent per player. A fight's copies of a player's secrets are in the
+    SECRET zone only while the fight is being logged (used up before a later read), so `GameTracker` calls
+    `OnSecretPlaced` on every ZONE→SECRET; the owner is the nearest earlier hero with the same CREATOR (copies are
+    built hero, hero power, secrets). Kept per PLAYER_ID for the turn and merged into the capture.
+  - Secret Deity (`BG_OldGod`, every player has one this season): script data 1 = Aberration deaths left before it
+    wakes (4 → 0, reset in the shop). Stored stats are player tags BACON_OLD_GOD_ATTACK/HEALTH, the deity is the game
+    entity's BACON_GLOBAL_OLD_GOD_DBID; all three go onto the secret (script data 2/3/6 and its tags), where the sim
+    reads them.
+  - Duos hand-off: `GameTracker` calls `OnFighterChanged` on BACON_CURRENT_COMBAT_PLAYER_ID; the second board and
+    its secrets are on the table then, before its first attack. The old settle-for-300-ms watch stays as a fallback.
+  - Quests: rewards with script data 1 (`questRewardEntities`), quests in progress (`questEntities`). Trinkets:
+    script data 2, ordered by script data 6.
+  - Still not sent: Mutated Lasher, hero damage taken (no source found yet). The opponent's counters can only be what their player entity shows us (discards are not shown).
   Firestone's reference for all of this: Zero-to-Heroes/hs-game-converter-csharp-port,
   `HearthstoneReplays/Events/Parsers/BattlegroundsPlayerBoardParser.cs` (`BuildGlobalInfo`, hero powers).
   To find a new one: stage the owner's Power.log and grep `TAG_CHANGE Entity=<player name>` or the card name.

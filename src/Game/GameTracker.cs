@@ -433,6 +433,14 @@ namespace RolcsysBGHelper.Game
 			{
 				return;
 			}
+			if (tag == GameTag.ZONE && value == (int)Zone.SECRET)
+			{
+				BattleCapture.OnSecretPlaced(e);
+			}
+			if (tag == GameTag.BACON_CURRENT_COMBAT_PLAYER_ID && e.IsPlayer && value > 0)
+			{
+				BattleCapture.OnFighterChanged();
+			}
 			if (tag == GameTag.STATE && value == (int)State.COMPLETE && e.Id == Game.GameEntity?.Id)
 			{
 				EndGame();

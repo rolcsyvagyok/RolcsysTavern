@@ -2,6 +2,14 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.36
+- Counters: new game-style icons. Each is a medallion with a bevelled gold rim and a glassy centre: violet spark for tavern spells, blue spellbook for spells cast, teal arrows for free refreshes, a gold coin for gold next turn, and card or tribe art for Blood Gem, Growing Ooze and the tribes. Numbers are white with a dark outline, on a dark stone pill with a thin gold edge.
+- Counters: "Spells cast" shows only when a card of yours grows with it (Abyssal Bruiser, Faceless Converter, Fire-Forged Evoker, Photobomber, Spellbound Soul, Ucha the Mighty, Thaumaturgy, Ensorcelled Fungus, Vash'jir Anemone, Spell Siphon), on the board, in hand or as a trinket. Its tooltip names the card.
+- Battle odds count secrets: Akazamzarak's (and any other) secrets and this season's Secret Deity. Before, no secrets were sent at all, so traps never went off and no Deity ever woke up mid-fight. One lost "100%" against Akazamzarak replays as 0% with his two secrets counted; boards with a big Deity went from about 12% to over 99%.
+- Duos: when the other team's second board comes in, the odds are now worked out again straight away. Before, the app waited for the board to settle, and a short fight could be over by then: the odds stayed at "100%" against an empty board.
+- Battle odds also get Deathrattles triggered and golden minions played this game, spells and cards played this turn, Mrrgltons, back-to-back casts, Tasty Lobster, trinket counters and quests in progress.
+- Battle odds with Mechs: a Magnetic minion that had other Magnetics on it before you magnetized it now brings their effects along (Deathrattles, Divine Shield, Reborn...). Before, only the last Magnetic's effect counted, so stacked Mech builds were underrated or overrated, by up to 13 points in a test fight.
+
 ## 2.6.35
 - Battle odds with Aberrations: the simulator now gets how many cards you have discarded this game, the Growing Ooze buff and your spell count. Before they counted as 0, so boards with Tainted Tormentor, Timewarped Converter, Timewarped Replicator, Growing Ooze or Faceless Converter were badly underrated (one of your fights showed 2% to win; with the discards counted it is 77%).
 - Battle odds also get: your Pirate buffs, the Undead Attack bonus, Eternal Knights that died, Beetle, Volumizer, Whelp, Astral Automaton, Flourishing Frostling, Haunted Carapace and San'layn Scribe counters, and gold spent (Malorne). Before, all were 0, so minions summoned during a fight (Undead, Beetles, Whelps, Automatons...) came out too small.
