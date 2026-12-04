@@ -115,7 +115,8 @@ it should save re-discovering things from the code.
   (`GameTracker.OpponentNames`). An unnamed player shows "?". Log lines: "Mapped player id", "found late",
   "Player id scan finished (x/y) ... Unnamed: player N".
 - **Bob's shop**: during the recruit phase the shop minions are the AI side's minions in play
-  (`Tier7Data.ReadOpponentBoard()` while not `InCombat()`), ordered by ZONE_POSITION. Shop tag spots are computed:
+  (`Tier7Data.ReadOpponentBoard()` while not `InCombat()`), ordered by ZONE_POSITION. n counts the tavern spells on offer too
+  (they sit right of the minions; `ShopTagsModule.ShopSpellCount`). Shop tag spots are computed:
   x = centre + (slot - (n-1)/2) * `shopTagStep` * height, tip at `shopTagY` * height (defaults 0.12 / 0.285 are
   estimates; the owner can line them up in Move & resize by dragging a sample tag).
 - **Golden cards**: `Card.GoldenDbfId` (battlegroundsPremiumDbfId); image `{goldenId}_triple.png`.

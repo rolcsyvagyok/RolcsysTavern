@@ -148,7 +148,10 @@ public class ShopTagsModule : Module
 			OnHide();
 			return;
 		}
-		string shown = "shop|" + view + "|" + shop.Count + "|" + string.Join(",", marks.Select(m => m.Slot + m.Label));
+		// The game centres the whole row: Bob's minions and, to their right, the tavern spells on offer. Counting
+		// only the minions put every tag half a slot to the right whenever a spell was in the shop.
+		int cards = shop.Count + ShopSpellCount();
+		string shown = "shop|" + view + "|" + cards + "|" + string.Join(",", marks.Select(m => m.Slot + m.Label));
 		if (shown != shownKey)
 		{
 			Log.Debug("shop: " + string.Join(", ", marks.Select(m => m.Name + " (" + m.Label + ")")) + " for " + pinned.Name);
@@ -157,11 +160,37 @@ public class ShopTagsModule : Module
 			foreach (var m in marks)
 			{
 				var tag = MakeTag(m.Label, m.Key, null);
-				Place(tag, m.Slot, shop.Count);
+				Place(tag, m.Slot, cards);
 				layer.Children.Add(tag);
 			}
 		}
 		layer.Visibility = Visibility.Visible;
+	}
+
+	private static int lastSpells;
+
+	/// <summary>Tavern spells in Bob's shop now (his cards in play that are Battlegrounds spells).</summary>
+	private static int ShopSpellCount()
+	{
+		try
+		{
+			var game = Core.Game;
+			int bob = game?.Opponent?.Id ?? 0;
+			if (bob == 0)
+			{
+				return 0;
+			}
+			return lastSpells = game.Entities.Values.ToList().Count(e =>
+				e.GetTag(HearthDb.Enums.GameTag.CONTROLLER) == bob
+				&& e.GetTag(HearthDb.Enums.GameTag.ZONE) == (int)HearthDb.Enums.Zone.PLAY
+				&& (e.GetTag(HearthDb.Enums.GameTag.CARDTYPE) == (int)HearthDb.Enums.CardType.BATTLEGROUND_SPELL
+					|| e.GetTag(HearthDb.Enums.GameTag.CARDTYPE) == (int)HearthDb.Enums.CardType.SPELL));
+		}
+		catch (InvalidOperationException)
+		{
+			// (The entity list changed while it was read: keep the last count.)
+			return lastSpells;
+		}
 	}
 
 	/// <summary>Puts a tag above shop slot <paramref name="slot"/> of <paramref name="count"/>: centred on it, its point at the minion's top.</summary>

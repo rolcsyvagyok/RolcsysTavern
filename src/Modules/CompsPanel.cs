@@ -860,6 +860,19 @@ public class CompsPanel
 		return searchField;
 	}
 
+	/// <summary>
+	/// What the picker says when a search finds nothing to add. Minions already in the comp are left out of the
+	/// pool, so a search for one of them used to say "no minion matches" as if the search were broken.
+	/// </summary>
+	private string NoMatchText(CompGuideInfo comp)
+	{
+		var already = comp.CoreCards.Concat(comp.AddonCards).Concat(comp.MineCards)
+			.Where(c => Matches(c.Name, pickQuery)).Select(c => c.Name).Distinct().ToList();
+		return already.Count > 0
+			? "Already in this comp: " + string.Join(", ", already) + "."
+			: "No minion in this game matches \"" + pickQuery + "\".";
+	}
+
 	/// <summary>Empties the search box and gives the keyboard back to the game.</summary>
 	private void ClearSearch()
 	{
@@ -950,7 +963,7 @@ public class CompsPanel
 		{
 			box.Children.Add(new TextBlock
 			{
-				Text = searching ? "No minion in this game matches \"" + pickQuery + "\"." : "No other minions of this tier in this game.",
+				Text = searching ? NoMatchText(comp) : "No other minions of this tier in this game.",
 				FontSize = 11.0,
 				Foreground = Muted,
 				TextWrapping = TextWrapping.Wrap,

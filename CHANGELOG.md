@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.29
+- Shop tags: fixed tags sitting half a slot to the right when Bob's shop also offered a tavern spell.
+- Comps search: searching for a minion that is already in the comp now says so, instead of "no minion matches".
+
 ## 2.6.28
 - Comps: fixed clicks in the comps panel (adding minions, opening the pool) not working after you had used the search box.
 - Comps: minions you add go to the comp's own "My minions" list, with no key/add-on choice. In Bob's shop they get a "Mine" tag.
