@@ -12,7 +12,7 @@
     <StartupObject>RolcsysBGHelper.App.Program</StartupObject>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>2.6.25</Version>
+    <Version>2.6.26</Version>
     <AssemblyVersion>2.4.0.0</AssemblyVersion>
     <FileVersion>2.4.0.0</FileVersion>
     <ApplicationIcon>src\Resources\app.ico</ApplicationIcon>
@@ -22,7 +22,7 @@
     <Description>Bob's Grotto</Description>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- installer/ holds BepInEx's own mscorlib/System copies for Hearthstone: keep them out of the build -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);installer/**;licenses/**;dist/**;out/**;App/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);installer/**;licenses/**;dist/**;out/**;App/**;tools/**</DefaultItemExcludes>
     <NoWarn>$(NoWarn);CS8632;CS0618;CS0162;CS0168;CS0219;CS0414;CS0649;CS1998</NoWarn>
   </PropertyGroup>
   <ItemGroup>

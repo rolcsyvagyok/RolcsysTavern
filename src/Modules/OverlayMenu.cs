@@ -334,45 +334,32 @@ public class OverlayMenu
 		Settings instance = Settings.Instance;
 		items.Children.Clear();
 		items.Children.Add(MoveButton(instance.editOverlays));
-		items.Children.Add(Section("IN GAME"));
-		items.Children.Add(Tiles(
-			Tile("Player MMRs", instance.showTileLabels, on => Settings.Instance.showTileLabels = on),
-			Tile("Player levels", instance.showTierBadges, on => Settings.Instance.showTierBadges = on),
-			Tile("Tribes", instance.showTribes, on => Settings.Instance.showTribes = on, "Tribes"),
-			Tile("Anomaly", instance.showAnomaly, on => Settings.Instance.showAnomaly = on, "Tribes"),
-			Tile("Dark Gifts", instance.showDarkGiftCounter, on => Settings.Instance.showDarkGiftCounter = on, "Dark Gift counter"),
-			Tile("Enemy boards", instance.showOpponentBoards, on => Settings.Instance.showOpponentBoards = on, "Opponent boards"),
-			Tile("Battle odds", instance.showBattleSim, on => Settings.Instance.showBattleSim = on, "Battle odds"),
-			Tile("Minion list", instance.showMinionTiers, on => Settings.Instance.showMinionTiers = on, "Minion tiers"),
-			Tile("Turn counter", instance.showTurnCounter, on => Settings.Instance.showTurnCounter = on, "Minion tiers"),
-			Tile("Odds always open", instance.battleSimAlwaysOpen, on => Settings.Instance.battleSimAlwaysOpen = on, "Battle odds")));
-		var panels = new System.Collections.Generic.List<FrameworkElement>
+		// The on/off tiles come from Hiding.Items (shared with the Hide chips in Move & resize and "Hide all").
+		if (Hiding.AllHidden && Hiding.Hidden().Count == 0)
 		{
-			Tile("Top comps", instance.showCompsPanel, on => Settings.Instance.showCompsPanel = on, "Top compositions"),
-			Tile("Shop tags", instance.showShopTags, on => Settings.Instance.showShopTags = on, ShopTagsModule.OverlayName),
-			Tile("Scam", instance.showScam, on => Settings.Instance.showScam = on, ScamModule.OverlayName),
-			Tile("Counters", instance.showCounters, on => Settings.Instance.showCounters = on, CountersModule.OverlayName),
-			Tile("Match history", instance.sessionWindowOpen, delegate(bool on)
-			{
-				Settings.Instance.sessionWindowOpen = on;
-				if (on)
-				{
-					SessionModule.OpenRequested = true;
-				}
-				else
-				{
-					SessionModule.CloseRequested = true;
-				}
-			}, "Match history")
-		};
-		if (Core.Game.IsBattlegroundsDuosMatch || SessionData.CurrentDuos)
-		{
-			panels.Add(Tile("Team MMR", instance.showTeamPanel, on => Settings.Instance.showTeamPanel = on, "Team MMR"));
-			panels.Add(Tile("Partner gifts", instance.showPartnerGifts, on => Settings.Instance.showPartnerGifts = on, "Partner's Dark Discovery"));
+			instance.hideAllRestore = "";
 		}
+		bool duos = Hiding.Duos;
+		var inGame = new System.Collections.Generic.List<FrameworkElement>();
+		var panels = new System.Collections.Generic.List<FrameworkElement>();
+		foreach (var item in Hiding.Items)
+		{
+			if (item.DuosOnly && !duos)
+			{
+				continue;
+			}
+			var h = item;
+			(item.InGameSection ? inGame : panels).Add(Tile(item.Label, item.Get(), on => h.Set(on), item.Overlay));
+		}
+		inGame.Add(Tile("Odds always open", instance.battleSimAlwaysOpen, on => Settings.Instance.battleSimAlwaysOpen = on, "Battle odds"));
+		items.Children.Add(Section("IN GAME"));
+		items.Children.Add(Tiles(inGame.ToArray()));
 		items.Children.Add(Section("PANELS"));
 		items.Children.Add(Tiles(panels.ToArray()));
-		var actions = new UniformGrid { Columns = 3, Margin = new Thickness(0.0, 10.0, 0.0, 0.0) };
+		var actions = new UniformGrid { Columns = 4, Margin = new Thickness(0.0, 10.0, 0.0, 0.0) };
+		actions.Children.Add(Hiding.AllHidden
+			? SmallButton("\uE890", "Show all", "Bring back the overlays that Hide all hid", Hiding.ShowAll)
+			: SmallButton("\uE711", "Hide all", "Hide every overlay at once (Show all brings back the same ones). Only this \u2699 button stays.", Hiding.HideAll));
 		actions.Children.Add(SmallButton("\uE72C", "Reset", "Put every overlay back where it started", ResetPositions));
 		actions.Children.Add(SmallButton("\uE9D2", "Stats", "Open the stats page", () => StatsPage.Open()));
 		actions.Children.Add(SmallButton("\uE713", "Settings", "Look, sizes and everything else", () => ToolsWindow.ShowWindow()));
@@ -418,8 +405,13 @@ public class OverlayMenu
 		};
 		b.MouseEnter += delegate { b.Opacity = 0.85; };
 		b.MouseLeave += delegate { b.Opacity = 1.0; };
-		b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+		b.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
 		{
+			if (!ClickOk())
+			{
+				e.Handled = true;
+				return;
+			}
 			bool on = !Settings.Instance.editOverlays;
 			Settings.Instance.editOverlays = on;
 			Settings.Save();
@@ -485,8 +477,13 @@ public class OverlayMenu
 				EditMode.Highlighted = null;
 			}
 		};
-		tile.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+		tile.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
 		{
+			if (!ClickOk())
+			{
+				e.Handled = true;
+				return;
+			}
 			value = !value;
 			Paint();
 			try
@@ -499,6 +496,13 @@ public class OverlayMenu
 				Log.Core.Error("menu: '" + label + "' failed", ex);
 			}
 			Log.Core.Info("menu: " + label + " " + (value ? "on" : "off"));
+			// Switching the last hidden overlay back on ends "Hide all" (the button turns back into Hide all).
+			if (value && Hiding.AllHidden && Hiding.Hidden().Count == 0)
+			{
+				Settings.Instance.hideAllRestore = "";
+				Settings.Save();
+				Build();
+			}
 			e.Handled = true;
 		};
 		return tile;
@@ -536,8 +540,13 @@ public class OverlayMenu
 		};
 		b.MouseEnter += delegate { b.Background = RowHover; };
 		b.MouseLeave += delegate { b.Background = TileOff; };
-		b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+		b.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
 		{
+			if (!ClickOk())
+			{
+				e.Handled = true;
+				return;
+			}
 			Close();
 			try
 			{
@@ -669,8 +678,13 @@ public class OverlayMenu
 				}
 			};
 		}
-		border.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+		border.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
 		{
+			if (!ClickOk())
+			{
+				e.Handled = true;
+				return;
+			}
 			value = !value;
 			Paint();
 			try
@@ -701,8 +715,13 @@ public class OverlayMenu
 			FontSize = 12.0,
 			Foreground = TextBrush
 		});
-		border.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+		border.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
 		{
+			if (!ClickOk())
+			{
+				e.Handled = true;
+				return;
+			}
 			Close();
 			try
 			{
@@ -736,6 +755,22 @@ public class OverlayMenu
 			row.Background = Brushes.Transparent;
 		};
 		return row;
+	}
+
+	private static DateTime lastClick = DateTime.MinValue;
+
+	/// <summary>
+	/// Menu clicks act on mouse-down (mouse-up was sometimes lost over the game), with a 400 ms repeat guard.
+	/// (The ⚙ button itself still opens on mouse-up: pressing it starts a drag in Move &amp; resize.)
+	/// </summary>
+	private static bool ClickOk()
+	{
+		if ((DateTime.Now - lastClick).TotalMilliseconds < 400.0)
+		{
+			return false;
+		}
+		lastClick = DateTime.Now;
+		return true;
 	}
 
 	private static Brush Frozen(Color c)

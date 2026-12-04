@@ -24,6 +24,30 @@ public static class EditMode
 		public Border Box;
 
 		public TextBlock Note;
+
+		/// <summary>The name tag above the outline's top-left corner.</summary>
+		public Border Tag;
+
+		/// <summary>The "Hide" chip on the outline's top-right corner (null until needed).</summary>
+		public Border HideChip;
+	}
+
+	/// <summary>The bar's "Hidden:" row (chips that bring a hidden overlay back) and what it shows now.</summary>
+	private static WrapPanel hiddenRow;
+
+	private static string hiddenKey;
+
+	private static DateTime lastClick = DateTime.MinValue;
+
+	/// <summary>Overlay clicks act on mouse-down (mouse-up was sometimes lost over the game), with a repeat guard.</summary>
+	private static bool ClickOk()
+	{
+		if ((DateTime.Now - lastClick).TotalMilliseconds < 400.0)
+		{
+			return false;
+		}
+		lastClick = DateTime.Now;
+		return true;
 	}
 
 	private static readonly Brush BoxFill = Theme.Frozen(Color.FromArgb(72, 60, 120, 216));
@@ -348,6 +372,10 @@ public static class EditMode
 			{
 				layer?.Children.Remove(entry.Box);
 			}
+			if (entry.HideChip != null)
+			{
+				Core.OverlayCanvas.Children.Remove(entry.HideChip);
+			}
 			entries.Remove(entry);
 		}
 	}
@@ -365,6 +393,13 @@ public static class EditMode
 			{
 				bar.Visibility = Visibility.Collapsed;
 			}
+			foreach (Entry e in entries)
+			{
+				if (e.HideChip != null)
+				{
+					e.HideChip.Visibility = Visibility.Collapsed;
+				}
+			}
 			return;
 		}
 		Build();
@@ -375,10 +410,14 @@ public static class EditMode
 		{
 			if (entry.Box == null)
 			{
-				entry.Box = MakeBox(entry.Name, out entry.Note);
+				entry.Box = MakeBox(entry.Name, out entry.Note, out entry.Tag);
 				layer.Children.Add(entry.Box);
 			}
 			FrameworkElement element = entry.Element;
+			if (entry.HideChip != null)
+			{
+				entry.HideChip.Visibility = Visibility.Collapsed;
+			}
 			if ((!flag && entry.Name != Highlighted) || !element.IsVisible || element.ActualWidth <= 0.0)
 			{
 				entry.Box.Visibility = Visibility.Collapsed;
@@ -399,6 +438,29 @@ public static class EditMode
 			Canvas.SetLeft(entry.Box, rect.X - 3.0);
 			Canvas.SetTop(entry.Box, rect.Y - 3.0);
 			entry.Box.Visibility = Visibility.Visible;
+			// "Hide" chip above the outline's top-right corner (not for the ⚙ button: it is the way back).
+			if (flag && Hiding.ForOverlay(entry.Name).Count > 0)
+			{
+				if (entry.HideChip == null)
+				{
+					entry.HideChip = MakeHideChip(entry.Name);
+				}
+				entry.HideChip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+				double cw = entry.HideChip.DesiredSize.Width, ch = entry.HideChip.DesiredSize.Height;
+				// Right-aligned with the box, but never over the name tag (small boxes: MMR badges, Dark Gifts).
+				double tagRight = rect.X - 4.0 + (entry.Tag?.ActualWidth ?? 0.0);
+				double x = Math.Max(rect.Right + 4.0 - cw, tagRight + 4.0);
+				double y = rect.Y - 3.0 - ch;
+				if (y < 0.0)
+				{
+					// Box at the top edge (battle odds, minion list): no room above, so inside its top-right corner.
+					y = rect.Y + 2.0;
+					x = rect.Right - 2.0 - cw;
+				}
+				Canvas.SetLeft(entry.HideChip, Math.Max(0.0, Math.Min(Core.OverlayWindow.ViewWidth - cw, x)));
+				Canvas.SetTop(entry.HideChip, Math.Max(0.0, y));
+				entry.HideChip.Visibility = Visibility.Visible;
+			}
 		}
 		if (flag && active != null && DateTime.Now < activeUntil)
 		{
@@ -429,6 +491,7 @@ public static class EditMode
 			bar.Visibility = Visibility.Collapsed;
 			return;
 		}
+		UpdateHiddenRow();
 		bar.Visibility = Visibility.Visible;
 		bar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
 		Canvas.SetLeft(bar, (Core.OverlayWindow.ViewWidth - bar.DesiredSize.Width) / 2.0);
@@ -451,6 +514,134 @@ public static class EditMode
 		foreach (Entry entry in entries)
 		{
 			entry.Box = null;
+			if (entry.HideChip != null)
+			{
+				Core.OverlayCanvas.Children.Remove(entry.HideChip);
+				entry.HideChip = null;
+			}
+		}
+		hiddenRow = null;
+		hiddenKey = null;
+	}
+
+	private static Border MakeHideChip(string name)
+	{
+		var text = new StackPanel { Orientation = Orientation.Horizontal };
+		text.Children.Add(new TextBlock
+		{
+			// (Segoe MDL2's ✕, the comps panel's hide icon too; the "Hide" eye  is missing from Windows 10's font.)
+			Text = "",
+			FontFamily = Theme.GlyphFont,
+			FontSize = 11.0,
+			Foreground = Brushes.White,
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(0.0, 1.0, 5.0, 0.0)
+		});
+		text.Children.Add(new TextBlock
+		{
+			Text = "Hide",
+			FontFamily = Theme.Ui,
+			FontSize = 11.0,
+			FontWeight = FontWeights.SemiBold,
+			Foreground = Brushes.White,
+			VerticalAlignment = VerticalAlignment.Center
+		});
+		var chip = new Border
+		{
+			Background = TagFill,
+			BorderBrush = BoxLine,
+			BorderThickness = new Thickness(1.0),
+			Padding = new Thickness(6.0, 1.0, 7.0, 2.0),
+			Cursor = Cursors.Hand,
+			Child = text,
+			ToolTip = "Hide " + string.Join(" and ", Hiding.ForOverlay(name).Select(i => i.Label)) + " (bring it back from \"Hidden\" in this bar, or the ⚙ menu)",
+			Visibility = Visibility.Collapsed
+		};
+		chip.MouseEnter += delegate { chip.Background = HideHover; };
+		chip.MouseLeave += delegate { chip.Background = TagFill; };
+		chip.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
+		{
+			e.Handled = true;
+			if (ClickOk())
+			{
+				Hiding.HideOverlay(name);
+				chip.Visibility = Visibility.Collapsed;
+			}
+		};
+		Core.OverlayCanvas.Children.Add(chip);
+		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)chip, true);
+		Panel.SetZIndex(chip, 1094);
+		return chip;
+	}
+
+	private static readonly Brush HideHover = Theme.Frozen(Color.FromArgb(240, 196, 52, 72));
+
+	/// <summary>The bar's "Hidden:" row: one chip per hidden overlay; a click brings it back.</summary>
+	private static void UpdateHiddenRow()
+	{
+		if (hiddenRow == null)
+		{
+			return;
+		}
+		var hidden = Hiding.Hidden();
+		string key = string.Join("|", hidden.Select(h => h.Label));
+		if (key == hiddenKey)
+		{
+			return;
+		}
+		hiddenKey = key;
+		hiddenRow.Children.Clear();
+		hiddenRow.Visibility = hidden.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+		if (hidden.Count == 0)
+		{
+			return;
+		}
+		hiddenRow.Children.Add(new TextBlock
+		{
+			Text = "Hidden:",
+			FontFamily = Theme.Ui,
+			FontSize = 13.0,
+			Foreground = Theme.Muted,
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(0.0, 3.0, 4.0, 3.0)
+		});
+		foreach (var item in hidden)
+		{
+			var h = item;
+			var chip = new Border
+			{
+				Padding = new Thickness(8.0, 2.0, 9.0, 3.0),
+				Margin = new Thickness(3.0),
+				CornerRadius = new CornerRadius(10.0),
+				Background = Theme.Frozen(Color.FromArgb(90, 0, 0, 0)),
+				BorderBrush = Theme.Gold,
+				BorderThickness = new Thickness(1.0),
+				Cursor = Cursors.Hand,
+				ToolTip = "Show " + h.Label + " again",
+				Child = new TextBlock
+				{
+					Text = "+ " + h.Label,
+					FontFamily = Theme.Ui,
+					FontSize = 12.0,
+					Foreground = Theme.Text
+				}
+			};
+			chip.MouseEnter += delegate { chip.Opacity = 0.8; };
+			chip.MouseLeave += delegate { chip.Opacity = 1.0; };
+			chip.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
+			{
+				e.Handled = true;
+				if (ClickOk())
+				{
+					Hiding.Set(h, true, "Move & resize Hidden row");
+					if (Hiding.Hidden().Count == 0)
+					{
+						Settings.Instance.hideAllRestore = "";
+						Settings.Save();
+					}
+				}
+			};
+			hiddenRow.Children.Add(chip);
 		}
 	}
 
@@ -501,7 +692,7 @@ public static class EditMode
 				}
 			});
 			stackPanel.Children.Add(stackPanel2);
-			string[] array = new string[2] { "Drag a blue box to move it, scroll over it to resize.", "Pink lines show when things line up." };
+			string[] array = new string[3] { "Drag a blue box to move it, scroll over it to resize.", "Pink lines show when things line up.", "\"Hide\" on a box hides it; click it under Hidden to bring it back." };
 			foreach (string text in array)
 			{
 				stackPanel.Children.Add(new TextBlock
@@ -546,13 +737,27 @@ public static class EditMode
 			{
 				done.Opacity = 1.0;
 			};
-			done.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+			done.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
 			{
+				if (!ClickOk())
+				{
+					e.Handled = true;
+					return;
+				}
 				Settings.Instance.editOverlays = false;
 				Settings.Save();
 				Log.Core.Info("overlay edit mode off (Done)");
 				e.Handled = true;
 			};
+			hiddenRow = new WrapPanel
+			{
+				HorizontalAlignment = HorizontalAlignment.Center,
+				MaxWidth = 560.0,
+				Margin = new Thickness(0.0, 10.0, 0.0, 0.0),
+				Visibility = Visibility.Collapsed
+			};
+			hiddenKey = null;
+			stackPanel.Children.Add(hiddenRow);
 			stackPanel.Children.Add(done);
 			Border content = new Border
 			{
@@ -571,7 +776,7 @@ public static class EditMode
 		}
 	}
 
-	private static Border MakeBox(string name, out TextBlock note)
+	private static Border MakeBox(string name, out TextBlock note, out Border tag)
 	{
 		note = new TextBlock
 		{
@@ -581,9 +786,10 @@ public static class EditMode
 			Foreground = Brushes.White,
 			Background = GuideBrush,
 			Padding = new Thickness(5.0, 1.0, 5.0, 2.0),
+			// Below the box: the top-right corner holds the "Hide" chip.
 			HorizontalAlignment = HorizontalAlignment.Right,
-			VerticalAlignment = VerticalAlignment.Top,
-			Margin = new Thickness(0.0, -20.0, -1.0, 0.0),
+			VerticalAlignment = VerticalAlignment.Bottom,
+			Margin = new Thickness(0.0, 0.0, -1.0, -20.0),
 			Visibility = Visibility.Collapsed
 		};
 		Border element = new Border
@@ -602,6 +808,7 @@ public static class EditMode
 				Foreground = Brushes.White
 			}
 		};
+		tag = element;
 		Path element2 = new Path
 		{
 			Data = Geometry.Parse("M 12,0 L 12,12 L 0,12 Z"),

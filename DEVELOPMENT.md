@@ -64,6 +64,9 @@ it should save re-discovering things from the code.
   `Settings.cs` that resets `xLeft/xTop` (see `scamLayout`, `countersLayout`, `dockLayout`).
 - **Blockers**: `OverlayLayout.SetBlocker(owner, area, affects)` hides panels covered by an open panel (minion list
   hides what it covers; comps hide Scam/Counters). Faded panels get `IsHitTestVisible=false` so they can't eat clicks.
+- **Hiding overlays**: `Hiding.Items` (`src/Modules/Hiding.cs`) is the one list of what can be hidden (label,
+  Move & resize name, show setting). The ⚙ menu tiles, the "Hide" chips on Move & resize boxes, the bar's "Hidden"
+  row and "Hide all"/"Show all" (setting `hideAllRestore` = the labels it hid) all use it. New overlay: add it there.
 - **Theme brushes**: never put `Theme.*` brushes into styles/templates/setters (that freezes them and theme switching
   breaks). Assign them in code. `Theme.Set` skips frozen brushes and logs "locked colour <name>".
 - **Clicks in the overlay** act on mouse-down outside edit mode (mouse-up was sometimes lost over the game), with a

@@ -2,6 +2,11 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.26
+- Hide any overlay right where it is: in Move & resize every box has a "Hide" button on its top-right corner. Hidden overlays are listed under "Hidden" in the Move & resize bar; click one to bring it back (the ⚙ menu tiles still work too).
+- "Hide all" in the ⚙ menu clears the screen in one click, leaving only the ⚙ button. "Show all" brings back exactly the overlays it hid.
+- Fixed: building the app from source failed because of the build-check tools added in 2.6.24.
+
 ## 2.6.25
 - Pin a comp (the pin on its row in the comps panel): it goes to the top of the list for this game, also when the panel is folded.
 - Edit a comp from the panel: ✕ takes a minion out, "+ Add minions" opens this lobby's minion pool by tavern tier; click one to add it as a key minion or an add-on (saved in your comps list).

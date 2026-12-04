@@ -40,6 +40,9 @@ public class Settings
 
 	public bool editOverlays;
 
+	/// <summary>After "Hide all": the overlays it hid ("|"-separated menu labels), so "Show all" brings back only those.</summary>
+	public string hideAllRestore = "";
+
 	public bool showTeamPanel = true;
 
 	public bool showTribes = true;
