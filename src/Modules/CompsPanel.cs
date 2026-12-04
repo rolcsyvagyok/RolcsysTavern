@@ -102,6 +102,13 @@ public class CompsPanel
 
 	private List<BoardMinion> lastBoard = new List<BoardMinion>();
 
+	/// <summary>
+	/// Minions we have (board and hand), by dbf id: a comp's minion gets its tick when it is here. A bought minion
+	/// lands in the hand first; before, only the board counted, and the panel only redrew when the number of
+	/// core minions on the board changed, so a gained add-on or "my minion" stayed unticked.
+	/// </summary>
+	private HashSet<int> owned = new HashSet<int>();
+
 	public CompsPanel()
 	{
 		subtitle = new TextBlock
@@ -192,6 +199,7 @@ public class CompsPanel
 		lastStats = lobbyStats;
 		lastBoard = board ?? new List<BoardMinion>();
 		board = lastBoard;
+		owned = new HashSet<int>(board.Select(m => m.Dbf).Concat(inGame ? Tier7Data.ReadHandMinionDbfs() : Enumerable.Empty<int>()));
 		// Size changed in the app window: apply it now.
 		if (Math.Abs(scale.ScaleX - Settings.Instance.compsScale) > 0.001)
 		{
@@ -283,7 +291,7 @@ public class CompsPanel
 		{
 			shown.Add(best);
 		}
-		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickQuery + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count + "|" + Settings.Instance.trackScam;
+		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickQuery + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count + "|" + Settings.Instance.trackScam + "|" + string.Join(",", owned.OrderBy(d => d));
 		if (text != shownKey)
 		{
 			shownKey = text;
@@ -442,7 +450,7 @@ public class CompsPanel
 		int num2 = 0;
 		try
 		{
-			num2 = comp.CoreCards?.Count((GuideCard c) => c != null && !c.InLobby(lobbyRaces) && !board.Any((BoardMinion m) => m.Dbf == c.Dbf)) ?? 0;
+			num2 = comp.CoreCards?.Count((GuideCard c) => c != null && !c.InLobby(lobbyRaces) && !owned.Contains(c.Dbf)) ?? 0;
 		}
 		catch
 		{
@@ -616,7 +624,7 @@ public class CompsPanel
 			{
 				return;
 			}
-			int num = cards.Count((GuideCard c) => board.Any((BoardMinion m) => m.Dbf == c.Dbf));
+			int num = cards.Count((GuideCard c) => owned.Contains(c.Dbf));
 			box.Children.Add(new TextBlock
 			{
 				Text = $"{title}  {num}/{cards.Count}",
@@ -635,7 +643,7 @@ public class CompsPanel
 					? new TextBlock { Text = "Scam", FontSize = 9.5, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4.0, 0.0, 4.0, 0.0), ToolTip = "In \"My minions\" while Track scam is on (not saved)" }
 					: ActGlyph("✕", "del:" + comp.Name + ":" + card.Dbf, () => Edited(ManualComps.RemoveMinion(comp.Name, card.Name)),
 					"Take " + card.Name + " out of this comp");
-				box.Children.Add(CardRow(card, board.Any((BoardMinion m) => m.Dbf == card.Dbf), card.InLobby(lobbyRaces), remove));
+				box.Children.Add(CardRow(card, owned.Contains(card.Dbf), card.InLobby(lobbyRaces), remove));
 			}
 		}
 	}

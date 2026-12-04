@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.34
+- Comps: a minion of the comp you have gets its tick straight away, also when it is still in your hand and when it is an add-on or one of My minions (before, only minions on the board counted, and add-ons and My minions sometimes stayed unticked).
+
 ## 2.6.33
 - Tracking switch: a third bigger, and it sits just below the leaderboard, lined up with it, whatever the window size (it could drift to the right in wide windows).
 - Counters: Growing Ooze. Once you have discarded one (or have one in hand), the counter shows what the next discard gives your minions and Deity (+2/+1 more for each one discarded this game); hover it for how many you have discarded.

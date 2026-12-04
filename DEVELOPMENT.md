@@ -110,6 +110,8 @@ it should save re-discovering things from the code.
   then written even when empty), never to key/add-on: the owner asked for no choice. Shop tag label "Mine".
   The comps list's `ScrollViewer` must stay `Focusable = false`: once the overlay can be active (typing), a
   focusable one swallows every mouse-down and the panel's clicks die.
+  Ticks (and their "n/m" counts) use `CompsPanel.owned`: board + hand minions (`Tier7Data.ReadHandMinionDbfs`),
+  and the redraw key includes that set, so any gained or lost minion redraws (the key had only core-on-board counts).
 - **Game memory** (`Memory.Image()`): connects in the background (it takes seconds); callers get null until then,
   exactly as when the game is not running, so every reader must try again later. Never connect on the UI thread.
 - **Player names for MMR** (`MmrTracker.ScanPlayerIds`): names come from game memory (`m_playerInfoMap`), and some

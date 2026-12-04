@@ -409,6 +409,37 @@ public static class Tier7Data
 		return ReadMinions((game != null) ? game.Player : null);
 	}
 
+	/// <summary>The minions in our hand (a bought minion lands there first), by their normal (non-golden) dbf id.</summary>
+	public static List<int> ReadHandMinionDbfs()
+	{
+		var list = new List<int>();
+		try
+		{
+			var hand = Core.Game?.Player?.Hand?.ToList();
+			if (hand == null)
+			{
+				return list;
+			}
+			foreach (Entity e in hand)
+			{
+				if (string.IsNullOrEmpty(e.CardId) || !e.IsMinion)
+				{
+					continue;
+				}
+				Card card = Database.GetCardFromId(NormalId(e.CardId));
+				if (card != null && card.DbfId != 0)
+				{
+					list.Add(card.DbfId);
+				}
+			}
+		}
+		catch (InvalidOperationException)
+		{
+			// (The entity list changed while it was read.)
+		}
+		return list;
+	}
+
 	public static List<BoardMinion> ReadOpponentBoard()
 	{
 		GameV2 game = Core.Game;
