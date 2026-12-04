@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.30
+- Scam: a "Track scam" button beside Bob's shop (shop phase only): one click puts a star on the lobby's scam minions in the shop, also with no comp pinned. Off by default. The Scam panel's title bar has the same button ("Track"). Move or hide the button in Move & resize.
+- Shop tags: one gold star marker for every minion worth buying (key, add-on, your own minions, tracked scam), easy to spot whatever theme you use.
+
 ## 2.6.29
 - Shop tags: fixed tags sitting half a slot to the right when Bob's shop also offered a tavern spell.
 - Comps search: searching for a minion that is already in the comp now says so, instead of "no minion matches".

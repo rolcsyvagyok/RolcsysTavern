@@ -58,6 +58,7 @@ public class BGCompanionPlugin
 		modules.Add(new SessionModule());
 		modules.Add(new Tier7Module());
 		modules.Add(new ShopTagsModule());
+		modules.Add(new TrackButtonModule());
 		modules.Add(new OpponentBoardsModule());
 		modules.Add(new MinionTiersModule());
 		modules.Add(new BattleSimModule());

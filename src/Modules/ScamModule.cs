@@ -66,7 +66,11 @@ public class ScamModule : Module
 		list = new StackPanel { Margin = new Thickness(6.0) };
 		// ✕ in the header hides the list (like the comps panel's); it comes back from the ⚙ menu.
 		Grid hide = Hiding.HeaderButton(OverlayName, () => OnHide());
-		FrameworkElement frame = Theme.Frame("Scam", list, out header, hide, 250.0);
+		// "Track" next to the ✕: these minions get the shop tags' gold star in Bob's shop.
+		var headerRight = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+		headerRight.Children.Add(TrackButton());
+		headerRight.Children.Add(hide);
+		FrameworkElement frame = Theme.Frame("Scam", list, out header, headerRight, 250.0);
 		header.ToolTip = "Minions in this lobby that destroy what they hit (Venomous, Poisonous, Leeroy...). Drag to move, scroll to resize in Move & resize mode.";
 		root = new Border { Background = Brushes.Transparent, Child = frame, LayoutTransform = scale, Visibility = Visibility.Collapsed };
 		header.MouseLeftButtonDown += OnDown;
@@ -79,6 +83,67 @@ public class ScamModule : Module
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
 		Panel.SetZIndex(root, 1000);
 		EditMode.Register(root, OverlayName);
+	}
+
+	private static DateTime lastTrackClick = DateTime.MinValue;
+
+	/// <summary>Raised when Track is switched, so every Track button (Scam panel, the one by Bob's shop) repaints.</summary>
+	private static event Action TrackChanged;
+
+	/// <summary>
+	/// The Track toggle: off = a dark pill with an outlined star; on = filled in the shop tags' gold
+	/// ("Tracking"). Acts on mouse-down (mouse-up was sometimes lost over the game); doesn't start a header drag.
+	/// Used in the Scam panel's title bar and by <see cref="TrackButtonModule"/> beside Bob's shop.
+	/// </summary>
+	internal static FrameworkElement TrackButton(string offText = "Track", string onText = "Tracking")
+	{
+		var gold = Theme.Frozen(ShopTagsModule.TagColor);
+		var ink = Theme.Frozen(Color.FromRgb(24, 18, 8));
+		var icon = new TextBlock { FontFamily = Theme.GlyphFont, FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 4, 0) };
+		var label = new TextBlock { FontFamily = Theme.Ui, FontSize = 11.0, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+		var row = new StackPanel { Orientation = Orientation.Horizontal };
+		row.Children.Add(icon);
+		row.Children.Add(label);
+		var button = new Border
+		{
+			Child = row,
+			CornerRadius = new CornerRadius(9.0),
+			BorderThickness = new Thickness(1.0),
+			Padding = new Thickness(7.0, 1.0, 8.0, 2.0),
+			Margin = new Thickness(0, 0, 6, 0),
+			VerticalAlignment = VerticalAlignment.Center,
+			Cursor = Cursors.Hand
+		};
+		bool hover = false;
+		Paint();
+		button.MouseEnter += delegate { hover = true; Paint(); };
+		button.MouseLeave += delegate { hover = false; Paint(); };
+		button.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
+		{
+			e.Handled = true;
+			if ((DateTime.Now - lastTrackClick).TotalMilliseconds < 400.0)
+			{
+				return;
+			}
+			lastTrackClick = DateTime.Now;
+			Settings.Instance.trackScam = !Settings.Instance.trackScam;
+			Settings.Save();
+			TrackChanged?.Invoke();
+			BGCompanion.Log.Tier7.Info("scam minions " + (Settings.Instance.trackScam ? "tagged in Bob's shop (Track on)" : "no longer tagged in the shop (Track off)"));
+		};
+		button.Loaded += delegate { TrackChanged -= Paint; TrackChanged += Paint; Paint(); };
+		button.Unloaded += delegate { TrackChanged -= Paint; };
+		return button;
+		void Paint()
+		{
+			bool on = Settings.Instance.trackScam;
+			label.Text = on ? onText : offText;
+			icon.Text = on ? "" : "";
+			icon.Foreground = label.Foreground = on ? ink : hover ? gold : Theme.Text;
+			button.Background = on ? gold : Theme.Frozen(Color.FromArgb(208, 28, 32, 34));
+			button.BorderBrush = on || hover ? gold : Theme.Line;
+			button.ToolTip = on ? "Scam minions get a star in Bob's shop. Click to stop." : "Put a star on these minions in Bob's shop";
+		}
 	}
 
 	protected override void OnStop()

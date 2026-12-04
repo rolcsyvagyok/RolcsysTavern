@@ -53,6 +53,18 @@ public class Settings
 	/// <summary>The "Scam" panel: Venomous / Poisonous / Leeroy minions in the lobby.</summary>
 	public bool showScam = true;
 
+	/// <summary>"Track" (Scam panel, or the "Track scam" button by Bob's shop): the lobby's scam minions get a star in Bob's shop. Off by default.</summary>
+	public bool trackScam;
+
+	/// <summary>The "Track scam" button beside Bob's shop (shop phase only), its spot and size.</summary>
+	public bool showTrackButton = true;
+
+	public double trackButtonLeft = -1.0;
+
+	public double trackButtonTop = -1.0;
+
+	public double trackButtonScale = 1.0;
+
 	public double scamLeft = -1.0;
 
 	public double scamTop = -1.0;

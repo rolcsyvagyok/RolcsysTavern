@@ -94,7 +94,7 @@ public class ShopTagsModule : Module
 				layer.Children.Clear();
 				for (int i = 0; i < PreviewCount; i++)
 				{
-					var tag = MakeTag(i == 3 ? "Key" : "Add-on", i == 3, OverlayName + ": drag to line up with Bob's minions, scroll to resize");
+					var tag = MakeTag(OverlayName + ": drag to line up with Bob's minions, scroll to resize");
 					int slot = i;
 					tag.Cursor = Cursors.SizeAll;
 					tag.Background = Brushes.Transparent;
@@ -119,28 +119,39 @@ public class ShopTagsModule : Module
 			return;
 		}
 		var pinned = ManualComps.Pinned();
-		if (pinned == null || (pinned.Core.Count == 0 && pinned.Addon.Count == 0 && pinned.Mine.Count == 0))
+		bool comp = pinned != null && (pinned.Core.Count > 0 || pinned.Addon.Count > 0 || pinned.Mine.Count > 0);
+		// "Track" (Scam panel or "Track scam" in the menu): scam minions are tagged too, also with no comp pinned or the Scam panel hidden.
+		bool scam = s.trackScam;
+		if (!comp && !scam)
 		{
 			OnHide();
 			return;
 		}
 		List<BoardMinion> shop = Tier7Data.ReadOpponentBoard();
-		var marks = new List<(int Slot, bool Key, string Name, string Label)>();
+		var marks = new List<(int Slot, TagKind Kind, string Name)>();
 		for (int i = 0; i < shop.Count; i++)
 		{
 			int dbf = shop[i].Dbf;
-			if (dbf != 0 && pinned.Core.Contains(dbf))
+			if (dbf == 0)
 			{
-				marks.Add((i, true, shop[i].Name, "Key"));
+				continue;
 			}
-			else if (dbf != 0 && pinned.Addon.Contains(dbf))
+			// One tag per minion: the comp's own kinds first, then scam.
+			if (comp && pinned.Core.Contains(dbf))
 			{
-				marks.Add((i, false, shop[i].Name, "Add-on"));
+				marks.Add((i, TagKind.Key, shop[i].Name));
 			}
-			else if (dbf != 0 && pinned.Mine.Contains(dbf))
+			else if (comp && pinned.Addon.Contains(dbf))
 			{
-				// Added by hand ("my minions"): its own label, in the add-on look.
-				marks.Add((i, false, shop[i].Name, "Mine"));
+				marks.Add((i, TagKind.Addon, shop[i].Name));
+			}
+			else if (comp && pinned.Mine.Contains(dbf))
+			{
+				marks.Add((i, TagKind.Mine, shop[i].Name));
+			}
+			else if (scam && RolcsysBGHelper.Game.CardDb.ById(shop[i].NormalId ?? shop[i].CardId) is { } card && ScamModule.IsScam(card))
+			{
+				marks.Add((i, TagKind.Scam, shop[i].Name));
 			}
 		}
 		if (marks.Count == 0)
@@ -151,15 +162,15 @@ public class ShopTagsModule : Module
 		// The game centres the whole row: Bob's minions and, to their right, the tavern spells on offer. Counting
 		// only the minions put every tag half a slot to the right whenever a spell was in the shop.
 		int cards = shop.Count + ShopSpellCount();
-		string shown = "shop|" + view + "|" + cards + "|" + string.Join(",", marks.Select(m => m.Slot + m.Label));
+		string shown = "shop|" + view + "|" + cards + "|" + string.Join(",", marks.Select(m => m.Slot + ":" + m.Kind));
 		if (shown != shownKey)
 		{
-			Log.Debug("shop: " + string.Join(", ", marks.Select(m => m.Name + " (" + m.Label + ")")) + " for " + pinned.Name);
+			Log.Debug("shop: " + string.Join(", ", marks.Select(m => m.Name + " (" + Label(m.Kind) + ")")) + (comp ? " for " + pinned.Name : ""));
 			shownKey = shown;
 			layer.Children.Clear();
 			foreach (var m in marks)
 			{
-				var tag = MakeTag(m.Label, m.Key, null);
+				var tag = MakeTag(null);
 				Place(tag, m.Slot, cards);
 				layer.Children.Add(tag);
 			}
@@ -207,51 +218,63 @@ public class ShopTagsModule : Module
 		Canvas.SetTop(tag, Math.Round(y - size.Height));
 	}
 
-	private static readonly Brush Ink = Theme.Frozen(Color.FromRgb(28, 20, 6));
+	/// <summary>What a shop tag marks: the pinned comp's key minions, add-ons, "my minions", or a tracked scam minion.</summary>
+	public enum TagKind
+	{
+		Key,
+		Addon,
+		Mine,
+		Scam
+	}
+	public static string Label(TagKind kind) => kind == TagKind.Key ? "Key" : kind == TagKind.Addon ? "Add-on" : kind == TagKind.Mine ? "Mine" : "Scam";
 
-	private static readonly Brush AddonFill = Theme.Frozen(Color.FromArgb(235, 30, 26, 20));
+	/// <summary>
+	/// The one colour of every shop tag (fixed gold, not the theme accent: it sits on the game board). The Scam
+	/// panel's Track button uses it too.
+	/// </summary>
+	public static readonly Color TagColor = Color.FromRgb(242, 193, 78);
 
-	/// <summary>A small tag with a point at the bottom: gold for key minions, dark with a gold rim for add-ons.</summary>
-	private static Border MakeTag(string text, bool key, string tip)
+	private static readonly Brush Ink = Theme.Frozen(Color.FromRgb(24, 18, 8));
+
+	/// <summary>
+	/// The shop tag: the same small gold star badge with a point down to the minion, whatever the kind (the owner
+	/// asked for one marker: "a pin is enough"; the kinds were separate labels and colours in 2.6.30's draft).
+	/// The kind only shows in the log.
+	/// </summary>
+	private static Border MakeTag(string tip)
 	{
 		double scale = Math.Max(0.6, Math.Min(2.0, Settings.Instance.shopTagScale));
-		var label = new StackPanel { Orientation = Orientation.Horizontal };
-		label.Children.Add(new TextBlock
+		var gold = Theme.Frozen(TagColor);
+		var star = new TextBlock
 		{
-			Text = "",
+			Text = "\ue735",
 			FontFamily = Theme.GlyphFont,
-			FontSize = 11.0,
-			Foreground = key ? Ink : Theme.Gold,
+			FontSize = 13.0,
+			Foreground = Ink,
+			HorizontalAlignment = HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center,
-			Margin = new Thickness(0.0, 1.0, 4.0, 0.0)
-		});
-		label.Children.Add(new TextBlock
+			Margin = new Thickness(0.0, 0.5, 0.0, 0.0)
+		};
+		var badge = new Border
 		{
-			Text = text,
-			FontFamily = Theme.Ui,
-			FontWeight = FontWeights.Bold,
-			FontSize = 12.0,
-			Foreground = key ? Ink : Theme.Gold,
-			VerticalAlignment = VerticalAlignment.Center
-		});
-		var body = new Border
-		{
-			Child = label,
-			Background = key ? Theme.Gold : AddonFill,
-			BorderBrush = Theme.Gold,
+			Width = 24.0,
+			Height = 24.0,
+			CornerRadius = new CornerRadius(12.0),
+			Background = gold,
+			BorderBrush = Ink,
 			BorderThickness = new Thickness(1.5),
-			CornerRadius = new CornerRadius(4.0),
-			Padding = new Thickness(7.0, 2.0, 8.0, 3.0)
+			HorizontalAlignment = HorizontalAlignment.Center,
+			Child = star
 		};
 		var point = new Polygon
 		{
-			Points = new PointCollection { new Point(0.0, 0.0), new Point(14.0, 0.0), new Point(7.0, 8.0) },
-			Fill = Theme.Gold,
+			Points = new PointCollection { new Point(0.0, 0.0), new Point(10.0, 0.0), new Point(5.0, 6.0) },
+			Fill = gold,
 			HorizontalAlignment = HorizontalAlignment.Center,
-			Margin = new Thickness(0.0, -1.0, 0.0, 0.0)
+			Margin = new Thickness(0.0, -1.5, 0.0, 0.0)
 		};
 		var stack = new StackPanel();
-		stack.Children.Add(body);
+		stack.Children.Add(badge);
 		stack.Children.Add(point);
 		return new Border
 		{
@@ -260,10 +283,10 @@ public class ShopTagsModule : Module
 			ToolTip = tip,
 			Effect = new DropShadowEffect
 			{
-				Color = Theme.GoldColor,
+				Color = TagColor,
 				BlurRadius = 12.0,
 				ShadowDepth = 0.0,
-				Opacity = 0.85
+				Opacity = 0.8
 			}
 		};
 	}
