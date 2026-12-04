@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.33
+- Tracking switch: a third bigger, and it sits just below the leaderboard, lined up with it, whatever the window size (it could drift to the right in wide windows).
+- Counters: Growing Ooze. Once you have discarded one (or have one in hand), the counter shows what the next discard gives your minions and Deity (+2/+1 more for each one discarded this game); hover it for how many you have discarded.
+
 ## 2.6.32
 - Shop tags: the pins sit right over the middle of each card (the spacing between them was a little too small, so they drifted off towards the sides). If you had not moved them yourself, this fixes itself.
 - Tracking: the "TRACKING" text is now a proper "Tracking" switch (bottom left): a dark pill with the gold star, ON / OFF and a slider, glowing gold while on. It turns the tracking of your minions on or off: the gold stars in Bob's shop on the pinned comp's minions (and the scam minions, if added). On by default.

@@ -133,6 +133,14 @@ public class CountersModule : Module
 		{
 			rows.Add(("PIRATE", "Pirates", $"+{pirAtk}/+{pirHp}", "Extra stats on your Pirates."));
 		}
+		var ooze = GrowingOoze(game, me);
+		if (ooze.Discarded > 0 || ooze.InHand)
+		{
+			int n = ooze.Discarded;
+			rows.Add(("ooze", "Growing Ooze", $"+{2 * (n + 1)}/+{n + 1}",
+				$"Growing Ooze: the next one you discard gives your minions and Deity +{2 * (n + 1)}/+{n + 1}. "
+				+ $"Discarded this game: {n}" + (n > 0 ? $" (together +{n * (n + 1)}/+{n * (n + 1) / 2} so far)." : ".")));
+		}
 		int free = FreeRefreshes(game, me);
 		if (free > 0)
 		{
@@ -180,6 +188,35 @@ public class CountersModule : Module
 		}
 	}
 
+	private const string GrowingOozeId = "BG36_305";
+
+	private const string GrowingOozeTracker = "BG36_305pe";
+
+	/// <summary>
+	/// Growing Ooze: "If you discard this, give your minions and Deity +2/+1. Improve future Growing Oozes."
+	/// The game counts the discards on a player enchantment ("Growing Ooze Player Enchant") as script data 1;
+	/// each one adds +2/+1, so after n discards the next gives +2(n+1)/+(n+1) (the card in hand shows the same).
+	/// Also whether one is in our hand (then the counter shows before the first discard).
+	/// </summary>
+	private static (int Discarded, bool InHand) GrowingOoze(Hearthstone_Deck_Tracker.Hearthstone.GameV2 game, Entity me)
+	{
+		try
+		{
+			var all = game.Entities.Values.ToList();
+			int discarded = all.Where(e => e.CardId == GrowingOozeTracker && e.GetTag(GameTag.ATTACHED) == me.Id)
+				.Select(e => e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_1)).DefaultIfEmpty(0).Max();
+			int controller = me.GetTag(GameTag.CONTROLLER);
+			bool inHand = all.Any(e => e.CardId == GrowingOozeId && e.GetTag(GameTag.CONTROLLER) == controller
+				&& e.GetTag(GameTag.ZONE) == (int)HearthDb.Enums.Zone.HAND);
+			return (discarded, inHand);
+		}
+		catch (InvalidOperationException)
+		{
+			// (The entity list changed while it was read.)
+			return (0, false);
+		}
+	}
+
 	/// <summary>Free refreshes: kept on our Refresh button (and its enchantment).</summary>
 	private static int FreeRefreshes(Hearthstone_Deck_Tracker.Hearthstone.GameV2 game, Entity me)
 	{
@@ -213,7 +250,7 @@ public class CountersModule : Module
 			return;
 		}
 		// (Card art arrives a moment after the first ask: rebuild once it is there.)
-		string key = string.Join("|", rows.Select(r => r.Icon + "=" + r.Value + (r.Icon == "gem" && GemArt() != null ? "*" : ""))) + "|" + Theme.GoldColor;
+		string key = string.Join("|", rows.Select(r => r.Icon + "=" + r.Value + (r.Icon == "gem" && GemArt() != null || r.Icon == "ooze" && OozeArt() != null ? "*" : ""))) + "|" + Theme.GoldColor;
 		if (key != shownKey)
 		{
 			shownKey = key;
@@ -228,6 +265,8 @@ public class CountersModule : Module
 	}
 
 	private static ImageSource GemArt() => ArtCache.Art(CardDb.ByName("Blood Gem")?.Id ?? "BG20_GEM");
+
+	private static ImageSource OozeArt() => ArtCache.Art(GrowingOozeId);
 
 	/// <summary>One counter: a round icon and its number; the name is in the tooltip.</summary>
 	private static FrameworkElement Chip(string icon, string label, string value, string tip)
@@ -258,6 +297,10 @@ public class CountersModule : Module
 		if (kind == "gem")
 		{
 			fill = GemArt() is ImageSource art ? new ImageBrush(art) { Stretch = Stretch.UniformToFill } : null;
+		}
+		else if (kind == "ooze")
+		{
+			fill = OozeArt() is ImageSource art ? new ImageBrush(art) { Stretch = Stretch.UniformToFill } : Theme.AccentMid;
 		}
 		else if (kind == kind.ToUpperInvariant())
 		{

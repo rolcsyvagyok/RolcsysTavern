@@ -111,6 +111,8 @@ public class TrackButtonModule : Module
 		};
 		var glow = new System.Windows.Media.Effects.DropShadowEffect { Color = ShopTagsModule.TagColor, BlurRadius = 14.0, ShadowDepth = 0.0, Opacity = 0.0 };
 		pill.Effect = glow;
+		// A third bigger than it was drawn (2.6.33: the owner found it too small); the size in Move & resize scales on top.
+		pill.LayoutTransform = new ScaleTransform(1.35, 1.35);
 		paint = Paint;
 		Paint(false);
 		return pill;
@@ -210,9 +212,11 @@ public class TrackButtonModule : Module
 		var s = Settings.Instance;
 		double width = Core.OverlayWindow.ViewWidth;
 		double height = Core.OverlayWindow.ViewHeight;
-		// Default: bottom left, right of the leaderboard, level with the player's name (as in the owner's sketch).
-		double left = s.trackButtonLeft >= 0.0 ? s.trackButtonLeft : width * 0.09;
-		double top = s.trackButtonTop >= 0.0 ? s.trackButtonTop : height * 0.87;
+		// Default: just below the leaderboard, lined up with its left edge (where the owner marked it). The game lays
+		// the leaderboard out from the screen's centre in units of its height, so the spot is too (a fraction of the
+		// width drifted right of it in wider windows).
+		double left = s.trackButtonLeft >= 0.0 ? s.trackButtonLeft : width / 2.0 - height * 0.69;
+		double top = s.trackButtonTop >= 0.0 ? s.trackButtonTop : height * 0.875;
 		Canvas.SetLeft(root, Math.Round(Math.Max(0.0, left)));
 		Canvas.SetTop(root, Math.Round(Math.Max(0.0, top)));
 	}

@@ -44,7 +44,7 @@ it should save re-discovering things from the code.
 | `src/Modules/ManualComps.cs` | default comps list (`DefaultList`), `PreviousDefaults`, import/export, `Fit`, `DisplayName` |
 | `src/Modules/CompsPanel.cs` | comps panel (S/A first, at least 8 rows, expand a comp to see cards) |
 | `src/Modules/ShopTagsModule.cs` | tags the pinned comp's minions in Bob's shop ("Key" / "Add-on" above the minion) |
-| `src/Modules/CountersModule.cs` | Counters strip (Blood Gem, tavern spells, free refreshes, gold, Elemental/Pirate/Beast buffs) |
+| `src/Modules/CountersModule.cs` | Counters strip (Blood Gem, tavern spells, free refreshes, gold, Elemental/Pirate/Beast buffs, Growing Ooze) |
 | `src/Modules/ScamModule.cs` | Scam list (venomous/poisonous, Leeroy, Heroic Underdog...) |
 | `src/Modules/CardPreview.cs` | hover card preview + golden version after 0.7 s (`{goldenId}_triple.png`) |
 | `src/Modules/MmrTracker.cs`, `TileLabels.cs`, `LeaderBoardPanel.*` | MMR, labels on leaderboard tiles, Team MMR |
@@ -90,6 +90,9 @@ it should save re-discovering things from the code.
   - Free refreshes: `BACON_FREE_REFRESH_COUNT` on our `TB_BaconShop_8p_Reroll_Button` entity
   - Spirit of the Beast: enchantment `BG34_Giant_362pe` attached to the player, `TAG_SCRIPT_DATA_NUM_1/2`
     (fed to the sim as `GoldrinnBuffAtk/Health`)
+  - Growing Ooze (`BG36_305`): enchantment `BG36_305pe` attached to the player, `TAG_SCRIPT_DATA_NUM_1` = Growing
+    Oozes discarded this game (n); the next discard gives +2(n+1)/+(n+1) (seen on the card in hand, script data 1/2),
+    so n discards gave +n(n+1) Attack and +n(n+1)/2 Health in all. Counter shows once n > 0 or one is in hand. Not fed to the sim.
   - Not found yet: Undead attack bonus, beetle buff (need a log from such a game).
   To find a new one: stage the owner's Power.log and grep `TAG_CHANGE Entity=<player name>` or the card name.
 - **Damage cap** (`BattleCapture.DamageCap`): Solo 5 (turns 1-3), 10 (4-7), 15 (8+) until 4 players are left,
@@ -117,7 +120,7 @@ it should save re-discovering things from the code.
 - **Bob's shop**: during the recruit phase the shop minions are the AI side's minions in play
   (`Tier7Data.ReadOpponentBoard()` while not `InCombat()`), ordered by ZONE_POSITION. n counts the tavern spells on offer too
   (they sit right of the minions; `ShopTagsModule.ShopSpellCount`). Tag kinds (`ShopTagsModule.TagKind`): Key, Add-on,
-  Mine, Scam (setting `trackScam`, off by default: Scam panel "Add to tracked", `ScamModule.ToggleTrack`; the `TrackButtonModule` "Tracking" switch pill bottom left (`MakeSwitch`) is setting `trackMinions`, default on; off = no stars at all; tags scam minions even with no comp pinned or the Scam panel hidden). Every tag looks the same:
+  Mine, Scam (setting `trackScam`, off by default: Scam panel "Add to tracked", `ScamModule.ToggleTrack`; the `TrackButtonModule` "Tracking" switch pill (`MakeSwitch`, drawn at 1.35x; default spot below the leaderboard: x = width/2 - 0.69*height, y = 0.875*height) is setting `trackMinions`, default on; off = no stars at all; tags scam minions even with no comp pinned or the Scam panel hidden). Every tag looks the same:
   one gold star badge (`TagColor`, not the theme accent; star drawn as a Polygon so it is centred, a long gold point as the leg); the kind is only logged. While Track is on, `CompsPanel.Details` lists `ScamModule.InLobby()` under My minions (display only, never written to comps.txt). Shop tag spots are computed:
   x = centre + (slot - (n-1)/2) * `shopTagStep` * height, tip at `shopTagY` * height (defaults 0.13 / 0.285; 0.13 measured on the game's cards in 2.6.32, `shopTagLayout` 1 moved an untouched 0.12 to it;
   the owner can still line them up in Move & resize by dragging a sample tag).
