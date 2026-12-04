@@ -9,10 +9,10 @@ using Hearthstone_Deck_Tracker.Utility.Extensions;
 namespace BGCompanion;
 
 /// <summary>
-/// The "Track scam" toggle beside Bob's shop: one click puts the shop tags' gold star on scam minions
-/// (setting <c>trackScam</c>, off by default), without opening a menu. Shows in the shop phase only; same
-/// button as the Scam panel's "Track" (<see cref="ScamModule.TrackButton"/>), and both stay in step.
-/// By default it sits left of Bob's row, level with his minions; movable and resizable in Move &amp; resize.
+/// The "TRACKING: [on]" / "TRACKING: [off]" text switch, bottom left beside the player's name (the owner's
+/// sketch): one click switches Track scam (setting <c>trackScam</c>, off by default; the shop tags' gold star on
+/// scam minions, and them under "My minions"), without opening a menu. Shows the whole game; stays in step with
+/// the Scam panel's "Track" button (<see cref="ScamModule.TrackChanged"/>). Movable and resizable in Move &amp; resize.
 /// </summary>
 public class TrackButtonModule : Module
 {
@@ -36,10 +36,35 @@ public class TrackButtonModule : Module
 
 	protected override void OnStart()
 	{
-		var button = ScamModule.TrackButton("Track scam", "Tracking scam");
-		button.Margin = new Thickness(0.0);
-		root = new Border { Background = Brushes.Transparent, Child = button, LayoutTransform = scale, Visibility = Visibility.Collapsed };
-		// In Move & resize the button is dragged instead of switched (the preview handler runs before the button's own).
+		var text = new TextBlock
+		{
+			FontFamily = Theme.Ui,
+			FontWeight = FontWeights.Bold,
+			FontSize = 24.0,
+			Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, BlurRadius = 6.0, ShadowDepth = 0.0, Opacity = 0.9 }
+		};
+		root = new Border { Background = Brushes.Transparent, Child = text, LayoutTransform = scale, Visibility = Visibility.Collapsed, Cursor = Cursors.Hand, Padding = new Thickness(4.0, 0.0, 4.0, 0.0) };
+		void Paint()
+		{
+			bool on = Settings.Instance.trackScam;
+			text.Text = on ? "TRACKING: [on]" : "TRACKING: [off]";
+			text.Foreground = on ? On : Off;
+			root.ToolTip = on
+				? "Scam minions get a gold star in Bob's shop and show under My minions. Click to stop."
+				: "Click to track scam minions: a gold star on them in Bob's shop, and listed under My minions.";
+		}
+		Paint();
+		paint = Paint;
+		ScamModule.TrackChanged += paint;
+		// Acts on mouse-down (mouse-up is sometimes lost over the game). In Move & resize it is dragged instead.
+		root.MouseLeftButtonDown += (o, e) =>
+		{
+			if (!Settings.Instance.editOverlays)
+			{
+				e.Handled = true;
+				ScamModule.ToggleTrack();
+			}
+		};
 		root.PreviewMouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
@@ -50,8 +75,15 @@ public class TrackButtonModule : Module
 		EditMode.Register(root, OverlayName);
 	}
 
+	private static readonly Brush On = Theme.Frozen(Color.FromRgb(236, 52, 52));
+
+	private static readonly Brush Off = Theme.Frozen(Color.FromRgb(160, 160, 160));
+
+	private Action paint;
+
 	protected override void OnStop()
 	{
+		ScamModule.TrackChanged -= paint;
 		if (root != null)
 		{
 			EditMode.Unregister(root);
@@ -71,7 +103,7 @@ public class TrackButtonModule : Module
 	protected override void OnUpdate()
 	{
 		var game = Core.Game;
-		if (!EditMode.Preview(OverlayName) && (game == null || !game.IsBattlegroundsMatch || game.IsInMenu || Tier7Data.InCombat()))
+		if (!EditMode.Preview(OverlayName) && (game == null || !game.IsBattlegroundsMatch || game.IsInMenu))
 		{
 			OnHide();
 			return;
@@ -90,11 +122,9 @@ public class TrackButtonModule : Module
 		var s = Settings.Instance;
 		double width = Core.OverlayWindow.ViewWidth;
 		double height = Core.OverlayWindow.ViewHeight;
-		root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-		Size size = root.DesiredSize;
-		// Default: just left of a full shop row (seven slots), a little below the tags' line.
-		double left = s.trackButtonLeft >= 0.0 ? s.trackButtonLeft : width / 2.0 - 3.5 * s.shopTagStep * height - size.Width - height * 0.02;
-		double top = s.trackButtonTop >= 0.0 ? s.trackButtonTop : s.shopTagY * height + height * 0.04;
+		// Default: bottom left, right of the leaderboard, level with the player's name (as in the owner's sketch).
+		double left = s.trackButtonLeft >= 0.0 ? s.trackButtonLeft : width * 0.09;
+		double top = s.trackButtonTop >= 0.0 ? s.trackButtonTop : height * 0.87;
 		Canvas.SetLeft(root, Math.Round(Math.Max(0.0, left)));
 		Canvas.SetTop(root, Math.Round(Math.Max(0.0, top)));
 	}

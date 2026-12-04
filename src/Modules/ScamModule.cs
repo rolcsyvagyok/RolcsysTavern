@@ -61,6 +61,16 @@ public class ScamModule : Module
 			|| ExtraScam.Contains(card.Name);
 	}
 
+	/// <summary>This game's scam minions (the panel's list), by tier then name. While Track is on, the comps panel lists them under "My minions" too.</summary>
+	public static List<Card> InLobby()
+	{
+		var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
+		bool duos = Core.Game?.IsBattlegroundsDuosMatch ?? false;
+		return CardDb.All.Where(c => c.IsBaconPoolMinion && c.TechLevel > 0 && (duos || !c.IsDuosExclusive)
+			&& MinionTiersModule.InLobby(c, tribes, LobbyTribes.Complete) && IsScam(c))
+			.OrderBy(c => c.TechLevel).ThenBy(c => c.Name).ToList();
+	}
+
 	protected override void OnStart()
 	{
 		list = new StackPanel { Margin = new Thickness(6.0) };
@@ -87,15 +97,29 @@ public class ScamModule : Module
 
 	private static DateTime lastTrackClick = DateTime.MinValue;
 
-	/// <summary>Raised when Track is switched, so every Track button (Scam panel, the one by Bob's shop) repaints.</summary>
-	private static event Action TrackChanged;
+	/// <summary>Raised when Track is switched, so every Track switch (Scam panel button, TRACKING text) repaints.</summary>
+	internal static event Action TrackChanged;
+
+	/// <summary>Switches Track (with a 400 ms guard against a double click switching it straight back).</summary>
+	internal static void ToggleTrack()
+	{
+		if ((DateTime.Now - lastTrackClick).TotalMilliseconds < 400.0)
+		{
+			return;
+		}
+		lastTrackClick = DateTime.Now;
+		Settings.Instance.trackScam = !Settings.Instance.trackScam;
+		Settings.Save();
+		TrackChanged?.Invoke();
+		BGCompanion.Log.Tier7.Info("scam minions " + (Settings.Instance.trackScam ? "tagged in Bob's shop (Track on)" : "no longer tagged in the shop (Track off)"));
+	}
 
 	/// <summary>
 	/// The Track toggle: off = a dark pill with an outlined star; on = filled in the shop tags' gold
 	/// ("Tracking"). Acts on mouse-down (mouse-up was sometimes lost over the game); doesn't start a header drag.
-	/// Used in the Scam panel's title bar and by <see cref="TrackButtonModule"/> beside Bob's shop.
+	/// Used in the Scam panel's title bar (<see cref="TrackButtonModule"/> is the "TRACKING: [on]" text switch).
 	/// </summary>
-	internal static FrameworkElement TrackButton(string offText = "Track", string onText = "Tracking")
+	internal static FrameworkElement TrackButton(string offText = "Add to tracked", string onText = "In tracked")
 	{
 		var gold = Theme.Frozen(ShopTagsModule.TagColor);
 		var ink = Theme.Frozen(Color.FromRgb(24, 18, 8));
@@ -121,15 +145,7 @@ public class ScamModule : Module
 		button.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
 		{
 			e.Handled = true;
-			if ((DateTime.Now - lastTrackClick).TotalMilliseconds < 400.0)
-			{
-				return;
-			}
-			lastTrackClick = DateTime.Now;
-			Settings.Instance.trackScam = !Settings.Instance.trackScam;
-			Settings.Save();
-			TrackChanged?.Invoke();
-			BGCompanion.Log.Tier7.Info("scam minions " + (Settings.Instance.trackScam ? "tagged in Bob's shop (Track on)" : "no longer tagged in the shop (Track off)"));
+			ToggleTrack();
 		};
 		button.Loaded += delegate { TrackChanged -= Paint; TrackChanged += Paint; Paint(); };
 		button.Unloaded += delegate { TrackChanged -= Paint; };
@@ -142,7 +158,7 @@ public class ScamModule : Module
 			icon.Foreground = label.Foreground = on ? ink : hover ? gold : Theme.Text;
 			button.Background = on ? gold : Theme.Frozen(Color.FromArgb(208, 28, 32, 34));
 			button.BorderBrush = on || hover ? gold : Theme.Line;
-			button.ToolTip = on ? "Scam minions get a star in Bob's shop. Click to stop." : "Put a star on these minions in Bob's shop";
+			button.ToolTip = on ? "These minions are in your tracked minions (My minions in the comps, gold star in Bob's shop). Click to take them out." : "Add these minions to your tracked minions: My minions in the comps, and a gold star in Bob's shop";
 		}
 	}
 
@@ -187,9 +203,7 @@ public class ScamModule : Module
 		if (key != shownKey)
 		{
 			shownKey = key;
-			Fill(CardDb.All.Where(c => c.IsBaconPoolMinion && c.TechLevel > 0 && (duos || !c.IsDuosExclusive)
-				&& MinionTiersModule.InLobby(c, tribes, LobbyTribes.Complete) && IsScam(c))
-				.OrderBy(c => c.TechLevel).ThenBy(c => c.Name).ToList());
+			Fill(InLobby());
 		}
 		Position();
 		root.Visibility = Visibility.Visible;

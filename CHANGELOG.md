@@ -2,6 +2,11 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.31
+- Shop tags: the gold star pin is bigger, the star sits exactly in the middle, and its point is longer, reaching down to the minion.
+- Track scam: while it is on, the lobby's scam minions also show under "My minions" of every comp (marked "Scam", not saved: they go when Track goes off).
+- Track scam: the button beside Bob's shop is replaced by a "TRACKING: [on]" / "TRACKING: [off]" text at the bottom left, next to your name. Click it to switch; it shows all game. Move or resize it in Move & resize. The Scam panel's button is now called "Add to tracked" ("In tracked" while on) and does the same.
+
 ## 2.6.30
 - Scam: a "Track scam" button beside Bob's shop (shop phase only): one click puts a star on the lobby's scam minions in the shop, also with no comp pinned. Off by default. The Scam panel's title bar has the same button ("Track"). Move or hide the button in Move & resize.
 - Shop tags: one gold star marker for every minion worth buying (key, add-on, your own minions, tracked scam), easy to spot whatever theme you use.

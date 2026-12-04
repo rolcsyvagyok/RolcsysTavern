@@ -245,37 +245,48 @@ public class ShopTagsModule : Module
 	{
 		double scale = Math.Max(0.6, Math.Min(2.0, Settings.Instance.shopTagScale));
 		var gold = Theme.Frozen(TagColor);
-		var star = new TextBlock
+		// The star is drawn (not a font glyph, which sat off-centre): five points around the badge's exact centre,
+		// nudged down a little so it looks centred (a star's mass sits low).
+		const double size = 34.0, outer = 10.5, inner = 4.3;
+		var points = new PointCollection();
+		for (int i = 0; i < 10; i++)
 		{
-			Text = "\ue735",
-			FontFamily = Theme.GlyphFont,
-			FontSize = 13.0,
-			Foreground = Ink,
-			HorizontalAlignment = HorizontalAlignment.Center,
-			VerticalAlignment = VerticalAlignment.Center,
-			Margin = new Thickness(0.0, 0.5, 0.0, 0.0)
-		};
+			double r = i % 2 == 0 ? outer : inner;
+			double a = -Math.PI / 2.0 + i * Math.PI / 5.0;
+			points.Add(new Point(size / 2.0 + r * Math.Cos(a), size / 2.0 + 1.0 + r * Math.Sin(a)));
+		}
+		var star = new Polygon { Points = points, Fill = Ink, Width = size, Height = size };
 		var badge = new Border
 		{
-			Width = 24.0,
-			Height = 24.0,
-			CornerRadius = new CornerRadius(12.0),
+			Width = size,
+			Height = size,
+			CornerRadius = new CornerRadius(size / 2.0),
 			Background = gold,
 			BorderBrush = Ink,
-			BorderThickness = new Thickness(1.5),
+			BorderThickness = new Thickness(2.0),
 			HorizontalAlignment = HorizontalAlignment.Center,
-			Child = star
+			// The star is laid out over the whole badge (border included), so its centre is the badge's.
+			Child = new Canvas { Width = size, Height = size, Margin = new Thickness(-2.0), Children = { star } }
 		};
-		var point = new Polygon
+		// The pin's leg: a long gold point from the badge down to the minion, its sides edged dark like the badge.
+		// It overlaps the badge's rim a little so the two read as one pin.
+		const double legWidth = 16.0, legLength = 22.0;
+		var leg = new Canvas { Width = legWidth, Height = legLength, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0.0, -3.0, 0.0, 0.0) };
+		leg.Children.Add(new Polygon
 		{
-			Points = new PointCollection { new Point(0.0, 0.0), new Point(10.0, 0.0), new Point(5.0, 6.0) },
-			Fill = gold,
-			HorizontalAlignment = HorizontalAlignment.Center,
-			Margin = new Thickness(0.0, -1.5, 0.0, 0.0)
-		};
+			Points = new PointCollection { new Point(0.0, 0.0), new Point(legWidth, 0.0), new Point(legWidth / 2.0, legLength) },
+			Fill = gold
+		});
+		leg.Children.Add(new Polyline
+		{
+			Points = new PointCollection { new Point(1.2, 2.5), new Point(legWidth / 2.0, legLength - 0.5), new Point(legWidth - 1.2, 2.5) },
+			Stroke = Ink,
+			StrokeThickness = 1.5,
+			StrokeLineJoin = PenLineJoin.Round
+		});
 		var stack = new StackPanel();
 		stack.Children.Add(badge);
-		stack.Children.Add(point);
+		stack.Children.Add(leg);
 		return new Border
 		{
 			Child = stack,

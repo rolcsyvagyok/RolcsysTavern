@@ -283,7 +283,7 @@ public class CompsPanel
 		{
 			shown.Add(best);
 		}
-		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickQuery + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count;
+		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickQuery + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count + "|" + Settings.Instance.trackScam;
 		if (text != shownKey)
 		{
 			shownKey = text;
@@ -532,11 +532,25 @@ public class CompsPanel
 		{
 			Margin = new Thickness(4.0, -1.0, 0.0, 6.0)
 		};
+		// Minions the player added by hand (the "+ Add minions" picker): their own list, tagged in the shop too.
+		// While Track (scam) is on, the lobby's scam minions join "My minions" for this game: shown, not saved (no ✕;
+		// they go when Track goes off).
+		var scam = new HashSet<int>();
+		var mine = comp.MineCards.ToList();
+		if (Settings.Instance.trackScam)
+		{
+			foreach (var c in ScamModule.InLobby())
+			{
+				if (!comp.Core.Contains(c.DbfId) && !comp.Addon.Contains(c.DbfId) && !comp.Mine.Contains(c.DbfId) && scam.Add(c.DbfId))
+				{
+					mine.Add(new GuideCard { Dbf = c.DbfId, Id = c.Id, Name = c.Name, Tier = c.TechLevel, Attack = c.Attack, Health = c.Health });
+				}
+			}
+		}
 		Section("CORE", comp.CoreCards, false);
 		Section("ADD-ONS", comp.AddonCards, true);
-		// Minions the player added by hand (the "+ Add minions" picker): their own list, tagged in the shop too.
-		Section("MY MINIONS", comp.MineCards, true);
-		if (comp.CoreCards.Count == 0 && comp.AddonCards.Count == 0 && comp.MineCards.Count == 0)
+		Section("MY MINIONS", mine, true);
+		if (comp.CoreCards.Count == 0 && comp.AddonCards.Count == 0 && mine.Count == 0)
 		{
 			box.Children.Add(new TextBlock
 			{
@@ -616,8 +630,10 @@ public class CompsPanel
 				orderby c.Tier, c.Name
 				select c)
 			{
-				// ✕ takes it out of the comp (in comps.txt).
-				var remove = ActGlyph("✕", "del:" + comp.Name + ":" + card.Dbf, () => Edited(ManualComps.RemoveMinion(comp.Name, card.Name)),
+				// ✕ takes it out of the comp (in comps.txt). A tracked scam minion has a "Scam" note instead.
+				var remove = scam.Contains(card.Dbf)
+					? new TextBlock { Text = "Scam", FontSize = 9.5, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4.0, 0.0, 4.0, 0.0), ToolTip = "In \"My minions\" while Track scam is on (not saved)" }
+					: ActGlyph("✕", "del:" + comp.Name + ":" + card.Dbf, () => Edited(ManualComps.RemoveMinion(comp.Name, card.Name)),
 					"Take " + card.Name + " out of this comp");
 				box.Children.Add(CardRow(card, board.Any((BoardMinion m) => m.Dbf == card.Dbf), card.InLobby(lobbyRaces), remove));
 			}
