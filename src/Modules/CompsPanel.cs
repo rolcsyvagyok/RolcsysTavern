@@ -380,7 +380,7 @@ public class CompsPanel
 		};
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = comp.Name,
+			Text = ManualComps.DisplayName(comp),
 			FontFamily = new FontFamily("Segoe UI"),
 			FontWeight = (match ? FontWeights.Bold : FontWeights.SemiBold),
 			FontSize = 12.5,
@@ -719,7 +719,7 @@ public class CompsPanel
 
 	private static string Tooltip(CompGuideInfo comp, int have, LobbyComp stat, bool match)
 	{
-		List<string> list = new List<string> { comp.Name };
+		List<string> list = new List<string> { ManualComps.DisplayName(comp) };
 		if (match)
 		{
 			list.Add("Your board is heading for this comp");

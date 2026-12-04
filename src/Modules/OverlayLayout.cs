@@ -240,13 +240,26 @@ public static class OverlayLayout
 		}
 	}
 
+	/// <summary>Panels whose clicks were switched off while faded out (switched back on when they return).</summary>
+	private static readonly HashSet<FrameworkElement> hitOff = new HashSet<FrameworkElement>();
+
 	private static void Fade(FrameworkElement el, bool show)
 	{
 		var anim = new DoubleAnimation(show ? 1.0 : 0.0, TimeSpan.FromMilliseconds(220))
 		{
 			EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
 		};
-		// (A faded-out panel lets clicks through to the game: the overlay window skips faded elements.)
+		// A faded-out panel must not catch clicks: it can lie (invisible) over another panel, e.g. the Scam list
+		// over the comps, and took their clicks. (The overlay window also skips faded elements.)
+		if (!show && el.IsHitTestVisible)
+		{
+			el.IsHitTestVisible = false;
+			hitOff.Add(el);
+		}
+		else if (show && hitOff.Remove(el))
+		{
+			el.IsHitTestVisible = true;
+		}
 		el.BeginAnimation(UIElement.OpacityProperty, anim);
 	}
 

@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.23
+- Fixed comps that sometimes could not be clicked: a faded-out panel (e.g. the Scam list stepping aside for the comps) still lay invisibly over them and took the clicks. Hidden panels no longer catch clicks.
+- Comps show their tribe first, e.g. "Undead - Overflow" (mixed comps keep their name).
+
 ## 2.6.22
 - Spirit of the Beast (Goldrinn, Elder Moonbeast): shown in the Counters with the Beast icon, and the battle odds now count it (it was left at 0).
 

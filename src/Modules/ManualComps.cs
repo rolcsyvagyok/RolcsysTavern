@@ -105,6 +105,30 @@ public static class ManualComps
 		{ "Naga", 92 }, { "Pirate", 23 }, { "Quilboar", 43 }, { "Undead", 11 }, { "Aberration", 126 }
 	};
 
+	/// <summary>The comp's tribe as a word ("Undead"), or null for mixed comps.</summary>
+	public static string TribeName(CompGuideInfo comp)
+	{
+		if (comp == null || comp.PrimaryTribe == 0)
+		{
+			return null;
+		}
+		foreach (var kv in Tribes)
+		{
+			if (kv.Value == comp.PrimaryTribe)
+			{
+				return kv.Key;
+			}
+		}
+		return null;
+	}
+
+	/// <summary>How a comp is named on the panel: its tribe first ("Undead - Overflow").</summary>
+	public static string DisplayName(CompGuideInfo comp)
+	{
+		string tribe = TribeName(comp);
+		return tribe == null ? comp.Name : tribe + " - " + comp.Name;
+	}
+
 	/// <summary>
 	/// How well a board fits a comp: each key minion on the board counts 3, each minion of the comp's tribe 1
 	/// (a Menagerie counts the different tribes beyond two). 0 = nothing points to it yet.
