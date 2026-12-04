@@ -21,9 +21,10 @@ namespace RolcsysBGHelper.Game
 	/// </summary>
 	public static class Memory
 	{
-		private static IAssemblyImage image;
+		// (volatile: set by the background connect, read by the UI thread)
+		private static volatile IAssemblyImage image;
 
-		private static int imagePid;
+		private static volatile int imagePid;
 
 		private static DateTime lastFailure = DateTime.MinValue;
 
@@ -60,32 +61,58 @@ namespace RolcsysBGHelper.Game
 				{
 					return null;
 				}
-				string exe = process.MainModule.FileName;
-				var offsets = MonoLibraryOffsets.GetOffsets(exe, force: true);
-				var facade = new UnityProcessFacade(new ProcessFacadeWindows(process), offsets);
-				image = AssemblyImageFactory.Create(facade, "Assembly-CSharp");
-				facadeForOthers = facade;
-				imagePid = process.Id;
-				Status = "connected";
-				Log.Core.Info("memory: connected to Hearthstone (" + FileVersionInfo.GetVersionInfo(Path.Combine(Path.GetDirectoryName(exe), "UnityPlayer.dll")).FileVersion + ")");
-				return image;
+				// Connecting takes seconds (it maps the game's Mono image). It used to run on the first caller, the UI
+				// thread, and froze every overlay for ~6 s after a start: now it runs in the background and callers
+				// get null (= "not yet") until it is done, as when the game is not running.
+				if (connecting == null || connecting.IsCompleted)
+				{
+					connecting = System.Threading.Tasks.Task.Run(() => Connect(process));
+				}
+				return null;
 			}
 			catch (Exception ex)
 			{
-				image = null;
-				lastFailure = DateTime.Now;
-				string msg = ex.GetBaseException().Message;
-				Status = "could not read the game: " + msg;
-				if (msg != lastError)
-				{
-					lastError = msg;
-					Log.Core.Warn("memory: " + Status);
-				}
+				Failed(ex);
 				return null;
 			}
 		}
 
-		private static UnityProcessFacade facadeForOthers;
+		private static volatile System.Threading.Tasks.Task connecting;
+
+		private static void Connect(Process process)
+		{
+			try
+			{
+				string exe = process.MainModule.FileName;
+				var offsets = MonoLibraryOffsets.GetOffsets(exe, force: true);
+				var facade = new UnityProcessFacade(new ProcessFacadeWindows(process), offsets);
+				var created = AssemblyImageFactory.Create(facade, "Assembly-CSharp");
+				facadeForOthers = facade;
+				imagePid = process.Id;
+				image = created;
+				Status = "connected";
+				Log.Core.Info("memory: connected to Hearthstone (" + FileVersionInfo.GetVersionInfo(Path.Combine(Path.GetDirectoryName(exe), "UnityPlayer.dll")).FileVersion + ")");
+			}
+			catch (Exception ex)
+			{
+				Failed(ex);
+			}
+		}
+
+		private static void Failed(Exception ex)
+		{
+			image = null;
+			lastFailure = DateTime.Now;
+			string msg = ex.GetBaseException().Message;
+			Status = "could not read the game: " + msg;
+			if (msg != lastError)
+			{
+				lastError = msg;
+				Log.Core.Warn("memory: " + Status);
+			}
+		}
+
+		private static volatile UnityProcessFacade facadeForOthers;
 
 		private static UnityProcessFacade dumpFacade;
 

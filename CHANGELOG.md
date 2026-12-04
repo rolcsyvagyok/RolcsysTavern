@@ -2,6 +2,11 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.28
+- Comps: fixed clicks in the comps panel (adding minions, opening the pool) not working after you had used the search box.
+- Comps: minions you add go to the comp's own "My minions" list, with no key/add-on choice. In Bob's shop they get a "Mine" tag.
+- Faster start: the app no longer freezes for a few seconds after it starts while it connects to the game. The panels can be clicked right away.
+
 ## 2.6.27
 - Comps: "+ Add minions" has a search box. Type part of a name to search this game's pool across all tiers; Enter adds the top match, Esc clears it. Click back in the game to give the keyboard back.
 - Comps: adding a minion to a comp while none is pinned pins that comp, so its minions get tagged in Bob's shop straight away (before, nothing was tagged until you pinned it).

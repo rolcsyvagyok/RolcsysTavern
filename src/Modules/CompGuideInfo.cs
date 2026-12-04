@@ -25,4 +25,9 @@ public class CompGuideInfo
 	public List<GuideCard> CoreCards = new List<GuideCard>();
 
 	public List<GuideCard> AddonCards = new List<GuideCard>();
+
+	/// <summary>Minions the player added by hand ("My minions", comps.txt column 6): tagged in the shop like the others.</summary>
+	public HashSet<int> Mine = new HashSet<int>();
+
+	public List<GuideCard> MineCards = new List<GuideCard>();
 }

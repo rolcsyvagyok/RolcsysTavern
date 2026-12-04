@@ -103,6 +103,12 @@ it should save re-discovering things from the code.
   Shop tags follow the pinned comp only, so adding a minion from the picker pins the comp when none is pinned.
   The picker has a search box (all tiers, Enter adds the top match). "Replace with my board" and "Edit list" were
   removed on purpose (2.6.27: Replace wiped the owner's edits in one click); don't bring them back.
+  Minions added from the picker go to "My minions" (`CompGuideInfo.Mine`, comps.txt **column 6**; column 5 is
+  then written even when empty), never to key/add-on: the owner asked for no choice. Shop tag label "Mine".
+  The comps list's `ScrollViewer` must stay `Focusable = false`: once the overlay can be active (typing), a
+  focusable one swallows every mouse-down and the panel's clicks die.
+- **Game memory** (`Memory.Image()`): connects in the background (it takes seconds); callers get null until then,
+  exactly as when the game is not running, so every reader must try again later. Never connect on the UI thread.
 - **Player names for MMR** (`MmrTracker.ScanPlayerIds`): names come from game memory (`m_playerInfoMap`), and some
   load late. The scan is done only when every opponent on the leaderboard has a name (else it keeps reading for up
   to 5 minutes, every 3 s after the first minute). Fought opponents also come from Power.log

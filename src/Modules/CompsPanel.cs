@@ -77,7 +77,7 @@ public class CompsPanel
 	/// <summary>What the clickable bits of the last drawing do (their Tag is "act:" + key).</summary>
 	private readonly Dictionary<string, Action> actions = new Dictionary<string, Action>();
 
-	/// <summary>The comp whose "add minions" picker is open, the tier shown in it, and whether picks go to the add-ons.</summary>
+	/// <summary>The comp whose "add minions" picker is open and the tier shown in it.</summary>
 	private string pickerFor;
 
 	private int pickTier = 1;
@@ -90,7 +90,6 @@ public class CompsPanel
 
 	private Grid searchField;
 
-	private bool pickAddon;
 
 	// The last data drawn, to redraw at once after a click (the module only updates once a second).
 	private bool lastInGame;
@@ -135,6 +134,9 @@ public class CompsPanel
 		// A long list (A comps opened) scrolls instead of running off the screen.
 		listScroll = new ScrollViewer
 		{
+			// Not focusable: a ScrollViewer that takes focus marks the mouse-down handled, and the panel's clicks
+			// (OnDown) then never ran. That started once the overlay could be the active window (search box, 2.6.27).
+			Focusable = false,
 			Content = list,
 			VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
 			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
@@ -281,7 +283,7 @@ public class CompsPanel
 		{
 			shown.Add(best);
 		}
-		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickAddon + "|" + pickQuery + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count;
+		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickQuery + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count;
 		if (text != shownKey)
 		{
 			shownKey = text;
@@ -532,7 +534,9 @@ public class CompsPanel
 		};
 		Section("CORE", comp.CoreCards, false);
 		Section("ADD-ONS", comp.AddonCards, true);
-		if (comp.CoreCards.Count == 0 && comp.AddonCards.Count == 0)
+		// Minions the player added by hand (the "+ Add minions" picker): their own list, tagged in the shop too.
+		Section("MY MINIONS", comp.MineCards, true);
+		if (comp.CoreCards.Count == 0 && comp.AddonCards.Count == 0 && comp.MineCards.Count == 0)
 		{
 			box.Children.Add(new TextBlock
 			{
@@ -639,7 +643,7 @@ public class CompsPanel
 	/// </summary>
 	private void AddFromPool(string compName, string cardName)
 	{
-		bool added = ManualComps.AddMinion(compName, cardName, pickAddon);
+		bool added = ManualComps.AddMinion(compName, cardName);
 		Edited(added);
 		if (added && ManualComps.PinnedName == null && Core.Game != null && Core.Game.IsBattlegroundsMatch && !Core.Game.IsInMenu)
 		{
@@ -890,11 +894,6 @@ public class CompsPanel
 	private FrameworkElement Picker(CompGuideInfo comp)
 	{
 		var box = new StackPanel { Margin = new Thickness(0.0, 6.0, 0.0, 2.0) };
-		var mode = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2.0, 0.0, 0.0, 4.0) };
-		mode.Children.Add(new TextBlock { Text = "Add as", FontSize = 10.5, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 0.0, 6.0, 0.0) });
-		mode.Children.Add(ActButton("Key minion", "mode:core", () => pickAddon = false, !pickAddon));
-		mode.Children.Add(ActButton("Add-on", "mode:addon", () => pickAddon = true, pickAddon));
-		box.Children.Add(mode);
 		box.Children.Add(SearchField());
 		bool searching = pickQuery.Length > 0;
 		var tiers = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0.0, 0.0, 0.0, 4.0), Opacity = searching ? 0.45 : 1.0 };
@@ -937,7 +936,7 @@ public class CompsPanel
 		var tribes = new HashSet<string>(RolcsysBGHelper.Game.LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
 		bool complete = RolcsysBGHelper.Game.LobbyTribes.Complete;
 		bool duos = Core.Game.IsBattlegroundsDuosMatch;
-		var have = new HashSet<int>(comp.Core.Concat(comp.Addon));
+		var have = new HashSet<int>(comp.Core.Concat(comp.Addon).Concat(comp.Mine));
 		var pool = RolcsysBGHelper.Game.CardDb.All
 			.Where(c => c.IsBaconPoolMinion && (searching ? Matches(c.Name, pickQuery) : c.TechLevel == pickTier) && (duos || !c.IsDuosExclusive) && !have.Contains(c.DbfId)
 				&& (tribes.Count == 0 || MinionTiersModule.InLobby(c, tribes, complete)))
@@ -969,7 +968,7 @@ public class CompsPanel
 				Child = CardRow(card, false, true, plus),
 				Background = Brushes.Transparent,
 				Cursor = Cursors.Hand,
-				ToolTip = "Add " + c.Name + (pickAddon ? " as an add-on" : " as a key minion")
+				ToolTip = "Add " + c.Name + " to my minions"
 			};
 			string name = c.Name;
 			Act(row, "add:" + comp.Name + ":" + c.DbfId, () => AddFromPool(comp.Name, name));
@@ -1315,8 +1314,13 @@ public class CompsPanel
 			}
 			lastTarget = target;
 			lastClick = DateTime.Now;
+			if (act != null && !actions.ContainsKey(act))
+			{
+				Log.Tier7.Debug("comps: click on " + act + " has no action (panel redrawn?)");
+			}
 			if (act != null && actions.TryGetValue(act, out var action))
 			{
+				Log.Tier7.Debug("comps: click on " + act);
 				mouseDown = false;
 				e.Handled = true;
 				try

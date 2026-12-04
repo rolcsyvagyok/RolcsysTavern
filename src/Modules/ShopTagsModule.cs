@@ -119,23 +119,28 @@ public class ShopTagsModule : Module
 			return;
 		}
 		var pinned = ManualComps.Pinned();
-		if (pinned == null || (pinned.Core.Count == 0 && pinned.Addon.Count == 0))
+		if (pinned == null || (pinned.Core.Count == 0 && pinned.Addon.Count == 0 && pinned.Mine.Count == 0))
 		{
 			OnHide();
 			return;
 		}
 		List<BoardMinion> shop = Tier7Data.ReadOpponentBoard();
-		var marks = new List<(int Slot, bool Key, string Name)>();
+		var marks = new List<(int Slot, bool Key, string Name, string Label)>();
 		for (int i = 0; i < shop.Count; i++)
 		{
 			int dbf = shop[i].Dbf;
 			if (dbf != 0 && pinned.Core.Contains(dbf))
 			{
-				marks.Add((i, true, shop[i].Name));
+				marks.Add((i, true, shop[i].Name, "Key"));
 			}
 			else if (dbf != 0 && pinned.Addon.Contains(dbf))
 			{
-				marks.Add((i, false, shop[i].Name));
+				marks.Add((i, false, shop[i].Name, "Add-on"));
+			}
+			else if (dbf != 0 && pinned.Mine.Contains(dbf))
+			{
+				// Added by hand ("my minions"): its own label, in the add-on look.
+				marks.Add((i, false, shop[i].Name, "Mine"));
 			}
 		}
 		if (marks.Count == 0)
@@ -143,15 +148,15 @@ public class ShopTagsModule : Module
 			OnHide();
 			return;
 		}
-		string shown = "shop|" + view + "|" + shop.Count + "|" + string.Join(",", marks.Select(m => m.Slot + (m.Key ? "k" : "a")));
+		string shown = "shop|" + view + "|" + shop.Count + "|" + string.Join(",", marks.Select(m => m.Slot + m.Label));
 		if (shown != shownKey)
 		{
-			Log.Debug("shop: " + string.Join(", ", marks.Select(m => m.Name + (m.Key ? " (key)" : " (add-on)"))) + " for " + pinned.Name);
+			Log.Debug("shop: " + string.Join(", ", marks.Select(m => m.Name + " (" + m.Label + ")")) + " for " + pinned.Name);
 			shownKey = shown;
 			layer.Children.Clear();
 			foreach (var m in marks)
 			{
-				var tag = MakeTag(m.Key ? "Key" : "Add-on", m.Key, null);
+				var tag = MakeTag(m.Label, m.Key, null);
 				Place(tag, m.Slot, shop.Count);
 				layer.Children.Add(tag);
 			}

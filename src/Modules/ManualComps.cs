@@ -198,31 +198,6 @@ public static class ManualComps
 		}
 	}
 
-	/// <summary>Writes these minions (by name, normal versions) as the comp's key minions in comps.txt.</summary>
-	public static void SetKeyMinions(string compName, List<BoardMinion> board)
-	{
-		var names = board.Select(m => RolcsysBGHelper.Game.CardDb.ById(m.NormalId ?? m.CardId)?.Name ?? m.Name)
-			.Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(7).ToList();
-		if (names.Count == 0 || !File.Exists(FilePath))
-		{
-			return;
-		}
-		var lines = File.ReadAllLines(FilePath).ToList();
-		for (int i = 0; i < lines.Count; i++)
-		{
-			string[] parts = lines[i].Split('|');
-			if (lines[i].TrimStart().StartsWith("#") || parts.Length < 3 || !string.Equals(parts[2].Trim(), compName, StringComparison.OrdinalIgnoreCase))
-			{
-				continue;
-			}
-			lines[i] = parts[0].Trim() + " | " + parts[1].Trim() + " | " + parts[2].Trim() + " | " + string.Join(", ", names) + (parts.Length > 4 ? " | " + parts[4].Trim() : "");
-			File.WriteAllLines(FilePath, lines);
-			lastCheck = DateTime.MinValue;
-			Log.Core.Info("comps: key minions of " + compName + " set from the board: " + string.Join(", ", names));
-			return;
-		}
-	}
-
 	/// <summary>Goes up each time the list is read again (the comps panel redraws when it changes).</summary>
 	public static int Version { get; private set; }
 
@@ -258,29 +233,38 @@ public static class ManualComps
 		Log.Core.Info(compName == null ? "comps: unpinned" : "comps: pinned " + compName);
 	}
 
-	/// <summary>Adds a minion to a comp in comps.txt: to its key minions, or to its add-ons.</summary>
-	public static bool AddMinion(string compName, string cardName, bool addon)
+	/// <summary>
+	/// Adds a minion to a comp's "my minions" (comps.txt column 6). Added minions are kept apart from the key
+	/// minions and add-ons (the owner's choice: no key/add-on choice when adding by hand).
+	/// </summary>
+	public static bool AddMinion(string compName, string cardName)
 	{
-		bool done = EditComp(compName, (core, addons) =>
+		bool already = false;
+		bool done = EditComp(compName, (core, addons, mine) =>
 		{
-			core.RemoveAll(n => Same(n, cardName));
-			addons.RemoveAll(n => Same(n, cardName));
-			(addon ? addons : core).Add(cardName);
+			if (core.Any(n => Same(n, cardName)) || addons.Any(n => Same(n, cardName)))
+			{
+				already = true;
+				return;
+			}
+			mine.RemoveAll(n => Same(n, cardName));
+			mine.Add(cardName);
 		});
 		if (done)
 		{
-			Log.Core.Info($"comps: {cardName} added to {compName} ({(addon ? "add-on" : "key minion")})");
+			Log.Core.Info(already ? $"comps: {cardName} is already in {compName}" : $"comps: {cardName} added to {compName} (my minions)");
 		}
-		return done;
+		return done && !already;
 	}
 
-	/// <summary>Takes a minion out of a comp in comps.txt.</summary>
+	/// <summary>Takes a minion out of a comp in comps.txt (key minions, add-ons or my minions).</summary>
 	public static bool RemoveMinion(string compName, string cardName)
 	{
-		bool done = EditComp(compName, (core, addons) =>
+		bool done = EditComp(compName, (core, addons, mine) =>
 		{
 			core.RemoveAll(n => Same(n, cardName));
 			addons.RemoveAll(n => Same(n, cardName));
+			mine.RemoveAll(n => Same(n, cardName));
 		});
 		if (done)
 		{
@@ -300,8 +284,8 @@ public static class ManualComps
 		return ca != null && cb != null && ca.DbfId == cb.DbfId;
 	}
 
-	/// <summary>Rewrites one comp's line (tier | tribe | name | key minions | add-ons), keeping the rest of the file.</summary>
-	private static bool EditComp(string compName, Action<List<string>, List<string>> change)
+	/// <summary>Rewrites one comp's line (tier | tribe | name | key minions | add-ons | my minions), keeping the rest of the file.</summary>
+	private static bool EditComp(string compName, Action<List<string>, List<string>, List<string>> change)
 	{
 		Load();
 		if (!File.Exists(FilePath))
@@ -318,9 +302,12 @@ public static class ManualComps
 			}
 			var core = parts.Length > 3 ? Names(parts[3]).ToList() : new List<string>();
 			var addons = parts.Length > 4 ? Names(parts[4]).ToList() : new List<string>();
-			change(core, addons);
+			var mine = parts.Length > 5 ? Names(parts[5]).ToList() : new List<string>();
+			change(core, addons, mine);
+			// (An empty add-ons column is still written when there are "my minions", so they stay in column 6.)
 			lines[i] = parts[0].Trim() + " | " + parts[1].Trim() + " | " + parts[2].Trim() + " | " + string.Join(", ", core)
-				+ (addons.Count > 0 ? " | " + string.Join(", ", addons) : "");
+				+ (addons.Count > 0 || mine.Count > 0 ? " | " + string.Join(", ", addons) : "")
+				+ (mine.Count > 0 ? " | " + string.Join(", ", mine) : "");
 			File.WriteAllLines(FilePath, lines);
 			cached = null;
 			lastCheck = DateTime.MinValue;
@@ -451,15 +438,16 @@ public static class ManualComps
 				Letter = tier > 0 ? letter.Substring(0, 1) : null,
 				PrimaryTribe = Tribes.TryGetValue(parts[1], out int race) ? race : 0
 			};
-			// Column 4: key (core) minions; column 5 (optional): add-ons that go well with them.
-			for (int col = 3; col <= 4 && col < parts.Length; col++)
+			// Column 4: key (core) minions; column 5 (optional): add-ons that go well with them;
+			// column 6 (optional): "my minions", added by the player from the comps panel.
+			for (int col = 3; col <= 5 && col < parts.Length; col++)
 			{
-				var ids = col == 3 ? comp.Core : comp.Addon;
-				var cards = col == 3 ? comp.CoreCards : comp.AddonCards;
+				var ids = col == 3 ? comp.Core : col == 4 ? comp.Addon : comp.Mine;
+				var cards = col == 3 ? comp.CoreCards : col == 4 ? comp.AddonCards : comp.MineCards;
 				foreach (string name in Names(parts[col]))
 				{
 					var card = Find(name);
-					if (card == null || comp.Core.Contains(card.DbfId) || !ids.Add(card.DbfId))
+					if (card == null || comp.Core.Contains(card.DbfId) || (col == 5 && comp.Addon.Contains(card.DbfId)) || !ids.Add(card.DbfId))
 					{
 						continue;
 					}
