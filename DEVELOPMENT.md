@@ -90,10 +90,31 @@ it should save re-discovering things from the code.
   - Free refreshes: `BACON_FREE_REFRESH_COUNT` on our `TB_BaconShop_8p_Reroll_Button` entity
   - Spirit of the Beast: enchantment `BG34_Giant_362pe` attached to the player, `TAG_SCRIPT_DATA_NUM_1/2`
     (fed to the sim as `GoldrinnBuffAtk/Health`)
+  - Cards discarded this game: player tag **4898** (no HearthDb name), sent as `CardsDiscardedThisGame`.
+    `NUM_SPELLS_PLAYED_THIS_GAME` is sent as `SpellsCastThisGame` and `TavernSpellsCastThisGame`.
   - Growing Ooze (`BG36_305`): enchantment `BG36_305pe` attached to the player, `TAG_SCRIPT_DATA_NUM_1` = Growing
     Oozes discarded this game (n); the next discard gives +2(n+1)/+(n+1) (seen on the card in hand, script data 1/2),
-    so n discards gave +n(n+1) Attack and +n(n+1)/2 Health in all. Counter shows once n > 0 or one is in hand. Not fed to the sim.
-  - Not found yet: Undead attack bonus, beetle buff (need a log from such a game).
+    so n discards gave +n(n+1) Attack and +n(n+1)/2 Health in all. Counter shows once n > 0 or one is in hand. Sent to
+    the sim as `GrowingOozeAttackBuff/HealthBuff` (the next buff) once n > 0.
+  - To see which `globalInfo` fields the sim reads: grep `globalInfo.` in `sim/app/node_modules/@firestone-hs/simulate-bgs-battle/dist`
+    (2.6.35 found Aberrations missing that way). Saved inputs in `%APPDATA%/RolcsysTavern/sim/battles` can be re-run
+    through `sim/app/runner.js` (JSON lines `{id, battle, tribes}` on stdin).
+  - Other player enchantments → sim fields: `BattleCapture.PlayerEnchantFields` (Undead `BG25_011pe`, Eternal Knight,
+    Beetle, Volumizer, Whelp, Astral Automaton, Frostling, Haunted Carapace, San'layn; script data 1/2). Checked in logs:
+    Undead (3, 6, 9... = attack bonus), Automaton (count). Pirates: `BACON_PIRATE_BUFF*VALUE` → `PirateAttack/HealthBuff`.
+    Gold spent: player tag 4212 (`BACON_GOLD_SPENT_THIS_GAME`; not `NUM_RESOURCES_SPENT_THIS_GAME`).
+  - Player tags with no HearthDb name (`BattleCapture` constants; numbers from Firestone's hs-reference-data
+    `src/enums/game-tags.ts`, checked in the owner's Power.log): 2358 Pirates played, 3685 Pirates summoned, 3962 Beasts
+    summoned, 3670 Magnetized, 3873 Battlecries triggered, 2717 friendly minions died last turn, 2878 Elementals played
+    (= FrostlingBonus), 3088 tavern spells, 4468/4469 Volumizer. Goldrinn = `BGS_018pe` + `BG34_Giant_362pe`; Deep Blue
+    = `BG26_502pe`; Choral = `BG26_354e` on a board minion (script data 1/2, halved if its creator is golden).
+  - Hero powers (`HeroPowerJson`): used = `BACON_HERO_POWER_ACTIVATED == 1`, info..info6 = script data 1-6,
+    scoreValue1-3, locked = `LOCK_VISUAL`. Embrace Your Rage → card id of the minion it created (CREATOR = hero power),
+    Lock and Load → that minion as a whole minion object, Reborn Rites → `CARD_TARGET` when info is 0.
+  - Still not sent: Deathrattles triggered, Tasty Lobster, Mutated Lasher, Golden minions played, hero damage taken
+    (no source found yet). The opponent's counters can only be what their player entity shows us (discards are not shown).
+  Firestone's reference for all of this: Zero-to-Heroes/hs-game-converter-csharp-port,
+  `HearthstoneReplays/Events/Parsers/BattlegroundsPlayerBoardParser.cs` (`BuildGlobalInfo`, hero powers).
   To find a new one: stage the owner's Power.log and grep `TAG_CHANGE Entity=<player name>` or the card name.
 - **Damage cap** (`BattleCapture.DamageCap`): Solo 5 (turns 1-3), 10 (4-7), 15 (8+) until 4 players are left,
   then none. Duos: 15 while more than 2 teams are alive.

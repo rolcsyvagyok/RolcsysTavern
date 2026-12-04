@@ -198,7 +198,7 @@ public class CountersModule : Module
 	/// each one adds +2/+1, so after n discards the next gives +2(n+1)/+(n+1) (the card in hand shows the same).
 	/// Also whether one is in our hand (then the counter shows before the first discard).
 	/// </summary>
-	private static (int Discarded, bool InHand) GrowingOoze(Hearthstone_Deck_Tracker.Hearthstone.GameV2 game, Entity me)
+	internal static (int Discarded, bool InHand) GrowingOoze(Hearthstone_Deck_Tracker.Hearthstone.GameV2 game, Entity me)
 	{
 		try
 		{

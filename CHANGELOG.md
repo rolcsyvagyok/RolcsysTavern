@@ -2,6 +2,12 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.35
+- Battle odds with Aberrations: the simulator now gets how many cards you have discarded this game, the Growing Ooze buff and your spell count. Before they counted as 0, so boards with Tainted Tormentor, Timewarped Converter, Timewarped Replicator, Growing Ooze or Faceless Converter were badly underrated (one of your fights showed 2% to win; with the discards counted it is 77%).
+- Battle odds also get: your Pirate buffs, the Undead Attack bonus, Eternal Knights that died, Beetle, Volumizer, Whelp, Astral Automaton, Flourishing Frostling, Haunted Carapace and San'layn Scribe counters, and gold spent (Malorne). Before, all were 0, so minions summoned during a fight (Undead, Beetles, Whelps, Automatons...) came out too small.
+- Battle odds now know your hero power: whether you used it this turn, what it holds (Embrace Your Rage's minion, Reborn Rites' target, Lock and Load's minion, and the numbers other hero powers count) and whether it is locked. Before, every hero power counted as empty.
+- Rarer counters reach the battle odds too: Pirates played and summoned, Beasts summoned, Magnetizes, Battlecries triggered, minions that died last fight, Choral Mrrrglr's buff, Deep Blue Crooners and Goldrinn's own buff. Gold spent (Malorne), tavern spells, Volumizer and Flourishing Frostling now come from the counters the game itself shows, which are the correct ones.
+
 ## 2.6.34
 - Comps: a minion of the comp you have gets its tick straight away, also when it is still in your hand and when it is an add-on or one of My minions (before, only minions on the board counted, and add-ons and My minions sometimes stayed unticked).
 

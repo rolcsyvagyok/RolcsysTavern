@@ -469,22 +469,7 @@ namespace RolcsysBGHelper.Game
 			var board = minions.Select(m => (object)MinionJson(m, all, friendly)).ToList();
 			var heroPowers = all.Where(e => e.IsInPlay && e.Controller == controller && e.GetTag(GameTag.CARDTYPE) == (int)CardType.HERO_POWER)
 				.OrderBy(e => e.Id)
-				.Select(e => (object)new Dictionary<string, object>
-				{
-					["cardId"] = e.CardId ?? "",
-					["entityId"] = e.Id,
-					["used"] = e.GetTag(GameTag.EXHAUSTED) > 0,
-					["info"] = 0,
-					["info2"] = 0,
-					["info3"] = 0,
-					["info4"] = 0,
-					["info5"] = 0,
-					["info6"] = 0,
-					["scoreValue1"] = 0,
-					["scoreValue2"] = 0,
-					["scoreValue3"] = 0,
-					["locked"] = false
-				}).ToList();
+				.Select(e => (object)HeroPowerJson(e, all, friendly)).ToList();
 			var trinkets = all.Where(e => e.IsInPlay && e.Controller == controller && e.GetTag(GameTag.CARDTYPE) == (int)CardType.BATTLEGROUND_TRINKET)
 				.OrderBy(e => e.Id)
 				.Select(e => (object)new Dictionary<string, object>
@@ -527,7 +512,7 @@ namespace RolcsysBGHelper.Game
 						: new List<object>(),
 					["trinkets"] = trinkets,
 					["secrets"] = new List<object>(),
-					["globalInfo"] = GlobalInfo(player)
+					["globalInfo"] = GlobalInfo(player, minions)
 				},
 				["board"] = board,
 				["secrets"] = new List<object>()
@@ -540,6 +525,54 @@ namespace RolcsysBGHelper.Game
 			var h = LeaderboardHeroes().FirstOrDefault(x => x.GetTag(GameTag.PLAYER_ID) == pid);
 			return h?.GetTag(tag) ?? 0;
 		}
+
+		/// <summary>
+		/// Player enchantments → the simulator's globalInfo fields (script data 1 → first field, 2 → second).
+		/// Checked in the owner's logs: Undead (3, 6, 9... = the Undead Attack bonus) and Astral Automaton (count).
+		/// The others follow the same pattern (Firestone reads them the same way).
+		/// </summary>
+		private static readonly (string[] Ids, string Atk, string Hp)[] PlayerEnchantFields =
+		{
+			(new[] { "BG25_011pe" }, "UndeadAttackBonus", null),
+			(new[] { "BG25_008pe", "BG36_MagicItem_216pe" }, "EternalKnightsDeadThisGame", null),
+			(new[] { "BG31_808pe" }, "BeetleAttackBuff", "BeetleHealthBuff"),
+			// Volumizer and Frostling: older games kept these on enchantments; the player tags below win when set.
+			(new[] { "BG34_170pe" }, "VolumizerAttackBuff", "VolumizerHealthBuff"),
+			(new[] { "BG34_402pe" }, "WhelpAttackBuff", "WhelpHealthBuff"),
+			(new[] { "BG_TTN_401pe" }, "AstralAutomatonsSummonedThisGame", null),
+			(new[] { "BG26_537pe" }, "FrostlingBonus", null),
+			(new[] { "BG33_112pe" }, "HauntedCarapaceAttackBonus", "HauntedCarapaceHealthBonus"),
+			(new[] { "BGDUO31_208pe" }, "SanlaynScribesDeadThisGame", null),
+			(new[] { "BG26_502pe" }, "DeepBluesPlayed", null),
+		};
+
+		/// <summary>Script data 1/2 of the player's enchantment with one of these card ids (the live one if there are several).</summary>
+		private static (int Num1, int Num2) PlayerEnchant(Entity player, string[] ids)
+		{
+			try
+			{
+				var mine = Core.Game.Entities.Values.Where(e => ids.Contains(e.CardId) && e.GetTag(GameTag.ATTACHED) == player.Id).ToList();
+				if (mine.Count == 0)
+				{
+					return (0, 0);
+				}
+				var live = mine.Where(e => e.IsInPlay).ToList();
+				var from = live.Count > 0 ? live : mine;
+				return (from.Max(e => e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_1)), from.Max(e => e.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_2)));
+			}
+			catch (InvalidOperationException)
+			{
+				return (0, 0);
+			}
+		}
+
+		/// <summary>Player tag: cards discarded this game (no name in HearthDb yet).</summary>
+		private const int CardsDiscardedTag = 4898;
+
+		// Player tags with no HearthDb name yet (numbers from Firestone's tag list, hs-reference-data game-tags.ts).
+		private const int PiratesPlayedTag = 2358, FriendlyDiedLastTurnTag = 2717, ElementalsPlayedTag = 2878, TavernSpellsPlayedTag = 3088,
+			MagnetizedTag = 3670, PiratesSummonedTag = 3685, BattlecriesTriggeredTag = 3873, BeastsSummonedTag = 3962, BaconGoldSpentTag = 4212,
+			VolumizerAttackTag = 4468, VolumizerHealthTag = 4469;
 
 		private static readonly string[] GlobalNames =
 		{
@@ -554,7 +587,7 @@ namespace RolcsysBGHelper.Game
 		};
 
 		/// <summary>Game-long counters the simulator uses. The ones the log shows on the player are filled in, the rest are 0.</summary>
-		private static Dictionary<string, object> GlobalInfo(Entity player)
+		private static Dictionary<string, object> GlobalInfo(Entity player, List<Entity> board)
 		{
 			var d = GlobalNames.ToDictionary(n => n, n => (object)0);
 			if (player != null)
@@ -565,12 +598,134 @@ namespace RolcsysBGHelper.Game
 				d["ElementalHealthBuff"] = player.GetTag(GameTag.BACON_ELEMENTAL_BUFFHEALTHVALUE);
 				d["TavernSpellAttackBuff"] = player.GetTag(GameTag.TAVERN_SPELL_ATTACK_INCREASE);
 				d["TavernSpellHealthBuff"] = player.GetTag(GameTag.TAVERN_SPELL_HEALTH_INCREASE);
-				// "Spirit of the Beast" (Goldrinn / Elder Moonbeast): kept on a player enchantment.
+				// "Spirit of the Beast" (Timewarped Goldrinn / Elder Moonbeast): kept on a player enchantment (added
+				// to Goldrinn's own one further down).
 				var beast = BGCompanion.CountersModule.SpiritOfTheBeast(player);
-				d["GoldrinnBuffAtk"] = beast.Atk;
-				d["GoldrinnBuffHealth"] = beast.Hp;
+				// Aberrations: cards discarded this game (player tag 4898, +1 per discard; seen in the owner's Power.log,
+				// it reached 31). Tainted Tormentor (+3 Attack x (1 + discards) per summoned Aberration), Timewarped
+				// Converter and Parasitic Fleshling scale with it; it was 0, so the odds underrated those boards.
+				d["CardsDiscardedThisGame"] = player.GetTag((GameTag)CardsDiscardedTag);
+				// Growing Ooze: the next discard's buff (+2/+1 more per one discarded). Left out before the first
+				// discard: the sim then reads it from the Growing Oozes in hand.
+				var ooze = BGCompanion.CountersModule.GrowingOoze(Core.Game, player);
+				if (ooze.Discarded > 0)
+				{
+					d["GrowingOozeAttackBuff"] = 2 * (ooze.Discarded + 1);
+					d["GrowingOozeHealthBuff"] = ooze.Discarded + 1;
+				}
+				// Spells cast this game (Faceless Converter, Spellbound Soul, Abyssal Bruiser... scale with it). In
+				// Battlegrounds every spell is a tavern spell.
+				int spells = player.GetTag(GameTag.NUM_SPELLS_PLAYED_THIS_GAME);
+				d["SpellsCastThisGame"] = spells;
+				d["TavernSpellsCastThisGame"] = spells;
+				// Pirate buffs give extra stats, like the Elemental ones above (Shore Marauder...).
+				d["PirateAttackBuff"] = player.GetTag(GameTag.BACON_PIRATE_BUFFATKVALUE);
+				d["PirateHealthBuff"] = player.GetTag(GameTag.BACON_PIRATE_BUFFHEALTHVALUE);
+				// Gold spent this game (Malorne), the Battlegrounds count (the general "resources spent" tag is not it).
+				d["GoldSpentThisGame"] = player.GetTag((GameTag)BaconGoldSpentTag);
+				// Tavern spells, kept apart from all spells.
+				int tavernSpells = player.GetTag((GameTag)TavernSpellsPlayedTag);
+				if (tavernSpells > 0)
+				{
+					d["TavernSpellsCastThisGame"] = tavernSpells;
+				}
+				// Rarer game-long counters the game keeps as player tags (numbers from Firestone's tag list; HearthDb
+				// has no names for them yet).
+				d["PiratesPlayedThisGame"] = player.GetTag((GameTag)PiratesPlayedTag);
+				d["PiratesSummonedThisGame"] = player.GetTag((GameTag)PiratesSummonedTag);
+				d["BeastsSummonedThisGame"] = player.GetTag((GameTag)BeastsSummonedTag);
+				d["MagnetizedThisGame"] = player.GetTag((GameTag)MagnetizedTag);
+				d["BattlecriesTriggeredThisGame"] = player.GetTag((GameTag)BattlecriesTriggeredTag);
+				d["FriendlyMinionsDeadLastCombat"] = player.GetTag((GameTag)FriendlyDiedLastTurnTag);
+				// Game-long counters the game keeps on player enchantments ("... Player Enchant"), script data 1/2.
+				// All of them were 0 before 2.6.35: minions these summon in combat (Undead, Beetles, Whelps...) came
+				// out without their bonus.
+				foreach (var (ids, atk, hp) in PlayerEnchantFields)
+				{
+					var v = PlayerEnchant(player, ids);
+					if (v.Num1 > 0 || v.Num2 > 0)
+					{
+						d[atk] = v.Num1;
+						if (hp != null)
+						{
+							d[hp] = v.Num2;
+						}
+					}
+				}
+				// Player tags that replaced older enchantments: they win when set.
+				int frost = player.GetTag((GameTag)ElementalsPlayedTag);
+				if (frost > 0)
+				{
+					d["FrostlingBonus"] = frost;
+				}
+				int volAtk = player.GetTag((GameTag)VolumizerAttackTag), volHp = player.GetTag((GameTag)VolumizerHealthTag);
+				if (volAtk > 0 || volHp > 0)
+				{
+					d["VolumizerAttackBuff"] = volAtk;
+					d["VolumizerHealthBuff"] = volHp;
+				}
+				// Goldrinn's own player enchant (the Timewarped one is in SpiritOfTheBeast above): both add up.
+				var goldrinn = PlayerEnchant(player, new[] { "BGS_018pe" });
+				d["GoldrinnBuffAtk"] = beast.Atk + goldrinn.Num1;
+				d["GoldrinnBuffHealth"] = beast.Hp + goldrinn.Num2;
+				// Choral Mrrrglr: its chorus enchantment on a board minion holds the stats it took from the hand
+				// (doubled on a golden Choral, so halved back).
+				var boardIds = new HashSet<int>(board.Select(m => m.Id));
+				var chorus = Core.Game.Entities.Values.FirstOrDefault(e => e.CardId == "BG26_354e" && boardIds.Contains(e.GetTag(GameTag.ATTACHED)));
+				if (chorus != null)
+				{
+					var source = Core.Game.Entities.TryGetValue(chorus.GetTag(GameTag.CREATOR), out var c) ? c : null;
+					int div = source != null && source.GetTag(GameTag.PREMIUM) == 1 ? 2 : 1;
+					d["ChoralAttackBuff"] = chorus.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_1) / div;
+					d["ChoralHealthBuff"] = chorus.GetTag(GameTag.TAG_SCRIPT_DATA_NUM_2) / div;
+				}
 			}
 			return d;
+		}
+
+		private const string EmbraceYourRage = "TB_BaconShop_HP_103", RebornRites = "TB_BaconShop_HP_024", LockAndLoad = "BG22_HERO_000p_Alt";
+
+		/// <summary>
+		/// A hero power for the simulator, read the way Firestone reads it: used = activated this turn, info..info6 =
+		/// its script data, score values and the lock. Before 2.6.35 all of these were 0, so hero powers that act in
+		/// combat (Embrace Your Rage, Reborn Rites, Lock and Load, and the ones counting in script data) did nothing.
+		/// Three keep their target elsewhere: Embrace Your Rage (the minion it made → card id), Reborn Rites (its
+		/// target → entity id) and Lock and Load (the minion it made → the whole minion).
+		/// </summary>
+		private static Dictionary<string, object> HeroPowerJson(Entity hp, List<Entity> all, bool friendly)
+		{
+			int T(GameTag t) => hp.GetTag(t);
+			bool used = T(GameTag.BACON_HERO_POWER_ACTIVATED) == 1;
+			object info = T(GameTag.TAG_SCRIPT_DATA_NUM_1);
+			if (used && (hp.CardId == EmbraceYourRage || hp.CardId == LockAndLoad))
+			{
+				var made = all.Where(e => e.GetTag(GameTag.CREATOR) == hp.Id && e.GetTag(GameTag.CARDTYPE) == (int)CardType.MINION)
+					.OrderBy(e => e.Id).LastOrDefault();
+				if (made != null && !string.IsNullOrEmpty(made.CardId))
+				{
+					info = hp.CardId == EmbraceYourRage ? made.CardId : (object)MinionJson(made, all, friendly, made.IsInHand);
+				}
+			}
+			else if (used && hp.CardId == RebornRites && (int)info <= 0 && T(GameTag.CARD_TARGET) > 0)
+			{
+				info = T(GameTag.CARD_TARGET);
+			}
+			return new Dictionary<string, object>
+			{
+				["cardId"] = hp.CardId ?? "",
+				["entityId"] = hp.Id,
+				["used"] = used,
+				["info"] = info,
+				["info2"] = T(GameTag.TAG_SCRIPT_DATA_NUM_2),
+				["info3"] = T(GameTag.TAG_SCRIPT_DATA_NUM_3),
+				["info4"] = T(GameTag.TAG_SCRIPT_DATA_NUM_4),
+				["info5"] = T(GameTag.TAG_SCRIPT_DATA_NUM_5),
+				["info6"] = T(GameTag.TAG_SCRIPT_DATA_NUM_6),
+				["scoreValue1"] = T(GameTag.SCORE_VALUE_1),
+				["scoreValue2"] = T(GameTag.SCORE_VALUE_2),
+				["scoreValue3"] = T(GameTag.SCORE_VALUE_3),
+				["locked"] = T(GameTag.LOCK_VISUAL)
+			};
 		}
 
 		private static Dictionary<string, object> MinionJson(Entity m, List<Entity> all, bool friendly, bool inHand = false)
