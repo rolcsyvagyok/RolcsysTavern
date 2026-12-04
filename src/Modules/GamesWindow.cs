@@ -45,7 +45,9 @@ public class GamesWindow : Window
 		base.MinWidth = 380.0;
 		base.MinHeight = 260.0;
 		base.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+		// In front when it opens, but not "always on top": it must not float over other apps after alt-tab.
 		base.Topmost = true;
+		ContentRendered += delegate { Activate(); Topmost = false; };
 		DockPanel dockPanel = new DockPanel
 		{
 			Margin = new Thickness(12.0)

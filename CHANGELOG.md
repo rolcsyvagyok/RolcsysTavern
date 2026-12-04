@@ -2,6 +2,15 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.27
+- Comps: "+ Add minions" has a search box. Type part of a name to search this game's pool across all tiers; Enter adds the top match, Esc clears it. Click back in the game to give the keyboard back.
+- Comps: adding a minion to a comp while none is pinned pins that comp, so its minions get tagged in Bob's shop straight away (before, nothing was tagged until you pinned it).
+- Comps: "Replace with my board" and "Edit list" are gone (one click on Replace overwrote a comp's minions, your own edits included).
+- Every panel with a title bar (Scam, Comps, Match history, Partner's Dark Discovery) has a ✕ to hide it.
+- Player MMRs: a player whose name the game had not loaded yet got no label for the whole game. The app now keeps looking, and shows "?" until it finds the name.
+- Battle odds: bigger and wider, with the average damage right under WIN (dealt when you win) and LOSS (taken when you lose).
+- Every overlay hides as soon as Hearthstone is not the window in front, also when one of the app's own windows is. The tools and saved-games windows no longer stay on top of other apps.
+
 ## 2.6.26
 - Hide any overlay right where it is: in Move & resize every box has a "Hide" button on its top-right corner. Hidden overlays are listed under "Hidden" in the Move & resize bar; click one to bring it back (the ⚙ menu tiles still work too).
 - "Hide all" in the ⚙ menu clears the screen in one click, leaving only the ⚙ button. "Show all" brings back exactly the overlays it hid.

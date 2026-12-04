@@ -207,14 +207,8 @@ public class SessionPanel
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)modeSwitch, true);
 		modeSwitch.Margin = new Thickness(0.0, 0.0, 4.0, 0.0);
 		stackPanel2.Children.Add(modeSwitch);
-		Grid grid = Theme.HexButton("\ue711", 20.0, delegate
-		{
-			Settings.Instance.sessionWindowOpen = false;
-			Settings.Save();
-			Close();
-		});
-		grid.ToolTip = "Hide (bring it back from the ⚙ menu)";
-		stackPanel2.Children.Add(grid);
+		// ✕: hides the panel (sessionWindowOpen off; comes back from the ⚙ menu, "Match history").
+		stackPanel2.Children.Add(Hiding.HeaderButton("Match history", Close));
 		FrameworkElement header;
 		FrameworkElement child = Theme.Frame("MMR", stackPanel, out header, stackPanel2, 260.0);
 		titleText = ((header as Border)?.Child as Grid)?.Children.OfType<HearthstoneTextBlock>().FirstOrDefault();

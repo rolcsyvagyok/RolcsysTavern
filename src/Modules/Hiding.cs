@@ -121,6 +121,43 @@ public static class Hiding
 		}
 	}
 
+	/// <summary>
+	/// The ✕ for a panel's title bar: hides that overlay (same as its ⚙ menu tile), on mouse-down (mouse-up was
+	/// sometimes lost over the game). <paramref name="hideNow"/> takes the panel off the screen at once (its module
+	/// would only notice the setting on the next tick).
+	/// </summary>
+	public static System.Windows.Controls.Grid HeaderButton(string overlay, Action hideNow)
+	{
+		var button = Theme.HexButton("", 20.0, delegate { });
+		button.ToolTip = "Hide (bring it back from the ⚙ menu)";
+		button.VerticalAlignment = System.Windows.VerticalAlignment.Center;
+		// HexButton marks mouse-down handled (so the title bar doesn't start a drag): listen with handledEventsToo.
+		button.AddHandler(System.Windows.UIElement.MouseLeftButtonDownEvent, new System.Windows.Input.MouseButtonEventHandler(delegate(object s, System.Windows.Input.MouseButtonEventArgs e)
+		{
+			e.Handled = true;
+			if ((DateTime.Now - lastHeaderClick).TotalMilliseconds < 400.0)
+			{
+				return;
+			}
+			lastHeaderClick = DateTime.Now;
+			try
+			{
+				hideNow?.Invoke();
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Error("hiding: " + overlay + " failed to hide", ex);
+			}
+			foreach (var item in ForOverlay(overlay))
+			{
+				Set(item, false, "✕ in the " + overlay + " title bar");
+			}
+		}), handledEventsToo: true);
+		return button;
+	}
+
+	private static DateTime lastHeaderClick = DateTime.MinValue;
+
 	/// <summary>The overlays that are switched off now (Duos-only ones only in Duos).</summary>
 	public static List<Item> Hidden()
 	{

@@ -130,7 +130,7 @@ public class BattleSimModule : Module
 		{
 			root.Visibility = wanted;
 		}
-		string key = (r == null ? "edit" : $"{r.Done}|{r.Error}|{r.Win:F3}|{r.Tie:F3}|{r.Loss:F3}|{r.WinLethal:F3}|{r.LossLethal:F3}") + $"|{combat}|{BattleCapture.PartnerNote}|{BattleCapture.TheirPartnerNote}|{Settings.Instance.battleSimScale}";
+		string key = (r == null ? "edit" : $"{r.Done}|{r.Error}|{r.Win:F3}|{r.Tie:F3}|{r.Loss:F3}|{r.WinLethal:F3}|{r.LossLethal:F3}|{r.DamageWon:F1}|{r.DamageLost:F1}|{r.Capped}") + $"|{combat}|{BattleCapture.PartnerNote}|{BattleCapture.TheirPartnerNote}|{Settings.Instance.battleSimScale}";
 		if (key != shownKey)
 		{
 			shownKey = key;
@@ -187,16 +187,17 @@ public class BattleSimModule : Module
 		table = new Grid { Visibility = Visibility.Collapsed };
 		for (int i = 0; i < 5; i++)
 		{
-			table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i == 0 || i == 4 ? 70 : 86) });
+			// (Bigger and wider since 2.6.27: 520 wide, was 400.)
+			table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i == 0 || i == 4 ? 92 : 112) });
 		}
-		status = new TextBlock { Foreground = Brushes.White, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-		notes = new TextBlock { Foreground = Theme.Muted, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 0, 10, 6), Visibility = Visibility.Collapsed };
+		status = new TextBlock { Foreground = Brushes.White, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+		notes = new TextBlock { Foreground = Theme.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12, 5, 12, 7), Visibility = Visibility.Collapsed };
 		bar = new Border
 		{
 			Background = Theme.Frozen(Color.FromRgb(30, 33, 36)),
 			BorderBrush = Brushes.Black,
 			BorderThickness = new Thickness(0, 0, 0, 1),
-			Padding = new Thickness(10, 6, 10, 6),
+			Padding = new Thickness(12, 7, 12, 7),
 			Child = status
 		};
 		// At the top of the screen: the bar first, the odds open downwards.
@@ -211,7 +212,7 @@ public class BattleSimModule : Module
 			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1.5),
 			CornerRadius = new CornerRadius(0, 0, 6, 6),
-			Width = 400,
+			Width = 520,
 			IsHitTestVisible = false
 		};
 		root.MouseLeftButtonDown += OnDown;
@@ -244,11 +245,15 @@ public class BattleSimModule : Module
 		string good = both ? "~" : upper ? "\u2264" : lower ? "\u2265" : "";
 		string bad = both ? "~" : upper ? "\u2265" : lower ? "\u2264" : "";
 		string tie = both || upper || lower ? "~" : "";
-		Column(0, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
-		Column(1, "WIN", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.Win, done), Theme.Win, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
-		Column(2, "TIE", r == null || r.Error != null ? "-" : waiting ? "…" : tie + Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
-		Column(3, "LOSS", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.Loss, done), Theme.Loss, Theme.Frozen(Color.FromRgb(38, 41, 45)), 22);
-		Column(4, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 15);
+		// Average damage sits under WIN (dealt, over the fights we win) and LOSS (taken, over the fights we lose), like
+		// HDT. Every column gets a third line (blank where there is none) so the numbers line up.
+		string dealt = done && r.Win > 0 ? "avg " + Dmg(r.DamageWon) + " dmg" : " ";
+		string taken = done && r.Loss > 0 ? "avg " + Dmg(r.DamageLost) + " dmg" : " ";
+		Column(0, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 19, " ", null);
+		Column(1, "WIN", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.Win, done), Theme.Win, Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, dealt, Theme.Win);
+		Column(2, "TIE", r == null || r.Error != null ? "-" : waiting ? "…" : tie + Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, " ", null);
+		Column(3, "LOSS", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.Loss, done), Theme.Loss, Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, taken, Theme.Loss);
+		Column(4, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 19, " ", null);
 
 		var lines = new List<string>();
 		int unseen = 0, old = 0;
@@ -276,13 +281,16 @@ public class BattleSimModule : Module
 		string warn = unseen > 0 ? $" ({unseen} board{(unseen > 1 ? "s" : "")} not seen)" : old > 0 ? $" ({old} board{(old > 1 ? "s" : "")} from earlier turns)" : "";
 		status.Text = (unseen > 0 || old > 0 ? "⚠ " : "") + what + (r != null && r.Error == null ? warn : "");
 		status.Foreground = r != null && r.Error != null ? Theme.Loss : Brushes.White;
-		if (done)
+		if (done && r.Capped)
 		{
-			lines.Add($"Average damage: +{r.DamageWon:0.#} dealt / -{r.DamageLost:0.#} taken" + (r.Capped ? $" (damage cap {BattleCapture.CurrentCap})" : ""));
+			// (The damage itself is in the WIN / LOSS columns now.)
+			lines.Add($"Damage is capped at {BattleCapture.CurrentCap} this turn.");
 		}
 		notes.Text = string.Join("\n", lines);
 		notes.Visibility = expanded && notes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 	}
+
+	private static string Dmg(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
 
 	private static string Pct(double v, bool done) => (v * 100).ToString(done ? "0.#" : "0", CultureInfo.InvariantCulture) + "%";
 
@@ -313,14 +321,16 @@ public class BattleSimModule : Module
 		timer.Start();
 	}
 
-	private void Column(int col, string label, string value, Brush labelBrush, Brush background, double size)
+	private void Column(int col, string label, string value, Brush labelBrush, Brush background, double size, string sub, Brush subBrush)
 	{
 		var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-		p.Children.Add(new TextBlock { Text = label, FontSize = 12, FontWeight = FontWeights.Bold, Foreground = labelBrush, HorizontalAlignment = HorizontalAlignment.Center });
-		var number = new TextBlock { Text = value, FontSize = size, FontWeight = FontWeights.Bold, Foreground = size > 16 ? Brushes.White : Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+		p.Children.Add(new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeights.Bold, Foreground = labelBrush, HorizontalAlignment = HorizontalAlignment.Center });
+		var number = new TextBlock { Text = value, FontSize = size, FontWeight = FontWeights.Bold, Foreground = size > 20 ? Brushes.White : Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
 		p.Children.Add(number);
 		CountUp(number, value);
-		var cell = new Border { Background = background, Padding = new Thickness(0, 6, 0, 8), Child = p, BorderBrush = Brushes.Black, BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0) };
+		// Third line: average damage (WIN / LOSS), blank elsewhere.
+		p.Children.Add(new TextBlock { Text = sub, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = subBrush ?? Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0) });
+		var cell = new Border { Background = background, Padding = new Thickness(0, 8, 0, 9), Child = p, BorderBrush = Brushes.Black, BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0) };
 		Grid.SetColumn(cell, col);
 		table.Children.Add(cell);
 	}

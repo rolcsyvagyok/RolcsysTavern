@@ -67,6 +67,16 @@ it should save re-discovering things from the code.
 - **Hiding overlays**: `Hiding.Items` (`src/Modules/Hiding.cs`) is the one list of what can be hidden (label,
   Move & resize name, show setting). The ⚙ menu tiles, the "Hide" chips on Move & resize boxes, the bar's "Hidden"
   row and "Hide all"/"Show all" (setting `hideAllRestore` = the labels it hid) all use it. New overlay: add it there.
+  A panel with a title bar gets its ✕ from `Hiding.HeaderButton(overlayName, hideNow)` (pass it as the
+  `Theme.Frame` header-right element); don't build a ✕ by hand.
+- **Overlay visibility**: the overlay shows only while Hearthstone (or the overlay itself, while typing) is the
+  foreground window (`OverlayWindow.OurAppOrGameInFront`); the app's own windows don't count (owner's rule: every
+  overlay hides when HS is not on top). Extra windows open with `Topmost = true` and drop it on `ContentRendered`,
+  so they never float over other apps.
+- **Typing in the overlay**: the overlay is `WS_EX_NOACTIVATE` (keys go to the game). A text box calls
+  `Core.OverlayWindow.BeginTyping(box)` from its `PreviewMouseLeftButtonDown` (that click lets Windows give us the
+  foreground) and `EndTyping()` on Esc/close; clicking back in the game ends it (`Deactivated`). A panel that
+  redraws must keep the same `TextBox` instance and move it into the new drawing (see `CompsPanel.SearchField`).
 - **Theme brushes**: never put `Theme.*` brushes into styles/templates/setters (that freezes them and theme switching
   breaks). Assign them in code. `Theme.Set` skips frozen brushes and logs "locked colour <name>".
 - **Clicks in the overlay** act on mouse-down outside edit mode (mouse-up was sometimes lost over the game), with a
@@ -90,6 +100,14 @@ it should save re-discovering things from the code.
   rewrite its line in comps.txt (edited from the panel: pin icon on each row, "+ Add minions" picker of the lobby's
   pool by tier, ✕ on each card). Clickable bits in the comps panel use `Act(element, key, action)` (Tag "act:key",
   run on mouse-down in `OnDown`, then `Refresh()`).
+  Shop tags follow the pinned comp only, so adding a minion from the picker pins the comp when none is pinned.
+  The picker has a search box (all tiers, Enter adds the top match). "Replace with my board" and "Edit list" were
+  removed on purpose (2.6.27: Replace wiped the owner's edits in one click); don't bring them back.
+- **Player names for MMR** (`MmrTracker.ScanPlayerIds`): names come from game memory (`m_playerInfoMap`), and some
+  load late. The scan is done only when every opponent on the leaderboard has a name (else it keeps reading for up
+  to 5 minutes, every 3 s after the first minute). Fought opponents also come from Power.log
+  (`GameTracker.OpponentNames`). An unnamed player shows "?". Log lines: "Mapped player id", "found late",
+  "Player id scan finished (x/y) ... Unnamed: player N".
 - **Bob's shop**: during the recruit phase the shop minions are the AI side's minions in play
   (`Tier7Data.ReadOpponentBoard()` while not `InCombat()`), ordered by ZONE_POSITION. Shop tag spots are computed:
   x = centre + (slot - (n-1)/2) * `shopTagStep` * height, tip at `shopTagY` * height (defaults 0.12 / 0.285 are
@@ -118,7 +136,20 @@ It needs (rebuild in a new session; they live in /tmp): PowerShell 7.4.6 for Lin
 reference assemblies), both from github.com/PowerShell/PowerShell releases. XAML `x:Name` fields must be added by
 hand to `tools/checkbuild/stubs/LeaderBoardPanel.g.cs` when the XAML gets a new name. Expect "errors: 0".
 
+## Build check on the owner's PC (desktop app session)
+
+`dotnet build RolcsysTavern.csproj -c Release -o <scratch folder> -nologo -v minimal`. Not `build.bat`: it kills
+the running app and installs over it. Any `.cs` file outside `src/` must be excluded in the csproj
+(`DefaultItemExcludes`): `tools/checkbuild` once broke the GitHub release builds of 2.6.24 and 2.6.25 unnoticed.
+
 ## Release (only on "release")
+
+From a desktop app session on the owner's PC no bundle is needed: `git push origin main`, `git tag vX.Y.Z`,
+`git push origin vX.Y.Z`, with `GH_TOKEN`/`GITHUB_TOKEN` unset (`unset GH_TOKEN GITHUB_TOKEN;` first: the shell
+has an empty `GH_TOKEN` that makes the push fail with 403; `release.ps1` clears it too). Then
+`gh run list -L 2` must show the Release run as success, and `gh release view vX.Y.Z` the two assets.
+
+From a cloud session:
 
 1. Bump `<Version>` in `RolcsysTavern.csproj`, add a `## x.y.z` section at the top of `CHANGELOG.md`, commit
    (trailer: `Co-Authored-By` + `Claude-Session` lines).

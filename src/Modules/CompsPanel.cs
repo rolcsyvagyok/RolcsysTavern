@@ -82,6 +82,14 @@ public class CompsPanel
 
 	private int pickTier = 1;
 
+	/// <summary>What is typed in the picker's search box ("": browse by tier instead).</summary>
+	private string pickQuery = "";
+
+	/// <summary>The picker's search box: kept across redraws so it keeps its text, caret and the keyboard.</summary>
+	private TextBox searchBox;
+
+	private Grid searchField;
+
 	private bool pickAddon;
 
 	// The last data drawn, to redraw at once after a click (the module only updates once a second).
@@ -117,15 +125,8 @@ public class CompsPanel
 		};
 		stackPanel.Children.Add(subtitle);
 		stackPanel.Children.Add(fold);
-		Grid grid = Theme.HexButton("\ue711", 20.0, delegate
-		{
-			Settings.Instance.showCompsPanel = false;
-			Settings.Save();
-			Hide();
-			Log.Tier7.Info("comps panel hidden (bring it back from the ⚙ menu)");
-		});
+		Grid grid = Hiding.HeaderButton("Top compositions", Hide);
 		grid.Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
-		grid.ToolTip = "Hide (bring it back from the ⚙ menu)";
 		stackPanel.Children.Add(grid);
 		list = new StackPanel
 		{
@@ -174,6 +175,11 @@ public class CompsPanel
 	public void Hide()
 	{
 		root.Visibility = Visibility.Collapsed;
+		// Typing in the search box while the panel goes away: give the keyboard back to the game.
+		if (Core.OverlayWindow?.Typing == true)
+		{
+			Core.OverlayWindow.EndTyping();
+		}
 	}
 
 	public void Update(bool inGame, List<CompGuideInfo> guides, string scope, List<LobbyComp> lobbyStats, List<BoardMinion> board)
@@ -275,7 +281,7 @@ public class CompsPanel
 		{
 			shown.Add(best);
 		}
-		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickAddon + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count;
+		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickAddon + "|" + pickQuery + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count;
 		if (text != shownKey)
 		{
 			shownKey = text;
@@ -530,7 +536,7 @@ public class CompsPanel
 		{
 			box.Children.Add(new TextBlock
 			{
-				Text = "No key minions yet. Playing this comp? Save your board's minions as its key minions:",
+				Text = "No minions yet: add them with \"+ Add minions\".",
 				FontSize = 11.0,
 				Foreground = Theme.Text,
 				TextWrapping = TextWrapping.Wrap,
@@ -538,29 +544,15 @@ public class CompsPanel
 				Margin = new Thickness(2.0, 3.0, 0.0, 4.0)
 			});
 		}
-		// Save the current board as this comp's key minions, or open the list to write them by hand.
-		var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2.0, 4.0, 0.0, 0.0) };
-		if (board.Count > 0)
-		{
-			buttons.Children.Add(SmallButton(comp.CoreCards.Count == 0 ? "Use my board" : "Replace with my board", delegate
-			{
-				ManualComps.SetKeyMinions(comp.Name, board);
-				shownKey = null;
-			}));
-		}
-		buttons.Children.Add(SmallButton("Edit list", delegate
-		{
-			ManualComps.Load();
-			System.Diagnostics.Process.Start("notepad.exe", "\"" + ManualComps.FilePath + "\"");
-		}));
-		box.Children.Add(buttons);
-		// Pin it, and add minions from this lobby's pool.
+		// Pin it, and add minions from this lobby's pool. (The old "Replace with my board" overwrote the comp's key
+		// minions in one click, edits included, and "Edit list" opened Notepad over the game: both taken out.)
 		bool isPinned = ManualComps.IsPinned(comp);
 		bool picking = pickerFor == comp.Name;
 		var more = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2.0, 4.0, 0.0, 0.0) };
 		more.Children.Add(ActButton(isPinned ? "Unpin" : "Pin as my comp", "pin2:" + comp.Name, () => TogglePin(comp.Name), isPinned));
 		more.Children.Add(ActButton(picking ? "Close the pool" : "+ Add minions", "pick:" + comp.Name, delegate
 		{
+			ClearSearch();
 			if (picking)
 			{
 				pickerFor = null;
@@ -639,6 +631,20 @@ public class CompsPanel
 		}
 		ManualComps.Pin(compName);
 		expanded = compName;
+	}
+
+	/// <summary>
+	/// Adds a minion from the pool. Shop tags follow the pinned comp only, so editing a comp while none is pinned
+	/// pins it (adding minions to a comp means going for it; before, the new minion then went untagged in the shop).
+	/// </summary>
+	private void AddFromPool(string compName, string cardName)
+	{
+		bool added = ManualComps.AddMinion(compName, cardName, pickAddon);
+		Edited(added);
+		if (added && ManualComps.PinnedName == null && Core.Game != null && Core.Game.IsBattlegroundsMatch && !Core.Game.IsInMenu)
+		{
+			ManualComps.Pin(compName);
+		}
 	}
 
 	/// <summary>A comps.txt change: read the list again so the panel shows it straight away.</summary>
@@ -741,6 +747,142 @@ public class CompsPanel
 		return border;
 	}
 
+	/// <summary>The top search result (Enter adds it), or null.</summary>
+	private string firstMatch;
+
+	/// <summary>
+	/// The picker's search box. Typing searches this game's pool across all tiers; Enter adds the top match,
+	/// Esc clears the text (a second Esc gives the keyboard back to the game). Clicking it lets the overlay take
+	/// the keyboard (it normally never does, so keys reach the game); clicking back in the game gives it back.
+	/// </summary>
+	private FrameworkElement SearchField()
+	{
+		if (searchField == null)
+		{
+			searchBox = new TextBox
+			{
+				FontFamily = Theme.Ui,
+				FontSize = 12.0,
+				Padding = new Thickness(18.0, 2.0, 4.0, 3.0),
+				BorderThickness = new Thickness(1.0),
+				VerticalContentAlignment = VerticalAlignment.Center,
+				ToolTip = "Type part of a name: Enter adds the top match, Esc clears"
+			};
+			// (Theme brushes are set in code, never in styles: see DEVELOPMENT.md.)
+			searchBox.Background = Frozen(Color.FromArgb(150, 0, 0, 0));
+			searchBox.Foreground = Theme.Text;
+			searchBox.CaretBrush = Theme.Gold;
+			searchBox.SelectionBrush = Theme.Gold;
+			searchBox.BorderBrush = Theme.AccentStrong;
+			var icon = new TextBlock
+			{
+				Text = "",
+				FontFamily = Theme.GlyphFont,
+				FontSize = 11.0,
+				Foreground = Muted,
+				IsHitTestVisible = false,
+				VerticalAlignment = VerticalAlignment.Center,
+				Margin = new Thickness(5.0, 1.0, 0.0, 0.0)
+			};
+			var hint = new TextBlock
+			{
+				Text = "Search minions",
+				FontFamily = Theme.Ui,
+				FontSize = 11.5,
+				FontStyle = FontStyles.Italic,
+				Foreground = Muted,
+				IsHitTestVisible = false,
+				VerticalAlignment = VerticalAlignment.Center,
+				Margin = new Thickness(20.0, 0.0, 0.0, 1.0)
+			};
+			searchField = new Grid { Margin = new Thickness(2.0, 0.0, 4.0, 5.0) };
+			searchField.Children.Add(searchBox);
+			searchField.Children.Add(icon);
+			searchField.Children.Add(hint);
+			searchBox.PreviewMouseLeftButtonDown += delegate
+			{
+				Core.OverlayWindow?.BeginTyping(searchBox);
+			};
+			searchBox.TextChanged += delegate
+			{
+				hint.Visibility = searchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+				string q = searchBox.Text.Trim();
+				if (q != pickQuery)
+				{
+					pickQuery = q;
+					Refresh();
+				}
+			};
+			searchBox.PreviewKeyDown += delegate(object s, KeyEventArgs e)
+			{
+				if (e.Key == Key.Escape)
+				{
+					e.Handled = true;
+					if (searchBox.Text.Length > 0)
+					{
+						searchBox.Text = "";
+					}
+					else
+					{
+						Core.OverlayWindow?.EndTyping();
+					}
+				}
+				else if (e.Key == Key.Enter)
+				{
+					e.Handled = true;
+					if (firstMatch != null && pickerFor != null)
+					{
+						string add = firstMatch;
+						searchBox.Text = "";
+						AddFromPool(pickerFor, add);
+						Refresh();
+					}
+				}
+			};
+		}
+		// The panel redraws often: move the same box into this drawing, and keep the keyboard on it while typing.
+		(searchField.Parent as Panel)?.Children.Remove(searchField);
+		if (Core.OverlayWindow?.Typing == true)
+		{
+			searchBox.Dispatcher.BeginInvoke(new Action(delegate
+			{
+				if (Core.OverlayWindow?.Typing == true && searchBox.IsVisible && !searchBox.IsKeyboardFocused)
+				{
+					Keyboard.Focus(searchBox);
+					searchBox.CaretIndex = searchBox.Text.Length;
+				}
+			}), System.Windows.Threading.DispatcherPriority.Input);
+		}
+		return searchField;
+	}
+
+	/// <summary>Empties the search box and gives the keyboard back to the game.</summary>
+	private void ClearSearch()
+	{
+		pickQuery = "";
+		if (searchBox != null && searchBox.Text.Length > 0)
+		{
+			searchBox.Text = "";
+		}
+		Core.OverlayWindow?.EndTyping();
+	}
+
+	/// <summary>Whether a minion's name matches the search (case, spaces and apostrophes ignored).</summary>
+	private static bool Matches(string name, string query)
+	{
+		if (string.IsNullOrEmpty(name))
+		{
+			return false;
+		}
+		if (name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+		{
+			return true;
+		}
+		string Plain(string t) => new string(t.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+		string q = Plain(query);
+		return q.Length > 0 && Plain(name).Contains(q);
+	}
+
 	/// <summary>
 	/// The lobby's minion pool by tier: click one to add it to the comp (as a key minion or an add-on).
 	/// Minions already in the comp and tribes not in this game are left out.
@@ -753,7 +895,9 @@ public class CompsPanel
 		mode.Children.Add(ActButton("Key minion", "mode:core", () => pickAddon = false, !pickAddon));
 		mode.Children.Add(ActButton("Add-on", "mode:addon", () => pickAddon = true, pickAddon));
 		box.Children.Add(mode);
-		var tiers = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0.0, 0.0, 0.0, 4.0) };
+		box.Children.Add(SearchField());
+		bool searching = pickQuery.Length > 0;
+		var tiers = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0.0, 0.0, 0.0, 4.0), Opacity = searching ? 0.45 : 1.0 };
 		for (int t = 1; t <= 7; t++)
 		{
 			int tier = t;
@@ -781,7 +925,12 @@ public class CompsPanel
 				Cursor = Cursors.Hand,
 				ToolTip = "Tavern tier " + tier
 			};
-			Act(cell, "tier:" + tier, () => pickTier = tier);
+			Act(cell, "tier:" + tier, delegate
+			{
+				// Picking a tier goes back to browsing.
+				pickTier = tier;
+				ClearSearch();
+			});
 			tiers.Children.Add(cell);
 		}
 		box.Children.Add(tiers);
@@ -790,14 +939,27 @@ public class CompsPanel
 		bool duos = Core.Game.IsBattlegroundsDuosMatch;
 		var have = new HashSet<int>(comp.Core.Concat(comp.Addon));
 		var pool = RolcsysBGHelper.Game.CardDb.All
-			.Where(c => c.IsBaconPoolMinion && c.TechLevel == pickTier && (duos || !c.IsDuosExclusive) && !have.Contains(c.DbfId)
+			.Where(c => c.IsBaconPoolMinion && (searching ? Matches(c.Name, pickQuery) : c.TechLevel == pickTier) && (duos || !c.IsDuosExclusive) && !have.Contains(c.DbfId)
 				&& (tribes.Count == 0 || MinionTiersModule.InLobby(c, tribes, complete)))
 			.GroupBy(c => c.Name).Select(g => g.OrderBy(c => c.DbfId).First())
-			.OrderBy(c => c.Name).ToList();
+			// Searching: every tier, names starting with the text first.
+			.OrderBy(c => searching && !c.Name.StartsWith(pickQuery, StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+			.ThenBy(c => searching ? c.TechLevel : 0)
+			.ThenBy(c => c.Name)
+			.Take(searching ? 20 : int.MaxValue).ToList();
 		if (pool.Count == 0)
 		{
-			box.Children.Add(new TextBlock { Text = "No other minions of this tier in this game.", FontSize = 11.0, Foreground = Muted, Margin = new Thickness(2.0, 2.0, 0.0, 2.0) });
+			box.Children.Add(new TextBlock
+			{
+				Text = searching ? "No minion in this game matches \"" + pickQuery + "\"." : "No other minions of this tier in this game.",
+				FontSize = 11.0,
+				Foreground = Muted,
+				TextWrapping = TextWrapping.Wrap,
+				MaxWidth = 220.0,
+				Margin = new Thickness(2.0, 2.0, 0.0, 2.0)
+			});
 		}
+		firstMatch = searching && pool.Count > 0 ? pool[0].Name : null;
 		foreach (var c in pool)
 		{
 			var card = new GuideCard { Dbf = c.DbfId, Id = c.Id, Name = c.Name, Tier = c.TechLevel, Attack = c.Attack, Health = c.Health };
@@ -810,7 +972,7 @@ public class CompsPanel
 				ToolTip = "Add " + c.Name + (pickAddon ? " as an add-on" : " as a key minion")
 			};
 			string name = c.Name;
-			Act(row, "add:" + comp.Name + ":" + c.DbfId, () => Edited(ManualComps.AddMinion(comp.Name, name, pickAddon)));
+			Act(row, "add:" + comp.Name + ":" + c.DbfId, () => AddFromPool(comp.Name, name));
 			box.Children.Add(row);
 		}
 		return new Border

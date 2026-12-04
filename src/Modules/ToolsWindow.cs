@@ -43,7 +43,9 @@ public class ToolsWindow : Window
 		base.SizeToContent = SizeToContent.WidthAndHeight;
 		base.ResizeMode = ResizeMode.NoResize;
 		base.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+		// In front when it opens, but not "always on top": it must not float over other apps after alt-tab.
 		base.Topmost = true;
+		ContentRendered += delegate { Activate(); Topmost = false; };
 		StackPanel stackPanel = new StackPanel
 		{
 			Margin = new Thickness(14.0),

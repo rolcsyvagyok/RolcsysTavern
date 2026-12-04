@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Hearthstone_Deck_Tracker.Utility.Extensions;
@@ -39,9 +40,58 @@ namespace Hearthstone_Deck_Tracker.Windows
 		[DllImport("user32.dll")]
 		private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
 
+		[DllImport("user32.dll")]
+		private static extern bool SetForegroundWindow(IntPtr hwnd);
+
 		private IntPtr handle;
 
 		private bool clickThrough = true;
+
+		private bool typing;
+
+		/// <summary>True while a text box in the overlay has the keyboard (see <see cref="BeginTyping"/>).</summary>
+		public bool Typing => typing;
+
+		/// <summary>
+		/// Lets a text box in the overlay take the keyboard: the overlay never takes focus (WS_EX_NOACTIVATE, so the
+		/// game keeps it), which also sends every key to the game. Until <see cref="EndTyping"/> (or a click back in
+		/// the game) the overlay is the active window. Call it from the box's mouse-down: that click is what lets
+		/// Windows give us the foreground.
+		/// </summary>
+		public void BeginTyping(IInputElement box)
+		{
+			if (handle == IntPtr.Zero)
+			{
+				return;
+			}
+			if (!typing)
+			{
+				typing = true;
+				SetWindowLong(handle, GWL_EXSTYLE, GetWindowLong(handle, GWL_EXSTYLE) & ~WS_EX_NOACTIVATE);
+				SetForegroundWindow(handle);
+				Activate();
+			}
+			Keyboard.Focus(box);
+		}
+
+		/// <summary>Gives the keyboard back to the game (<paramref name="backToGame"/>: and puts it in front again).</summary>
+		public void EndTyping(bool backToGame = true)
+		{
+			if (!typing)
+			{
+				return;
+			}
+			typing = false;
+			Keyboard.ClearFocus();
+			if (handle != IntPtr.Zero)
+			{
+				SetWindowLong(handle, GWL_EXSTYLE, GetWindowLong(handle, GWL_EXSTYLE) | WS_EX_NOACTIVATE);
+				if (backToGame && GetForegroundWindow() == handle && HS.Window != IntPtr.Zero)
+				{
+					SetForegroundWindow(HS.Window);
+				}
+			}
+		}
 
 		private int lastLeft = int.MinValue, lastTop, lastWidth, lastHeight;
 
@@ -78,6 +128,8 @@ namespace Hearthstone_Deck_Tracker.Windows
 			Height = 720;
 			Canvas.Width = Width;
 			Canvas.Height = Height;
+			// Clicking back into the game (or anywhere else) ends typing.
+			Deactivated += delegate { EndTyping(backToGame: false); };
 			SourceInitialized += delegate
 			{
 				handle = new WindowInteropHelper(this).Handle;
@@ -176,12 +228,9 @@ namespace Hearthstone_Deck_Tracker.Windows
 			{
 				return false;
 			}
-			if (fg == HS.Window || fg == handle)
-			{
-				return true;
-			}
-			GetWindowThreadProcessId(fg, out uint pid);
-			return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+			// Only the game itself (or the overlay, while typing in it). The app's own windows (settings, stats,
+			// tools) no longer count: every overlay hides as soon as Hearthstone is not the window in front.
+			return fg == HS.Window || fg == handle;
 		}
 
 		/// <summary>The overlay catches the mouse only while it is over one of our clickable elements.</summary>
