@@ -43,6 +43,7 @@ it should save re-discovering things from the code.
 | `src/Modules/Settings.cs` | all settings (XML in `%APPDATA%\RolcsysTavern\BGCompanionSettings.xml`) + one-time migrations |
 | `src/Modules/ManualComps.cs` | default comps list (`DefaultList`), `PreviousDefaults`, import/export, `Fit`, `DisplayName` |
 | `src/Modules/CompsPanel.cs` | comps panel (S/A first, at least 8 rows, expand a comp to see cards) |
+| `src/Modules/ShopTagsModule.cs` | tags the pinned comp's minions in Bob's shop ("Key" / "Add-on" above the minion) |
 | `src/Modules/CountersModule.cs` | Counters strip (Blood Gem, tavern spells, free refreshes, gold, Elemental/Pirate/Beast buffs) |
 | `src/Modules/ScamModule.cs` | Scam list (venomous/poisonous, Leeroy, Heroic Underdog...) |
 | `src/Modules/CardPreview.cs` | hover card preview + golden version after 0.7 s (`{goldenId}_triple.png`) |
@@ -81,6 +82,15 @@ it should save re-discovering things from the code.
 - **Damage cap** (`BattleCapture.DamageCap`): Solo 5 (turns 1-3), 10 (4-7), 15 (8+) until 4 players are left,
   then none. Duos: 15 while more than 2 teams are alive.
 - **Duos**: a teammate board from an earlier turn is Unknown (no odds until both boards are seen this turn).
+- **Pinned comp**: `ManualComps.Pin/Pinned/PinnedName` (settings `pinnedComp` + `pinnedCompGame` = the game's
+  `StartTime.Ticks`, so a pin lasts one game). The comps panel puts it first; `ManualComps.AddMinion/RemoveMinion`
+  rewrite its line in comps.txt (edited from the panel: pin icon on each row, "+ Add minions" picker of the lobby's
+  pool by tier, ✕ on each card). Clickable bits in the comps panel use `Act(element, key, action)` (Tag "act:key",
+  run on mouse-down in `OnDown`, then `Refresh()`).
+- **Bob's shop**: during the recruit phase the shop minions are the AI side's minions in play
+  (`Tier7Data.ReadOpponentBoard()` while not `InCombat()`), ordered by ZONE_POSITION. Shop tag spots are computed:
+  x = centre + (slot - (n-1)/2) * `shopTagStep` * height, tip at `shopTagY` * height (defaults 0.12 / 0.285 are
+  estimates; the owner can line them up in Move & resize by dragging a sample tag).
 - **Golden cards**: `Card.GoldenDbfId` (battlegroundsPremiumDbfId); image `{goldenId}_triple.png`.
 
 ## Owner's PC (through the desktop app link)

@@ -267,6 +267,7 @@ namespace RolcsysBGHelper.App
 			OverlayRow(shop, "", "Counters", "Blood Gem size, tavern spell power, free refreshes, gold next turn, Elemental and Pirate buffs. Only the ones in play show.", s.showCounters, v => s.showCounters = v, s.countersScale, 0.5, 2.5, v => s.countersScale = v);
 			OverlayRow(shop, "", "Top compositions", "The top comps with their key minions (from HSReplay.net's comp guides). Edit the list, or share it with a friend.", s.showCompsPanel, v => s.showCompsPanel = v, s.compsScale, 0.5, 2.0, v => s.compsScale = v,
 				CompsButtons());
+			OverlayRow(shop, "", "Shop tags", "Pin a comp (the pin on its row in the comps panel): its minions get a tag when they show up in Bob's shop. Line the tags up in Move & resize.", s.showShopTags, v => s.showShopTags = v, s.shopTagScale, 0.6, 2.0, v => s.shopTagScale = v);
 			OverlayRow(shop, "", "Dark Gift counter", "How many Dark Gift uses are left.", s.showDarkGiftCounter, v => s.showDarkGiftCounter = v, s.darkGiftLabelScale, 0.5, 2.5, v => s.darkGiftLabelScale = v);
 
 			var combat = Group(page, "In combat");

@@ -349,6 +349,7 @@ public class OverlayMenu
 		var panels = new System.Collections.Generic.List<FrameworkElement>
 		{
 			Tile("Top comps", instance.showCompsPanel, on => Settings.Instance.showCompsPanel = on, "Top compositions"),
+			Tile("Shop tags", instance.showShopTags, on => Settings.Instance.showShopTags = on, ShopTagsModule.OverlayName),
 			Tile("Scam", instance.showScam, on => Settings.Instance.showScam = on, ScamModule.OverlayName),
 			Tile("Counters", instance.showCounters, on => Settings.Instance.showCounters = on, CountersModule.OverlayName),
 			Tile("Match history", instance.sessionWindowOpen, delegate(bool on)
@@ -561,6 +562,9 @@ public class OverlayMenu
 		instance.tribesScale = 1.0;
 		instance.compsLeft = (instance.compsTop = -1.0);
 		instance.compsScale = 1.0;
+		instance.shopTagY = 0.285;
+		instance.shopTagStep = 0.12;
+		instance.shopTagScale = 1.0;
 		instance.partnerGiftsLeft = (instance.partnerGiftsTop = -1.0);
 		instance.partnerGiftsScale = 1.0;
 		instance.sessionOverlayLeft = (instance.sessionOverlayTop = -1.0);

@@ -74,6 +74,27 @@ public class CompsPanel
 
 	private static readonly Dictionary<string, Brush> artCache = new Dictionary<string, Brush>();
 
+	/// <summary>What the clickable bits of the last drawing do (their Tag is "act:" + key).</summary>
+	private readonly Dictionary<string, Action> actions = new Dictionary<string, Action>();
+
+	/// <summary>The comp whose "add minions" picker is open, the tier shown in it, and whether picks go to the add-ons.</summary>
+	private string pickerFor;
+
+	private int pickTier = 1;
+
+	private bool pickAddon;
+
+	// The last data drawn, to redraw at once after a click (the module only updates once a second).
+	private bool lastInGame;
+
+	private List<CompGuideInfo> lastGuides;
+
+	private string lastScope;
+
+	private List<LobbyComp> lastStats;
+
+	private List<BoardMinion> lastBoard = new List<BoardMinion>();
+
 	public CompsPanel()
 	{
 		subtitle = new TextBlock
@@ -157,6 +178,12 @@ public class CompsPanel
 
 	public void Update(bool inGame, List<CompGuideInfo> guides, string scope, List<LobbyComp> lobbyStats, List<BoardMinion> board)
 	{
+		lastInGame = inGame;
+		lastGuides = guides;
+		lastScope = scope;
+		lastStats = lobbyStats;
+		lastBoard = board ?? new List<BoardMinion>();
+		board = lastBoard;
 		// Size changed in the app window: apply it now.
 		if (Math.Abs(scale.ScaleX - Settings.Instance.compsScale) > 0.001)
 		{
@@ -202,7 +229,7 @@ public class CompsPanel
 			group c by c.Name).ToDictionary((IGrouping<string, LobbyComp> g) => g.Key, (IGrouping<string, LobbyComp> g) => g.First());
 		// S and A comps by default (best fit to the board first, then S before A); B and lower open below.
 		// If the board fits none of them but fits a lower comp, those come in too.
-		var fit = list.ToDictionary(c => c, c => ManualComps.Fit(c, board));
+		var fit = guides.Distinct().ToDictionary(c => c, c => ManualComps.Fit(c, board));
 		var main = list.Where(c => c.Tier == 1 || c.Tier == 2).ToList();
 		List<CompGuideInfo> pick;
 		if (main.Count == 0)
@@ -220,6 +247,14 @@ public class CompsPanel
 		List<CompGuideInfo> ordered = pick.OrderByDescending(c => fit[c]).ThenBy(c => c.Tier < 1 ? 9 : c.Tier).ThenByDescending(c => Stat(c)?.FirstPlace ?? 0.0).ThenBy(c => c.Name).ToList();
 		// The other comps of this lobby (B and lower) can be opened below.
 		var others = list.Where(c => !ordered.Contains(c)).OrderBy(c => c.Tier < 1 ? 9 : c.Tier).ThenByDescending(c => fit[c]).ThenBy(c => c.Name).ToList();
+		// The pinned comp (the one we go for) always comes first, whatever its tier or tribe.
+		CompGuideInfo pinned = guides.FirstOrDefault(ManualComps.IsPinned);
+		if (pinned != null)
+		{
+			ordered.Remove(pinned);
+			others.Remove(pinned);
+			ordered.Insert(0, pinned);
+		}
 		// At least 8 comps without opening anything: lower tiers fill up the list when S and A are fewer.
 		const int MinRows = 8;
 		if (!showA && ordered.Count < MinRows)
@@ -240,7 +275,7 @@ public class CompsPanel
 		{
 			shown.Add(best);
 		}
-		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA;
+		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickAddon + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count;
 		if (text != shownKey)
 		{
 			shownKey = text;
@@ -272,20 +307,23 @@ public class CompsPanel
 		subtitle.Text = (tiers.Length > 0 ? tiers + " · " : "") + "comps · " + total;
 		fold.Text = (compsCollapsed ? "▸" : "▾");
 		list.Children.Clear();
+		actions.Clear();
 		list.Visibility = Visibility.Visible;
 		if (compsCollapsed)
 		{
-			if (best != null)
-			{
-				list.Children.Add(Row(best, match: true, board, stat(best)));
-				if (best.Name == expanded)
-				{
-					list.Children.Add(Details(best, board));
-				}
-			}
-			else
+			// Folded: only the pinned comp and the one the board heads for.
+			var top = shown.Where(c => ManualComps.IsPinned(c) || c == best).Distinct().ToList();
+			if (top.Count == 0)
 			{
 				list.Visibility = Visibility.Collapsed;
+			}
+			foreach (CompGuideInfo item in top)
+			{
+				list.Children.Add(Row(item, item == best, board, stat(item)));
+				if (item.Name == expanded)
+				{
+					list.Children.Add(Details(item, board));
+				}
 			}
 			return;
 		}
@@ -358,6 +396,11 @@ public class CompsPanel
 		{
 			Width = GridLength.Auto
 		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = GridLength.Auto
+		});
+		bool pinned = ManualComps.IsPinned(comp);
 		Grid grid2 = Theme.HexBadge(comp.Letter ?? ((comp.Tier >= 1 && comp.Tier <= 5) ? "SABCD"[comp.Tier - 1].ToString() : "–"), Theme.TierFill(comp.Tier), 25.0, match ? Gold : null, match, 13.5);
 		grid2.VerticalAlignment = VerticalAlignment.Center;
 		grid2.HorizontalAlignment = HorizontalAlignment.Left;
@@ -445,16 +488,20 @@ public class CompsPanel
 			Grid.SetColumn(element, 3);
 			grid.Children.Add(element);
 		}
+		// Pin: the comp we go for (first in the list, its minions tagged in Bob's shop).
+		FrameworkElement pin = PinButton(comp, pinned);
+		Grid.SetColumn(pin, 4);
+		grid.Children.Add(pin);
 		Border border2 = new Border
 		{
 			Child = grid,
-			Background = (match ? MatchBg : RowBg),
-			BorderBrush = (match ? Gold : Brushes.Transparent),
+			Background = (match ? MatchBg : (pinned ? PinnedBg : RowBg)),
+			BorderBrush = ((match || pinned) ? Gold : Brushes.Transparent),
 			BorderThickness = new Thickness(1.0),
 			CornerRadius = new CornerRadius(2.0),
 			Padding = new Thickness(4.0, 0.0, 4.0, 0.0),
 			Margin = new Thickness(0.0, 0.0, 0.0, 3.0),
-			ToolTip = Tooltip(comp, num, stat, match),
+			ToolTip = Tooltip(comp, num, stat, match, pinned),
 			Tag = "comp:" + comp.Name,
 			Cursor = Cursors.Hand
 		};
@@ -477,8 +524,8 @@ public class CompsPanel
 		{
 			Margin = new Thickness(4.0, -1.0, 0.0, 6.0)
 		};
-		Section("CORE", comp.CoreCards);
-		Section("ADD-ONS", comp.AddonCards);
+		Section("CORE", comp.CoreCards, false);
+		Section("ADD-ONS", comp.AddonCards, true);
 		if (comp.CoreCards.Count == 0 && comp.AddonCards.Count == 0)
 		{
 			box.Children.Add(new TextBlock
@@ -507,6 +554,34 @@ public class CompsPanel
 			System.Diagnostics.Process.Start("notepad.exe", "\"" + ManualComps.FilePath + "\"");
 		}));
 		box.Children.Add(buttons);
+		// Pin it, and add minions from this lobby's pool.
+		bool isPinned = ManualComps.IsPinned(comp);
+		bool picking = pickerFor == comp.Name;
+		var more = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2.0, 4.0, 0.0, 0.0) };
+		more.Children.Add(ActButton(isPinned ? "Unpin" : "Pin as my comp", "pin2:" + comp.Name, () => TogglePin(comp.Name), isPinned));
+		more.Children.Add(ActButton(picking ? "Close the pool" : "+ Add minions", "pick:" + comp.Name, delegate
+		{
+			if (picking)
+			{
+				pickerFor = null;
+				return;
+			}
+			pickerFor = comp.Name;
+			int tier = 0;
+			try
+			{
+				tier = Core.Game.Player?.Hero?.GetTag(HearthDb.Enums.GameTag.PLAYER_TECH_LEVEL) ?? 0;
+			}
+			catch
+			{
+			}
+			pickTier = tier >= 1 && tier <= 7 ? tier : 1;
+		}, picking));
+		box.Children.Add(more);
+		if (picking)
+		{
+			box.Children.Add(Picker(comp));
+		}
 		if (comp.Difficulty > 0)
 		{
 			box.Children.Add(new TextBlock
@@ -525,7 +600,7 @@ public class CompsPanel
 			Padding = new Thickness(4.0, 0.0, 0.0, 0.0),
 			Margin = new Thickness(8.0, 0.0, 0.0, 3.0)
 		};
-		void Section(string title, List<GuideCard> cards)
+		void Section(string title, List<GuideCard> cards, bool addon)
 		{
 			if (cards.Count == 0)
 			{
@@ -545,9 +620,207 @@ public class CompsPanel
 				orderby c.Tier, c.Name
 				select c)
 			{
-				box.Children.Add(CardRow(card, board.Any((BoardMinion m) => m.Dbf == card.Dbf), card.InLobby(lobbyRaces)));
+				// ✕ takes it out of the comp (in comps.txt).
+				var remove = ActGlyph("✕", "del:" + comp.Name + ":" + card.Dbf, () => Edited(ManualComps.RemoveMinion(comp.Name, card.Name)),
+					"Take " + card.Name + " out of this comp");
+				box.Children.Add(CardRow(card, board.Any((BoardMinion m) => m.Dbf == card.Dbf), card.InLobby(lobbyRaces), remove));
 			}
 		}
+	}
+
+	private static readonly Brush PinnedBg = Frozen(Color.FromArgb(70, 242, 179, 61));
+
+	private void TogglePin(string compName)
+	{
+		if (ManualComps.IsPinned(new CompGuideInfo { Name = compName }))
+		{
+			ManualComps.Pin(null);
+			return;
+		}
+		ManualComps.Pin(compName);
+		expanded = compName;
+	}
+
+	/// <summary>A comps.txt change: read the list again so the panel shows it straight away.</summary>
+	private void Edited(bool changed)
+	{
+		if (!changed)
+		{
+			return;
+		}
+		try
+		{
+			var fresh = Tier7Data.ReadGuides(out string scope);
+			if (fresh != null)
+			{
+				lastGuides = fresh;
+				lastScope = scope;
+			}
+		}
+		catch (Exception ex)
+		{
+			Log.Tier7.Debug("comps: reading the list again failed: " + ex.Message);
+		}
+	}
+
+	private FrameworkElement PinButton(CompGuideInfo comp, bool pinned)
+	{
+		var glyph = new TextBlock
+		{
+			Text = pinned ? "" : "",
+			FontFamily = Theme.GlyphFont,
+			FontSize = 13.0,
+			Foreground = pinned ? Gold : TextBrush,
+			Opacity = pinned ? 1.0 : 0.35,
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		var border = new Border
+		{
+			Child = glyph,
+			Background = Brushes.Transparent,
+			Padding = new Thickness(5.0, 4.0, 1.0, 4.0),
+			VerticalAlignment = VerticalAlignment.Center,
+			Cursor = Cursors.Hand,
+			ToolTip = pinned ? "Unpin" : "Pin: the comp you are going for. It goes to the top and its minions are tagged in Bob's shop."
+		};
+		if (!pinned)
+		{
+			border.MouseEnter += delegate { glyph.Opacity = 1.0; glyph.Foreground = Gold; };
+			border.MouseLeave += delegate { glyph.Opacity = 0.35; glyph.Foreground = TextBrush; };
+		}
+		Act(border, "pin:" + comp.Name, () => TogglePin(comp.Name));
+		return border;
+	}
+
+	/// <summary>Marks an element as clickable: the panel runs the action on mouse-down (see OnDown).</summary>
+	private void Act(FrameworkElement element, string key, Action action)
+	{
+		actions[key] = action;
+		element.Tag = "act:" + key;
+	}
+
+	private FrameworkElement ActButton(string text, string key, Action action, bool on = false)
+	{
+		var border = new Border
+		{
+			Child = new TextBlock { Text = text, FontSize = 11.0, Foreground = on ? Theme.OnAccent : Theme.Text },
+			Padding = new Thickness(8.0, 3.0, 8.0, 3.0),
+			CornerRadius = new CornerRadius(4.0),
+			Background = on ? Theme.Gold : Theme.AccentMid,
+			BorderBrush = Theme.AccentStrong,
+			BorderThickness = new Thickness(1.0),
+			Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
+			Cursor = Cursors.Hand
+		};
+		Act(border, key, action);
+		return border;
+	}
+
+	private FrameworkElement ActGlyph(string glyph, string key, Action action, string tip)
+	{
+		var text = new TextBlock
+		{
+			Text = glyph,
+			FontSize = 11.0,
+			Foreground = Muted,
+			VerticalAlignment = VerticalAlignment.Center,
+			HorizontalAlignment = HorizontalAlignment.Center
+		};
+		var border = new Border
+		{
+			Child = text,
+			Background = Brushes.Transparent,
+			Width = 18.0,
+			VerticalAlignment = VerticalAlignment.Stretch,
+			Cursor = Cursors.Hand,
+			ToolTip = tip
+		};
+		border.MouseEnter += delegate { text.Foreground = LossText; };
+		border.MouseLeave += delegate { text.Foreground = Muted; };
+		Act(border, key, action);
+		return border;
+	}
+
+	/// <summary>
+	/// The lobby's minion pool by tier: click one to add it to the comp (as a key minion or an add-on).
+	/// Minions already in the comp and tribes not in this game are left out.
+	/// </summary>
+	private FrameworkElement Picker(CompGuideInfo comp)
+	{
+		var box = new StackPanel { Margin = new Thickness(0.0, 6.0, 0.0, 2.0) };
+		var mode = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2.0, 0.0, 0.0, 4.0) };
+		mode.Children.Add(new TextBlock { Text = "Add as", FontSize = 10.5, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 0.0, 6.0, 0.0) });
+		mode.Children.Add(ActButton("Key minion", "mode:core", () => pickAddon = false, !pickAddon));
+		mode.Children.Add(ActButton("Add-on", "mode:addon", () => pickAddon = true, pickAddon));
+		box.Children.Add(mode);
+		var tiers = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0.0, 0.0, 0.0, 4.0) };
+		for (int t = 1; t <= 7; t++)
+		{
+			int tier = t;
+			ImageSource icon = MinionView.Load($"tier-{tier}.png");
+			FrameworkElement face;
+			if (icon != null)
+			{
+				var image = new Image { Source = icon, Width = 26.0, Height = 26.0 };
+				RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+				face = image;
+			}
+			else
+			{
+				face = new TextBlock { Text = tier.ToString(), FontWeight = FontWeights.Bold, FontSize = 13.0, Foreground = Gold, HorizontalAlignment = HorizontalAlignment.Center };
+			}
+			var cell = new Border
+			{
+				Child = face,
+				Width = 30.0,
+				Padding = new Thickness(1.0),
+				Background = Brushes.Transparent,
+				BorderBrush = tier == pickTier ? Gold : Brushes.Transparent,
+				BorderThickness = new Thickness(0.0, 0.0, 0.0, 2.0),
+				Opacity = tier == pickTier ? 1.0 : 0.55,
+				Cursor = Cursors.Hand,
+				ToolTip = "Tavern tier " + tier
+			};
+			Act(cell, "tier:" + tier, () => pickTier = tier);
+			tiers.Children.Add(cell);
+		}
+		box.Children.Add(tiers);
+		var tribes = new HashSet<string>(RolcsysBGHelper.Game.LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
+		bool complete = RolcsysBGHelper.Game.LobbyTribes.Complete;
+		bool duos = Core.Game.IsBattlegroundsDuosMatch;
+		var have = new HashSet<int>(comp.Core.Concat(comp.Addon));
+		var pool = RolcsysBGHelper.Game.CardDb.All
+			.Where(c => c.IsBaconPoolMinion && c.TechLevel == pickTier && (duos || !c.IsDuosExclusive) && !have.Contains(c.DbfId)
+				&& (tribes.Count == 0 || MinionTiersModule.InLobby(c, tribes, complete)))
+			.GroupBy(c => c.Name).Select(g => g.OrderBy(c => c.DbfId).First())
+			.OrderBy(c => c.Name).ToList();
+		if (pool.Count == 0)
+		{
+			box.Children.Add(new TextBlock { Text = "No other minions of this tier in this game.", FontSize = 11.0, Foreground = Muted, Margin = new Thickness(2.0, 2.0, 0.0, 2.0) });
+		}
+		foreach (var c in pool)
+		{
+			var card = new GuideCard { Dbf = c.DbfId, Id = c.Id, Name = c.Name, Tier = c.TechLevel, Attack = c.Attack, Health = c.Health };
+			var plus = new TextBlock { Text = "+", FontWeight = FontWeights.Bold, FontSize = 14.0, Foreground = Gold, Width = 18.0, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+			var row = new Border
+			{
+				Child = CardRow(card, false, true, plus),
+				Background = Brushes.Transparent,
+				Cursor = Cursors.Hand,
+				ToolTip = "Add " + c.Name + (pickAddon ? " as an add-on" : " as a key minion")
+			};
+			string name = c.Name;
+			Act(row, "add:" + comp.Name + ":" + c.DbfId, () => Edited(ManualComps.AddMinion(comp.Name, name, pickAddon)));
+			box.Children.Add(row);
+		}
+		return new Border
+		{
+			Child = box,
+			Background = Frozen(Color.FromArgb(60, 0, 0, 0)),
+			CornerRadius = new CornerRadius(3.0),
+			Padding = new Thickness(4.0, 2.0, 4.0, 2.0),
+			Margin = new Thickness(0.0, 2.0, 4.0, 0.0)
+		};
 	}
 
 	private static Button SmallButton(string text, Action click)
@@ -610,7 +883,7 @@ public class CompsPanel
 		};
 	}
 
-	private static FrameworkElement CardRow(GuideCard card, bool onBoard, bool available = true)
+	private static FrameworkElement CardRow(GuideCard card, bool onBoard, bool available = true, FrameworkElement extra = null)
 	{
 		Grid grid = new Grid
 		{
@@ -637,6 +910,10 @@ public class CompsPanel
 		grid.ColumnDefinitions.Add(new ColumnDefinition
 		{
 			Width = new GridLength(16.0)
+		});
+		grid.ColumnDefinitions.Add(new ColumnDefinition
+		{
+			Width = GridLength.Auto
 		});
 		ImageSource imageSource = ((card.Tier >= 1 && card.Tier <= 7) ? MinionView.Load($"tier-{card.Tier}.png") : null);
 		FrameworkElement element;
@@ -711,15 +988,24 @@ public class CompsPanel
 			Grid.SetColumn(element2, 3);
 			grid.Children.Add(element2);
 		}
+		if (extra != null)
+		{
+			Grid.SetColumn(extra, 4);
+			grid.Children.Add(extra);
+		}
 		// The whole card on hover (and its golden version after a moment).
 		grid.Background = Brushes.Transparent;
 		CardPreview.Attach(grid, card.Id);
 		return grid;
 	}
 
-	private static string Tooltip(CompGuideInfo comp, int have, LobbyComp stat, bool match)
+	private static string Tooltip(CompGuideInfo comp, int have, LobbyComp stat, bool match, bool pinned)
 	{
 		List<string> list = new List<string> { ManualComps.DisplayName(comp) };
+		if (pinned)
+		{
+			list.Add("Pinned: the comp you are going for (its minions are tagged in Bob's shop)");
+		}
 		if (match)
 		{
 			list.Add("Your board is heading for this comp");
@@ -857,7 +1143,8 @@ public class CompsPanel
 		{
 			// A second click on the same thing right after the first (a double click, or the click arriving twice)
 			// would close what the first one opened: ignore it.
-			string target = downOnHeader ? "header" : downComp;
+			string act = downOnHeader ? null : ActUnder(e.OriginalSource as DependencyObject);
+			string target = act != null ? "act:" + act : (downOnHeader ? "header" : downComp);
 			if (target != null && target == lastTarget && (e.ClickCount > 1 || (DateTime.Now - lastClick).TotalMilliseconds < 400))
 			{
 				mouseDown = false;
@@ -866,6 +1153,21 @@ public class CompsPanel
 			}
 			lastTarget = target;
 			lastClick = DateTime.Now;
+			if (act != null && actions.TryGetValue(act, out var action))
+			{
+				mouseDown = false;
+				e.Handled = true;
+				try
+				{
+					action();
+				}
+				catch (Exception ex)
+				{
+					Log.Tier7.Error("comps: click on " + act + " failed", ex);
+				}
+				Refresh();
+				return;
+			}
 			OnUp(sender, e);
 			return;
 		}
@@ -968,6 +1270,33 @@ public class CompsPanel
 			Position();
 			e.Handled = true;
 		}
+	}
+
+	/// <summary>Draws the panel again now with the last data (after a click in it).</summary>
+	private void Refresh()
+	{
+		shownKey = null;
+		try
+		{
+			Update(lastInGame, lastGuides, lastScope, lastStats, lastBoard);
+		}
+		catch (Exception ex)
+		{
+			Log.Tier7.Error("comps panel redraw failed", ex);
+		}
+	}
+
+	private static string ActUnder(DependencyObject source)
+	{
+		while (source != null)
+		{
+			if (source is FrameworkElement { Tag: string tag } && tag.StartsWith("act:"))
+			{
+				return tag.Substring(4);
+			}
+			source = ((source is Visual) ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source));
+		}
+		return null;
 	}
 
 	private static string CompUnder(DependencyObject source)

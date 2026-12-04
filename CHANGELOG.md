@@ -2,6 +2,11 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.25
+- Pin a comp (the pin on its row in the comps panel): it goes to the top of the list for this game, also when the panel is folded.
+- Edit a comp from the panel: ✕ takes a minion out, "+ Add minions" opens this lobby's minion pool by tavern tier; click one to add it as a key minion or an add-on (saved in your comps list).
+- Shop tags: while a comp is pinned, its minions get a gold tag ("Key" or "Add-on") when they show up in Bob's shop. On/off as "Shop tags" in the menu; line them up with the shop in Move & resize (drag a sample tag, scroll to resize).
+
 ## 2.6.24
 - No changes in the app: developer notes (DEVELOPMENT.md) and build tools added to the repository.
 

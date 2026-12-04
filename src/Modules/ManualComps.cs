@@ -223,6 +223,113 @@ public static class ManualComps
 		}
 	}
 
+	/// <summary>Goes up each time the list is read again (the comps panel redraws when it changes).</summary>
+	public static int Version { get; private set; }
+
+	/// <summary>The game the comp was pinned in: a pin lasts for that game only.</summary>
+	private static long GameKey => Hearthstone_Deck_Tracker.API.Core.Game?.StartTime.Ticks ?? 0;
+
+	/// <summary>The name of the comp pinned for this game ("the comp we go for"), or null.</summary>
+	public static string PinnedName
+	{
+		get
+		{
+			var s = Settings.Instance;
+			return !string.IsNullOrEmpty(s.pinnedComp) && s.pinnedCompGame == GameKey ? s.pinnedComp : null;
+		}
+	}
+
+	/// <summary>The pinned comp as it is in the list now, or null.</summary>
+	public static CompGuideInfo Pinned()
+	{
+		string name = PinnedName;
+		return name == null ? null : Load()?.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+	}
+
+	public static bool IsPinned(CompGuideInfo comp) => comp != null && string.Equals(comp.Name, PinnedName, StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>Pins a comp for this game (null unpins).</summary>
+	public static void Pin(string compName)
+	{
+		var s = Settings.Instance;
+		s.pinnedComp = compName ?? "";
+		s.pinnedCompGame = compName == null ? 0 : GameKey;
+		Settings.Save();
+		Log.Core.Info(compName == null ? "comps: unpinned" : "comps: pinned " + compName);
+	}
+
+	/// <summary>Adds a minion to a comp in comps.txt: to its key minions, or to its add-ons.</summary>
+	public static bool AddMinion(string compName, string cardName, bool addon)
+	{
+		bool done = EditComp(compName, (core, addons) =>
+		{
+			core.RemoveAll(n => Same(n, cardName));
+			addons.RemoveAll(n => Same(n, cardName));
+			(addon ? addons : core).Add(cardName);
+		});
+		if (done)
+		{
+			Log.Core.Info($"comps: {cardName} added to {compName} ({(addon ? "add-on" : "key minion")})");
+		}
+		return done;
+	}
+
+	/// <summary>Takes a minion out of a comp in comps.txt.</summary>
+	public static bool RemoveMinion(string compName, string cardName)
+	{
+		bool done = EditComp(compName, (core, addons) =>
+		{
+			core.RemoveAll(n => Same(n, cardName));
+			addons.RemoveAll(n => Same(n, cardName));
+		});
+		if (done)
+		{
+			Log.Core.Info($"comps: {cardName} taken out of {compName}");
+		}
+		return done;
+	}
+
+	private static bool Same(string a, string b)
+	{
+		if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+		var ca = Find(a);
+		var cb = Find(b);
+		return ca != null && cb != null && ca.DbfId == cb.DbfId;
+	}
+
+	/// <summary>Rewrites one comp's line (tier | tribe | name | key minions | add-ons), keeping the rest of the file.</summary>
+	private static bool EditComp(string compName, Action<List<string>, List<string>> change)
+	{
+		Load();
+		if (!File.Exists(FilePath))
+		{
+			return false;
+		}
+		var lines = File.ReadAllLines(FilePath).ToList();
+		for (int i = 0; i < lines.Count; i++)
+		{
+			string[] parts = lines[i].Split('|');
+			if (lines[i].TrimStart().StartsWith("#") || parts.Length < 3 || !string.Equals(parts[2].Trim(), compName, StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			var core = parts.Length > 3 ? Names(parts[3]).ToList() : new List<string>();
+			var addons = parts.Length > 4 ? Names(parts[4]).ToList() : new List<string>();
+			change(core, addons);
+			lines[i] = parts[0].Trim() + " | " + parts[1].Trim() + " | " + parts[2].Trim() + " | " + string.Join(", ", core)
+				+ (addons.Count > 0 ? " | " + string.Join(", ", addons) : "");
+			File.WriteAllLines(FilePath, lines);
+			cached = null;
+			lastCheck = DateTime.MinValue;
+			return true;
+		}
+		Log.Core.Info("comps: " + compName + " is not in comps.txt, nothing changed");
+		return false;
+	}
+
 	private static Dictionary<string, Hearthstone_Deck_Tracker.Hearthstone.Card> poolByName;
 
 	private static int poolCount = -1;
@@ -364,6 +471,7 @@ public static class ManualComps
 				+ ",\"repId\":" + Json.Str(comp.RepId) + ",\"coreIds\":[" + string.Join(",", comp.Core) + "],\"addonIds\":[]}";
 			list.Add(comp);
 		}
+		Version++;
 		return list;
 	}
 }

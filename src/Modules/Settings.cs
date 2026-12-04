@@ -186,6 +186,21 @@ public class Settings
 
 	public int compsMaxRows = 8;
 
+	/// <summary>The comp pinned as the one we go for (by name), and the game it was pinned in (it lasts that game).</summary>
+	public string pinnedComp = "";
+
+	public long pinnedCompGame;
+
+	/// <summary>Tag the pinned comp's minions when they show up in Bob's shop.</summary>
+	public bool showShopTags = true;
+
+	/// <summary>Where the shop tags sit: top of the tag (fraction of the height), gap between minions (fraction of the height), size.</summary>
+	public double shopTagY = 0.285;
+
+	public double shopTagStep = 0.12;
+
+	public double shopTagScale = 1.0;
+
 	public string favouriteTribes = "";
 
 	public double tribesLeft = -1.0;
