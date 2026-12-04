@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.24
+- No changes in the app: developer notes (DEVELOPMENT.md) and build tools added to the repository.
+
 ## 2.6.23
 - Fixed comps that sometimes could not be clicked: a faded-out panel (e.g. the Scam list stepping aside for the comps) still lay invisibly over them and took the clicks. Hidden panels no longer catch clicks.
 - Comps show their tribe first, e.g. "Undead - Overflow" (mixed comps keep their name).
