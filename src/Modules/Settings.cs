@@ -53,10 +53,13 @@ public class Settings
 	/// <summary>The "Scam" panel: Venomous / Poisonous / Leeroy minions in the lobby.</summary>
 	public bool showScam = true;
 
-	/// <summary>"Track" (Scam panel, or the "Track scam" button by Bob's shop): the lobby's scam minions get a star in Bob's shop. Off by default.</summary>
+	/// <summary>"Add to tracked" in the Scam panel: the lobby's scam minions join the tracked minions (My minions, a star in Bob's shop). Off by default.</summary>
 	public bool trackScam;
 
-	/// <summary>The "Track scam" button beside Bob's shop (shop phase only), its spot and size.</summary>
+	/// <summary>The "Tracking" switch (bottom left): tracked minions get a star in Bob's shop. Off = no stars at all.</summary>
+	public bool trackMinions = true;
+
+	/// <summary>The "Tracking" switch: shown or not, its spot and size.</summary>
 	public bool showTrackButton = true;
 
 	public double trackButtonLeft = -1.0;
@@ -212,7 +215,10 @@ public class Settings
 	/// <summary>Where the shop tags sit: top of the tag (fraction of the height), gap between minions (fraction of the height), size.</summary>
 	public double shopTagY = 0.285;
 
-	public double shopTagStep = 0.12;
+	public double shopTagStep = 0.13;
+
+	/// <summary>Layout version of the shop tags (1: spacing 0.13, measured on the game's cards; 0.12 left them off-centre).</summary>
+	public int shopTagLayout;
 
 	public double shopTagScale = 1.0;
 
@@ -348,6 +354,16 @@ public class Settings
 				_settings.compsLeft = _settings.compsTop = -1.0;
 				_settings.partnerGiftsLeft = _settings.partnerGiftsTop = -1.0;
 				_settings.sessionOverlayLeft = _settings.sessionOverlayTop = -1.0;
+			}
+			// 2.6.32: the shop tags' default spacing was too small (tags drifted off the cards' centres); fix it once
+			// for anyone still on the old default.
+			if (_settings.shopTagLayout < 1)
+			{
+				_settings.shopTagLayout = 1;
+				if (Math.Abs(_settings.shopTagStep - 0.12) < 0.0005)
+				{
+					_settings.shopTagStep = 0.13;
+				}
 			}
 			if (_settings.battleSimLayout < 1)
 			{

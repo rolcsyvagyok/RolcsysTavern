@@ -113,7 +113,8 @@ public class ShopTagsModule : Module
 		}
 		layer.IsHitTestVisible = false;
 		var game = Core.Game;
-		if (game == null || !game.IsBattlegroundsMatch || game.IsInMenu || Tier7Data.InCombat())
+		// The "Tracking" switch off: no stars at all.
+		if (!s.trackMinions || game == null || !game.IsBattlegroundsMatch || game.IsInMenu || Tier7Data.InCombat())
 		{
 			OnHide();
 			return;
@@ -247,15 +248,8 @@ public class ShopTagsModule : Module
 		var gold = Theme.Frozen(TagColor);
 		// The star is drawn (not a font glyph, which sat off-centre): five points around the badge's exact centre,
 		// nudged down a little so it looks centred (a star's mass sits low).
-		const double size = 34.0, outer = 10.5, inner = 4.3;
-		var points = new PointCollection();
-		for (int i = 0; i < 10; i++)
-		{
-			double r = i % 2 == 0 ? outer : inner;
-			double a = -Math.PI / 2.0 + i * Math.PI / 5.0;
-			points.Add(new Point(size / 2.0 + r * Math.Cos(a), size / 2.0 + 1.0 + r * Math.Sin(a)));
-		}
-		var star = new Polygon { Points = points, Fill = Ink, Width = size, Height = size };
+		const double size = 34.0;
+		var star = Star(size, 10.5, Ink);
 		var badge = new Border
 		{
 			Width = size,
@@ -300,6 +294,20 @@ public class ShopTagsModule : Module
 				Opacity = 0.8
 			}
 		};
+	}
+
+	/// <summary>A five-pointed star centred in a <paramref name="size"/> square (a hair low, so it looks centred). Also the Track switch's icon.</summary>
+	internal static Polygon Star(double size, double outer, Brush fill)
+	{
+		double inner = outer * 0.41;
+		var points = new PointCollection();
+		for (int i = 0; i < 10; i++)
+		{
+			double r = i % 2 == 0 ? outer : inner;
+			double a = -Math.PI / 2.0 + i * Math.PI / 5.0;
+			points.Add(new Point(size / 2.0 + r * Math.Cos(a), size / 2.0 + outer * 0.1 + r * Math.Sin(a)));
+		}
+		return new Polygon { Points = points, Fill = fill, Width = size, Height = size };
 	}
 
 	private void StartDrag(FrameworkElement tag, int slot, MouseButtonEventArgs e)

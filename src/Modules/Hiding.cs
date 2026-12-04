@@ -44,7 +44,7 @@ public static class Hiding
 		// PANELS
 		Make("Top comps", "Top compositions", false, () => S.showCompsPanel, on => S.showCompsPanel = on),
 		Make("Shop tags", ShopTagsModule.OverlayName, false, () => S.showShopTags, on => S.showShopTags = on),
-		Make("Track scam", TrackButtonModule.OverlayName, false, () => S.showTrackButton, on => S.showTrackButton = on),
+		Make("Tracking", TrackButtonModule.OverlayName, false, () => S.showTrackButton, on => S.showTrackButton = on),
 		Make("Scam", ScamModule.OverlayName, false, () => S.showScam, on => S.showScam = on),
 		Make("Counters", CountersModule.OverlayName, false, () => S.showCounters, on => S.showCounters = on),
 		Make("Match history", "Match history", false, () => S.sessionWindowOpen, delegate(bool on)

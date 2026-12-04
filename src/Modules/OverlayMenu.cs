@@ -572,7 +572,7 @@ public class OverlayMenu
 		instance.compsLeft = (instance.compsTop = -1.0);
 		instance.compsScale = 1.0;
 		instance.shopTagY = 0.285;
-		instance.shopTagStep = 0.12;
+		instance.shopTagStep = 0.13;
 		instance.shopTagScale = 1.0;
 		instance.partnerGiftsLeft = (instance.partnerGiftsTop = -1.0);
 		instance.partnerGiftsScale = 1.0;

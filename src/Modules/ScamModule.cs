@@ -97,7 +97,7 @@ public class ScamModule : Module
 
 	private static DateTime lastTrackClick = DateTime.MinValue;
 
-	/// <summary>Raised when Track is switched, so every Track switch (Scam panel button, TRACKING text) repaints.</summary>
+	/// <summary>Raised when Track is switched, so the Scam panel's button repaints.</summary>
 	internal static event Action TrackChanged;
 
 	/// <summary>Switches Track (with a 400 ms guard against a double click switching it straight back).</summary>
@@ -116,8 +116,8 @@ public class ScamModule : Module
 
 	/// <summary>
 	/// The Track toggle: off = a dark pill with an outlined star; on = filled in the shop tags' gold
-	/// ("Tracking"). Acts on mouse-down (mouse-up was sometimes lost over the game); doesn't start a header drag.
-	/// Used in the Scam panel's title bar (<see cref="TrackButtonModule"/> is the "TRACKING: [on]" text switch).
+	/// ("In tracked"). Acts on mouse-down (mouse-up was sometimes lost over the game); doesn't start a header drag.
+	/// Used in the Scam panel's title bar (the "Tracking" switch, <see cref="TrackButtonModule"/>, turns all the stars on or off).
 	/// </summary>
 	internal static FrameworkElement TrackButton(string offText = "Add to tracked", string onText = "In tracked")
 	{
