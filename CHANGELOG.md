@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.38
+- Comps: minions you add with "+ Add minions" or take out with ✕ now count for that game only. Your comps list file is no longer changed, so the next game starts from your list as it is.
+
 ## 2.6.37
 - Comps: HSReplay's list of 5 December. Menagerie no longer lists Magicfin Mycologist as an add-on; every other comp is unchanged. An untouched comps list updates by itself.
 - Move & resize: every box now has a handle on its bottom-right corner. Drag it out to make the panel bigger, in to make it smaller, like a window. Before, only scrolling over a box resized it, and dragging the corner did nothing.

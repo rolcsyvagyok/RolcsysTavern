@@ -638,11 +638,11 @@ public class CompsPanel
 				orderby c.Tier, c.Name
 				select c)
 			{
-				// ✕ takes it out of the comp (in comps.txt). A tracked scam minion has a "Scam" note instead.
+				// ✕ takes it out of the comp for this game (comps.txt is not changed). A tracked scam minion has a "Scam" note instead.
 				var remove = scam.Contains(card.Dbf)
 					? new TextBlock { Text = "Scam", FontSize = 9.5, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4.0, 0.0, 4.0, 0.0), ToolTip = "In \"My minions\" while Track scam is on (not saved)" }
 					: ActGlyph("✕", "del:" + comp.Name + ":" + card.Dbf, () => Edited(ManualComps.RemoveMinion(comp.Name, card.Name)),
-					"Take " + card.Name + " out of this comp");
+					"Take " + card.Name + " out of this comp (this game only)");
 				box.Children.Add(CardRow(card, owned.Contains(card.Dbf), card.InLobby(lobbyRaces), remove));
 			}
 		}
@@ -675,7 +675,7 @@ public class CompsPanel
 		}
 	}
 
-	/// <summary>A comps.txt change: read the list again so the panel shows it straight away.</summary>
+	/// <summary>An edit from the panel (this game only): read the list again so the panel shows it straight away.</summary>
 	private void Edited(bool changed)
 	{
 		if (!changed)

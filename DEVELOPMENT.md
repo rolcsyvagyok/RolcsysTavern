@@ -139,14 +139,15 @@ it should save re-discovering things from the code.
 - **Duos**: a teammate board from an earlier turn is Unknown (no odds until both boards are seen this turn).
 - **Pinned comp**: `ManualComps.Pin/Pinned/PinnedName` (settings `pinnedComp` + `pinnedCompGame` = the game's
   `StartTime.Ticks`, so a pin lasts one game). The comps panel puts it first; `ManualComps.AddMinion/RemoveMinion`
-  rewrite its line in comps.txt (edited from the panel: pin icon on each row, "+ Add minions" picker of the lobby's
+  change it for this game only (`GameEdits` in memory, keyed by `GameKey`, laid over comps.txt in `Load`; the
+  panel never writes comps.txt, the owner asked for that. Edited from the panel: pin icon on each row, "+ Add minions" picker of the lobby's
   pool by tier, ✕ on each card). Clickable bits in the comps panel use `Act(element, key, action)` (Tag "act:key",
   run on mouse-down in `OnDown`, then `Refresh()`).
   Shop tags follow the pinned comp only, so adding a minion from the picker pins the comp when none is pinned.
   The picker has a search box (all tiers, Enter adds the top match). "Replace with my board" and "Edit list" were
   removed on purpose (2.6.27: Replace wiped the owner's edits in one click); don't bring them back.
-  Minions added from the picker go to "My minions" (`CompGuideInfo.Mine`, comps.txt **column 6**; column 5 is
-  then written even when empty), never to key/add-on: the owner asked for no choice. Shop tag label "Mine".
+  Minions added from the picker go to "My minions" (`CompGuideInfo.Mine`, comps.txt **column 6** when the owner
+  types them into the file), never to key/add-on: the owner asked for no choice. Shop tag label "Mine".
   The comps list's `ScrollViewer` must stay `Focusable = false`: once the overlay can be active (typing), a
   focusable one swallows every mouse-down and the panel's clicks die.
   Ticks (and their "n/m" counts) use `CompsPanel.owned`: board + hand minions (`Tier7Data.ReadHandMinionDbfs`),

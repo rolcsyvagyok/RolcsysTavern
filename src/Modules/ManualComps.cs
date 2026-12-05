@@ -198,15 +198,18 @@ public static class ManualComps
 				File.WriteAllText(FilePath, DefaultList);
 			}
 			var stamp = File.GetLastWriteTimeUtc(FilePath);
-			// Re-read when the file changes, or once the card list has loaded (names become cards then).
+			// Re-read when the file changes, once the card list has loaded (names become cards then), or when this
+			// game's own edits change (a new game drops them).
 			int cards = RolcsysBGHelper.Game.CardDb.Count;
-			if (cached != null && stamp == loadedStamp && cards == loadedCards)
+			var edits = GameEdits;
+			if (cached != null && stamp == loadedStamp && cards == loadedCards && edits.Count == loadedEdits)
 			{
 				return cached;
 			}
 			loadedStamp = stamp;
 			loadedCards = cards;
-			cached = Parse(File.ReadAllLines(FilePath));
+			loadedEdits = edits.Count;
+			cached = Parse(LinesWithGameEdits());
 			Log.Core.Info($"comps: {cached.Count} from comps.txt");
 			return cached;
 		}
@@ -253,43 +256,102 @@ public static class ManualComps
 	}
 
 	/// <summary>
-	/// Adds a minion to a comp's "my minions" (comps.txt column 6). Added minions are kept apart from the key
-	/// minions and add-ons (the owner's choice: no key/add-on choice when adding by hand).
+	/// Minions added or taken out from the comps panel, in order. They last for this game only and never change
+	/// comps.txt (the owner's choice: the file is edited by hand only).
 	/// </summary>
+	private static readonly List<(string Comp, string Card, bool Add)> gameEdits = new List<(string, string, bool)>();
+
+	private static long gameEditsKey;
+
+	private static int loadedEdits = -1;
+
+	/// <summary>This game's edits; a new game starts with none.</summary>
+	private static List<(string Comp, string Card, bool Add)> GameEdits
+	{
+		get
+		{
+			if (gameEditsKey != GameKey)
+			{
+				gameEdits.Clear();
+				gameEditsKey = GameKey;
+			}
+			return gameEdits;
+		}
+	}
+
+	/// <summary>comps.txt as it is, with this game's edits applied on top.</summary>
+	private static List<string> LinesWithGameEdits()
+	{
+		var lines = File.ReadAllLines(FilePath).ToList();
+		foreach (var (comp, card, add) in GameEdits)
+		{
+			EditComp(lines, comp, Change(card, add, _ => { }));
+		}
+		return lines;
+	}
+
+	/// <summary>
+	/// Adding goes to a comp's "my minions" (column 6), kept apart from the key minions and add-ons (the owner's
+	/// choice: no key/add-on choice when adding by hand). Taking out removes it from all three.
+	/// </summary>
+	private static Action<List<string>, List<string>, List<string>> Change(string cardName, bool add, Action<bool> already)
+	{
+		return (core, addons, mine) =>
+		{
+			if (!add)
+			{
+				core.RemoveAll(n => Same(n, cardName));
+				addons.RemoveAll(n => Same(n, cardName));
+				mine.RemoveAll(n => Same(n, cardName));
+				return;
+			}
+			bool there = core.Any(n => Same(n, cardName)) || addons.Any(n => Same(n, cardName));
+			already(there);
+			if (!there)
+			{
+				mine.RemoveAll(n => Same(n, cardName));
+				mine.Add(cardName);
+			}
+		};
+	}
+
+	/// <summary>Adds a minion to a comp's "my minions" for this game.</summary>
 	public static bool AddMinion(string compName, string cardName)
 	{
 		bool already = false;
-		bool done = EditComp(compName, (core, addons, mine) =>
-		{
-			if (core.Any(n => Same(n, cardName)) || addons.Any(n => Same(n, cardName)))
-			{
-				already = true;
-				return;
-			}
-			mine.RemoveAll(n => Same(n, cardName));
-			mine.Add(cardName);
-		});
-		if (done)
-		{
-			Log.Core.Info(already ? $"comps: {cardName} is already in {compName}" : $"comps: {cardName} added to {compName} (my minions)");
-		}
+		bool done = Edit(compName, cardName, true, b => already = b);
+		Log.Core.Info(!done ? $"comps: {compName} is not in comps.txt, nothing changed"
+			: already ? $"comps: {cardName} is already in {compName}" : $"comps: {cardName} added to {compName} (my minions, this game only)");
 		return done && !already;
 	}
 
-	/// <summary>Takes a minion out of a comp in comps.txt (key minions, add-ons or my minions).</summary>
+	/// <summary>Takes a minion out of a comp (key minions, add-ons or my minions) for this game.</summary>
 	public static bool RemoveMinion(string compName, string cardName)
 	{
-		bool done = EditComp(compName, (core, addons, mine) =>
-		{
-			core.RemoveAll(n => Same(n, cardName));
-			addons.RemoveAll(n => Same(n, cardName));
-			mine.RemoveAll(n => Same(n, cardName));
-		});
-		if (done)
-		{
-			Log.Core.Info($"comps: {cardName} taken out of {compName}");
-		}
+		bool done = Edit(compName, cardName, false, _ => { });
+		Log.Core.Info(done ? $"comps: {cardName} taken out of {compName} (this game only)" : $"comps: {compName} is not in comps.txt, nothing changed");
 		return done;
+	}
+
+	/// <summary>Checks the edit against the list as it is now, then keeps it for this game.</summary>
+	private static bool Edit(string compName, string cardName, bool add, Action<bool> already)
+	{
+		Load();
+		if (!File.Exists(FilePath))
+		{
+			return false;
+		}
+		bool there = false;
+		if (!EditComp(LinesWithGameEdits(), compName, Change(cardName, add, b => { there = b; already(b); })))
+		{
+			return false;
+		}
+		if (!(add && there))
+		{
+			GameEdits.Add((compName, cardName, add));
+			lastCheck = DateTime.MinValue;
+		}
+		return true;
 	}
 
 	private static bool Same(string a, string b)
@@ -303,15 +365,9 @@ public static class ManualComps
 		return ca != null && cb != null && ca.DbfId == cb.DbfId;
 	}
 
-	/// <summary>Rewrites one comp's line (tier | tribe | name | key minions | add-ons | my minions), keeping the rest of the file.</summary>
-	private static bool EditComp(string compName, Action<List<string>, List<string>, List<string>> change)
+	/// <summary>Rewrites one comp's line (tier | tribe | name | key minions | add-ons | my minions) in <paramref name="lines"/>.</summary>
+	private static bool EditComp(List<string> lines, string compName, Action<List<string>, List<string>, List<string>> change)
 	{
-		Load();
-		if (!File.Exists(FilePath))
-		{
-			return false;
-		}
-		var lines = File.ReadAllLines(FilePath).ToList();
 		for (int i = 0; i < lines.Count; i++)
 		{
 			string[] parts = lines[i].Split('|');
@@ -327,12 +383,8 @@ public static class ManualComps
 			lines[i] = parts[0].Trim() + " | " + parts[1].Trim() + " | " + parts[2].Trim() + " | " + string.Join(", ", core)
 				+ (addons.Count > 0 || mine.Count > 0 ? " | " + string.Join(", ", addons) : "")
 				+ (mine.Count > 0 ? " | " + string.Join(", ", mine) : "");
-			Hearthstone_Deck_Tracker.SafeFile.WriteAllText(FilePath, string.Join("\r\n", lines) + "\r\n");
-			cached = null;
-			lastCheck = DateTime.MinValue;
 			return true;
 		}
-		Log.Core.Info("comps: " + compName + " is not in comps.txt, nothing changed");
 		return false;
 	}
 
