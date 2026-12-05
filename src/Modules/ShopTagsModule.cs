@@ -133,11 +133,6 @@ public class ShopTagsModule : Module
 		for (int i = 0; i < shop.Count; i++)
 		{
 			int dbf = shop[i].Dbf;
-			// A golden copy in the shop counts as its minion (the lists hold the normal cards).
-			if (shop[i].Golden && RolcsysBGHelper.Game.CardDb.ById(shop[i].NormalId) is { } normal && normal.DbfId > 0)
-			{
-				dbf = normal.DbfId;
-			}
 			if (dbf == 0)
 			{
 				continue;
@@ -162,7 +157,8 @@ public class ShopTagsModule : Module
 		}
 		// Each new shop goes in the log with what was tracked in it, so a missing star can be told apart from a shop
 		// with nothing tracked (a Timewarp turn's shop is all Timewarped minions, none of them on a comp list).
-		string shopKey = string.Join(", ", shop.Select(m => m.Name));
+		// The card id tells a golden copy apart (its name is the same); Dbf is already the normal card's for both.
+		string shopKey = string.Join(", ", shop.Select(m => $"{m.Name} ({m.CardId})"));
 		if (shopKey != loggedShop)
 		{
 			loggedShop = shopKey;

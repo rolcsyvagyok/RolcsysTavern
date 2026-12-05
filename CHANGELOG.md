@@ -9,7 +9,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 - Updates: if an update fails halfway, the old files are put back, so the app still starts.
 - Duos: the Partner gifts panel and your partner's Dark Gift count now notice when you look at your teammate's board. Without HDT they never did.
 - Games, the match history and your comps list are saved through a temporary file, so a crash while saving can no longer leave them cut off.
-- Shop stars: a golden copy of a tracked minion in Bob's shop now gets its star too. The app's log now records every shop and how many of its minions are tracked, so a missing star can be told apart from a shop with nothing tracked in it.
+- Shop stars: the app's log now records every shop (with each minion's card id, so golden copies show) and how many of its minions are tracked, so a missing star can be told apart from a shop with nothing tracked in it.
 
 ## 2.6.36
 - Counters: new game-style icons. Each is a medallion with a bevelled gold rim and a glassy centre: violet spark for tavern spells, blue spellbook for spells cast, teal arrows for free refreshes, a gold coin for gold next turn, and card or tribe art for Blood Gem, Growing Ooze and the tribes. Numbers are white with a dark outline, on a dark stone pill with a thin gold edge.
