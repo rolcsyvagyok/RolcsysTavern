@@ -3,6 +3,7 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.37
+- Comps: HSReplay's list of 5 December. Menagerie no longer lists Magicfin Mycologist as an add-on; every other comp is unchanged. An untouched comps list updates by itself.
 - Move & resize: every box now has a handle on its bottom-right corner. Drag it out to make the panel bigger, in to make it smaller, like a window. Before, only scrolling over a box resized it, and dragging the corner did nothing.
 - Battle odds: the damage cap is now applied to each simulated fight. Before, only the average was cut at the cap, so in the early turns the "avg dmg" and lethal odds could be too high.
 - Updates: an automatic update now waits until the game you just finished is saved (that takes until your new rating arrives). Before, an update right after a game could lose that game from the match history.
