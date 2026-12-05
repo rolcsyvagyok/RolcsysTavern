@@ -207,14 +207,11 @@ namespace RolcsysBGHelper.Game
 		/// </summary>
 		public static int DamageCap(int turn)
 		{
-			var heroes = Core.Game.Entities.Values.Where(e => e.IsHero && e.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE) > 0).ToList();
-			if (heroes.Count == 0)
+			int alive = PlayersAlive();
+			if (alive == 0)
 			{
 				return 0;
 			}
-			bool Dead(Entity h) => h.GetTag(GameTag.HEALTH) > 0 && h.GetTag(GameTag.HEALTH) + h.GetTag(GameTag.ARMOR) - h.GetTag(GameTag.DAMAGE) <= 0;
-			// Players still in the game, by player id (teammates can share a leaderboard place).
-			int alive = heroes.Where(h => !Dead(h)).Select(h => h.GetTag(GameTag.PLAYER_ID)).Where(id => id > 0).Distinct().Count();
 			if (Core.Game.IsBattlegroundsDuosMatch)
 			{
 				return (alive + 1) / 2 > 2 ? 15 : 0;
@@ -226,14 +223,16 @@ namespace RolcsysBGHelper.Game
 			return turn <= 3 ? 5 : turn <= 7 ? 10 : 15;
 		}
 
+		/// <summary>Players still in the game, by player id (teammates can share a leaderboard place); 0 = not known.</summary>
+		private static int PlayersAlive()
+		{
+			bool Dead(Entity h) => h.GetTag(GameTag.HEALTH) > 0 && h.GetTag(GameTag.HEALTH) + h.GetTag(GameTag.ARMOR) - h.GetTag(GameTag.DAMAGE) <= 0;
+			return Core.Game.Entities.Values.Where(e => e.IsHero && e.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE) > 0 && !Dead(e))
+				.Select(h => h.GetTag(GameTag.PLAYER_ID)).Where(id => id > 0).Distinct().Count();
+		}
+
 		/// <summary>The cap used for the odds on show (0 = none).</summary>
 		public static int CurrentCap { get; private set; }
-
-		private static int HeroHp(int controller)
-		{
-			Entity hero = FightingHero(controller);
-			return hero == null ? int.MaxValue : hero.GetTag(GameTag.HEALTH) + hero.GetTag(GameTag.ARMOR) - hero.GetTag(GameTag.DAMAGE);
-		}
 
 		private static void Run(string json, int turn)
 		{
@@ -241,26 +240,13 @@ namespace RolcsysBGHelper.Game
 			Current = new SimResult();
 			Updated?.Invoke();
 			SaveForDebugging(turn, json);
-			// The simulator does not know the damage cap: with it, a fight can only be lethal to a hero with
-			// no more health than the cap.
+			// The simulator applies the cap to each fight itself (options.applyDamageCap in BattleJson).
 			int cap = DamageCap(turn);
 			CurrentCap = cap;
-			int myHp = HeroHp(Core.Game.Player.Id);
-			int theirHp = HeroHp(Core.Game.Opponent.Id);
 			Simulator.Simulate(json, LobbyTribes.Seen, r =>
 			{
 				if (r != null && cap > 0)
 				{
-					if (theirHp > cap)
-					{
-						r.WinLethal = 0.0;
-					}
-					if (myHp > cap)
-					{
-						r.LossLethal = 0.0;
-					}
-					r.DamageWon = Math.Min(r.DamageWon, cap);
-					r.DamageLost = Math.Min(r.DamageLost, cap);
 					r.Capped = true;
 				}
 				if (fight == currentFight)
@@ -990,7 +976,9 @@ namespace RolcsysBGHelper.Game
 				{
 					["numberOfSimulations"] = Math.Max(500, BGCompanion.Settings.Instance.battleSimCount),
 					["maxAcceptableDuration"] = 4000,
-					["skipInfoLogs"] = true
+					["skipInfoLogs"] = true,
+					// Caps each simulated fight's damage (same rule as DamageCap), so averages and lethal odds are right.
+					["applyDamageCap"] = true
 				},
 				["gameState"] = new Dictionary<string, object>
 				{
@@ -998,6 +986,11 @@ namespace RolcsysBGHelper.Game
 					["anomalies"] = anomalies
 				}
 			};
+			int alive = PlayersAlive();
+			if (alive > 0)
+			{
+				((Dictionary<string, object>)battle["gameState"])["numberOfPlayersAlive"] = alive;
+			}
 			var sb = new StringBuilder();
 			BGCompanion.Json.Write(sb, battle, 30);
 			return sb.ToString();

@@ -179,7 +179,8 @@ namespace RolcsysBGHelper.App
 			{
 				return;
 			}
-			bool safe = Core.Game.IsInMenu || BGCompanion.Settings.Instance.autoUpdateInGame;
+			// After a game the result is saved only once the new rating arrives (up to a minute): don't restart before.
+			bool safe = !RolcsysBGHelper.Game.GameRecorder.WaitingForRating && (Core.Game.IsInMenu || BGCompanion.Settings.Instance.autoUpdateInGame);
 			if (!safe)
 			{
 				nextUpdateCheck = DateTime.Now.AddMinutes(2);

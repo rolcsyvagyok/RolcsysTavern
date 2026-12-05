@@ -9,8 +9,11 @@ namespace BGCompanion;
 
 internal static class Teammate
 {
-	private static readonly Type HdtCore = typeof(Core).Assembly.GetType("Hearthstone_Deck_Tracker.Core");
+	private static bool viewing;
 
+	private static DateTime viewingReadAt = DateTime.MinValue;
+
+	/// <summary>True while the player looks at their Duos teammate's board (Hearthstone's TeammateBoardViewer.m_viewingTeammate).</summary>
 	public static bool IsViewingTeammate()
 	{
 		try
@@ -19,25 +22,13 @@ internal static class Teammate
 			{
 				return false;
 			}
-			object obj = HdtCore?.GetProperty("Overlay", BindingFlags.Static | BindingFlags.Public)?.GetValue(null);
-			if (obj?.GetType().GetProperty("IsViewingBGsTeammate")?.GetValue(obj) is bool result)
+			// At most 4 reads a second: several panels ask every tick, and each memory read looks the game up again.
+			if ((DateTime.Now - viewingReadAt).TotalMilliseconds >= 250)
 			{
-				return result;
+				viewingReadAt = DateTime.Now;
+				viewing = (HoverTextReader.Instance("TeammateBoardViewer") as RolcsysBGHelper.Game.MemNode)?.Field("m_viewingTeammate") is bool b && b;
 			}
-			object obj2 = DuosState();
-			object obj3 = obj2?.GetType().GetProperty("IsViewingTeammate")?.GetValue(obj2);
-			bool flag = default(bool);
-			int num;
-			if (obj3 is bool)
-			{
-				flag = (bool)obj3;
-				num = 1;
-			}
-			else
-			{
-				num = 0;
-			}
-			return (byte)((uint)num & (flag ? 1u : 0u)) != 0;
+			return viewing;
 		}
 		catch
 		{

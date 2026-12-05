@@ -102,9 +102,9 @@ internal class HoverTextReader
 		return null;
 	}
 
-	private object Instance(string className)
+	internal static object Instance(string className)
 	{
-		dynamic root = mirror.Root;
+		dynamic root = RolcsysBGHelper.Game.Memory.Root;
 		dynamic val = ((root != null) ? root[className] : null);
 		if (val == null)
 		{

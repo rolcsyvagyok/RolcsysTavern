@@ -310,21 +310,51 @@ namespace RolcsysBGHelper.App
 
 		private static void Swap(string from, string to)
 		{
-			foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+			// Each file replaced so far, and whether it had an old copy, so a failure halfway can be undone.
+			var done = new System.Collections.Generic.List<(string Target, bool HadOld)>();
+			try
 			{
-				string rel = file.Substring(from.Length).TrimStart('\\', '/');
-				string target = Path.Combine(to, rel);
-				Directory.CreateDirectory(Path.GetDirectoryName(target));
-				if (File.Exists(target))
+				foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
 				{
-					string old = target + ".old";
-					if (File.Exists(old))
+					string rel = file.Substring(from.Length).TrimStart('\\', '/');
+					string target = Path.Combine(to, rel);
+					Directory.CreateDirectory(Path.GetDirectoryName(target));
+					bool hadOld = File.Exists(target);
+					if (hadOld)
 					{
-						File.Delete(old);
+						string old = target + ".old";
+						if (File.Exists(old))
+						{
+							File.Delete(old);
+						}
+						File.Move(target, old);
 					}
-					File.Move(target, old);
+					done.Add((target, hadOld));
+					File.Copy(file, target);
 				}
-				File.Copy(file, target);
+			}
+			catch
+			{
+				// Put the old files back: a half-new app folder may not start, and then cannot update itself.
+				foreach (var (target, hadOld) in done)
+				{
+					try
+					{
+						if (File.Exists(target))
+						{
+							File.Delete(target);
+						}
+						if (hadOld)
+						{
+							File.Move(target + ".old", target);
+						}
+					}
+					catch (Exception ex)
+					{
+						Log.Core.Warn($"update: could not restore {target}: {ex.Message}");
+					}
+				}
+				throw;
 			}
 		}
 

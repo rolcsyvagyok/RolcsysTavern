@@ -55,7 +55,8 @@ it should save re-discovering things from the code.
 - **New panel**: copy `ScamModule`/`CountersModule`: root `Border` with `LayoutTransform = scale`, add to
   `Core.OverlayCanvas`, `OverlayLayout.Register(root, scene)`, `OverlayExtensions.SetIsOverlayHitTestVisible(root, true)`,
   `EditMode.Register(root, Name)`, drag in edit mode, **resize with `PreviewMouseWheel`** (not `MouseWheel`: inner
-  lists swallow it). Settings `showX`, `xLeft/xTop` (-1 = default spot), `xScale`. Add a tile in `OverlayMenu.cs`,
+  lists swallow it). The corner handle (`EditMode.MakeSizeChip`) works by sending wheel notches to the panel (or,
+  if nothing takes one, to the parts inside it), so a wheel handler that sets `e.Handled` is all a panel needs. Settings `showX`, `xLeft/xTop` (-1 = default spot), `xScale`. Add a tile in `OverlayMenu.cs`,
   a row in `MainWindow.cs`, and reset lines in `OverlayMenu` "reset positions".
 - **Positions**: use `Core.OverlayWindow.ViewWidth/ViewHeight` (never the window's `Width/Height`: the canvas is
   scaled when the game is windowed). Default spots are fractions of the height (e.g. `height * 0.56`).
@@ -164,6 +165,12 @@ it should save re-discovering things from the code.
   one gold star badge (`TagColor`, not the theme accent; star drawn as a Polygon so it is centred, a long gold point as the leg); the kind is only logged. While Track is on, `CompsPanel.Details` lists `ScamModule.InLobby()` under My minions (display only, never written to comps.txt). Shop tag spots are computed:
   x = centre + (slot - (n-1)/2) * `shopTagStep` * height, tip at `shopTagY` * height (defaults 0.13 / 0.285; 0.13 measured on the game's cards in 2.6.32, `shopTagLayout` 1 moved an untouched 0.12 to it;
   the owner can still line them up in Move & resize by dragging a sample tag).
+- **Saving user data** (Games.xml, MatchHistory.json, comps.txt, settings): `SafeFile.Write/WriteAllText`
+  (`src/Compat/Core.cs`) writes a `.tmp` and swaps it in, so a crash never leaves a cut-off file. Use it for new files.
+- **Viewing the Duos teammate's board**: `Teammate.IsViewingTeammate()` reads `TeammateBoardViewer.m_viewingTeammate`
+  from game memory (HDT's overlay flag it used before does not exist in the standalone app).
+- **Damage cap in the odds**: sent to the simulator (`options.applyDamageCap`, `gameState.numberOfPlayersAlive`),
+  which caps each fight; `BattleCapture.DamageCap` only says which cap is shown.
 - **Golden cards**: `Card.GoldenDbfId` (battlegroundsPremiumDbfId); image `{goldenId}_triple.png`.
 
 ## Owner's PC (through the desktop app link)

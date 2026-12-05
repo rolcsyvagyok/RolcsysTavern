@@ -133,6 +133,11 @@ public class ShopTagsModule : Module
 		for (int i = 0; i < shop.Count; i++)
 		{
 			int dbf = shop[i].Dbf;
+			// A golden copy in the shop counts as its minion (the lists hold the normal cards).
+			if (shop[i].Golden && RolcsysBGHelper.Game.CardDb.ById(shop[i].NormalId) is { } normal && normal.DbfId > 0)
+			{
+				dbf = normal.DbfId;
+			}
 			if (dbf == 0)
 			{
 				continue;
@@ -154,6 +159,15 @@ public class ShopTagsModule : Module
 			{
 				marks.Add((i, TagKind.Scam, shop[i].Name));
 			}
+		}
+		// Each new shop goes in the log with what was tracked in it, so a missing star can be told apart from a shop
+		// with nothing tracked (a Timewarp turn's shop is all Timewarped minions, none of them on a comp list).
+		string shopKey = string.Join(", ", shop.Select(m => m.Name));
+		if (shopKey != loggedShop)
+		{
+			loggedShop = shopKey;
+			Log.Debug($"shop pins: Bob has {(shop.Count == 0 ? "no minions" : shopKey)}; tracked: {marks.Count}"
+				+ (comp ? $" (pinned {pinned.Name}: {pinned.Core.Count} core, {pinned.Addon.Count} add-ons, {pinned.Mine.Count} mine)" : "") + (scam ? ", scam on" : ""));
 		}
 		if (marks.Count == 0)
 		{
@@ -178,6 +192,8 @@ public class ShopTagsModule : Module
 		}
 		layer.Visibility = Visibility.Visible;
 	}
+
+	private static string loggedShop;
 
 	private static int lastSpells;
 

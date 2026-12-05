@@ -2,6 +2,15 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.37
+- Move & resize: every box now has a handle on its bottom-right corner. Drag it out to make the panel bigger, in to make it smaller, like a window. Before, only scrolling over a box resized it, and dragging the corner did nothing.
+- Battle odds: the damage cap is now applied to each simulated fight. Before, only the average was cut at the cap, so in the early turns the "avg dmg" and lethal odds could be too high.
+- Updates: an automatic update now waits until the game you just finished is saved (that takes until your new rating arrives). Before, an update right after a game could lose that game from the match history.
+- Updates: if an update fails halfway, the old files are put back, so the app still starts.
+- Duos: the Partner gifts panel and your partner's Dark Gift count now notice when you look at your teammate's board. Without HDT they never did.
+- Games, the match history and your comps list are saved through a temporary file, so a crash while saving can no longer leave them cut off.
+- Shop stars: a golden copy of a tracked minion in Bob's shop now gets its star too. The app's log now records every shop and how many of its minions are tracked, so a missing star can be told apart from a shop with nothing tracked in it.
+
 ## 2.6.36
 - Counters: new game-style icons. Each is a medallion with a bevelled gold rim and a glassy centre: violet spark for tavern spells, blue spellbook for spells cast, teal arrows for free refreshes, a gold coin for gold next turn, and card or tribe art for Blood Gem, Growing Ooze and the tribes. Numbers are white with a dark outline, on a dark stone pill with a thin gold edge.
 - Counters: "Spells cast" shows only when a card of yours grows with it (Abyssal Bruiser, Faceless Converter, Fire-Forged Evoker, Photobomber, Spellbound Soul, Ucha the Mighty, Thaumaturgy, Ensorcelled Fungus, Vash'jir Anemone, Spell Siphon), on the board, in hand or as a trinket. Its tooltip names the card.

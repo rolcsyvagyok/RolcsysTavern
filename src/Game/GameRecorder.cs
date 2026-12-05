@@ -165,8 +165,7 @@ namespace RolcsysBGHelper.Game
 					new XAttribute("Duos", duos),
 					new XAttribute("FriendlyGame", friendly),
 					new XAttribute("Player", player ?? "")));
-				Directory.CreateDirectory(Settings.Folder);
-				doc.Save(FilePath);
+				Hearthstone_Deck_Tracker.SafeFile.Write(FilePath, stream => doc.Save(stream));
 				Log.Session.Info($"saved game: {hero} place {place}, rating {rating} -> {after}");
 			}
 			catch (Exception ex)

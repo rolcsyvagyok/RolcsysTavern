@@ -452,7 +452,7 @@ public class SessionData
 					stringBuilder.Append("  ").Append(list2[num].Trim()).Append((num < list2.Count - 1) ? ",\n" : "\n");
 				}
 				stringBuilder.Append("]\n");
-				File.WriteAllText(HistoryPath, stringBuilder.ToString());
+				SafeFile.WriteAllText(HistoryPath, stringBuilder.ToString());
 				Log.Session.Info($"match history: added {list.Count} game(s), {list2.Count} in total ({HistoryPath})");
 				StatsPage.Write();
 			}
@@ -523,7 +523,7 @@ public class SessionData
 				stringBuilder.Append("  ").Append(list[num2]).Append((num2 < list.Count - 1) ? ",\n" : "\n");
 			}
 			stringBuilder.Append("]\n");
-			File.WriteAllText(HistoryPath, stringBuilder.ToString());
+			SafeFile.WriteAllText(HistoryPath, stringBuilder.ToString());
 		}
 		removals++;
 		Log.Session.Info($"match history: removed {num} game(s) by hand");

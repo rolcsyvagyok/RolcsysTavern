@@ -30,6 +30,9 @@ public static class EditMode
 
 		/// <summary>The "Hide" chip on the outline's top-right corner (null until needed).</summary>
 		public Border HideChip;
+
+		/// <summary>The size control ("−", grip, "+") under the outline's bottom-right corner (null until needed).</summary>
+		public Border SizeChip;
 	}
 
 	/// <summary>The bar's "Hidden:" row (chips that bring a hidden overlay back) and what it shows now.</summary>
@@ -372,6 +375,10 @@ public static class EditMode
 			{
 				layer?.Children.Remove(entry.Box);
 			}
+			if (entry.SizeChip != null)
+			{
+				Core.OverlayCanvas.Children.Remove(entry.SizeChip);
+			}
 			if (entry.HideChip != null)
 			{
 				Core.OverlayCanvas.Children.Remove(entry.HideChip);
@@ -399,6 +406,10 @@ public static class EditMode
 				{
 					e.HideChip.Visibility = Visibility.Collapsed;
 				}
+				if (e.SizeChip != null)
+				{
+					e.SizeChip.Visibility = Visibility.Collapsed;
+				}
 			}
 			return;
 		}
@@ -417,6 +428,10 @@ public static class EditMode
 			if (entry.HideChip != null)
 			{
 				entry.HideChip.Visibility = Visibility.Collapsed;
+			}
+			if (entry.SizeChip != null)
+			{
+				entry.SizeChip.Visibility = Visibility.Collapsed;
 			}
 			if ((!flag && entry.Name != Highlighted) || !element.IsVisible || element.ActualWidth <= 0.0)
 			{
@@ -460,6 +475,18 @@ public static class EditMode
 				Canvas.SetLeft(entry.HideChip, Math.Max(0.0, Math.Min(Core.OverlayWindow.ViewWidth - cw, x)));
 				Canvas.SetTop(entry.HideChip, Math.Max(0.0, y));
 				entry.HideChip.Visibility = Visibility.Visible;
+			}
+			// Resize handle on the outline's bottom-right corner.
+			if (flag)
+			{
+				if (entry.SizeChip == null)
+				{
+					entry.SizeChip = MakeSizeChip(entry);
+				}
+				double hx = rect.Right + 3.0 - 7.0, hy = rect.Bottom + 3.0 - 7.0;
+				Canvas.SetLeft(entry.SizeChip, Math.Max(0.0, Math.Min(Core.OverlayWindow.ViewWidth - 14.0, hx)));
+				Canvas.SetTop(entry.SizeChip, Math.Max(0.0, Math.Min(Core.OverlayWindow.ViewHeight - 14.0, hy)));
+				entry.SizeChip.Visibility = Visibility.Visible;
 			}
 		}
 		if (flag && active != null && DateTime.Now < activeUntil)
@@ -519,6 +546,11 @@ public static class EditMode
 				Core.OverlayCanvas.Children.Remove(entry.HideChip);
 				entry.HideChip = null;
 			}
+			if (entry.SizeChip != null)
+			{
+				Core.OverlayCanvas.Children.Remove(entry.SizeChip);
+				entry.SizeChip = null;
+			}
 		}
 		hiddenRow = null;
 		hiddenKey = null;
@@ -574,7 +606,124 @@ public static class EditMode
 		return chip;
 	}
 
-	private static readonly Brush HideHover = Theme.Frozen(Color.FromArgb(240, 196, 52, 72));
+	/// <summary>
+	/// The resize handle: a small square on the outline's bottom-right corner. Drag it out to make the panel bigger,
+	/// in to make it smaller, like a window's corner. Only the mouse wheel resized before, and the corner did
+	/// nothing. The drag is turned into wheel notches for the panel (about 0.1 scale each), so its own resize code
+	/// (limits, snapping, saving) does the work.
+	/// </summary>
+	private static Border MakeSizeChip(Entry entry)
+	{
+		var handle = new Border
+		{
+			Width = 14.0,
+			Height = 14.0,
+			Background = Brushes.White,
+			BorderBrush = BoxLine,
+			BorderThickness = new Thickness(2.0),
+			CornerRadius = new CornerRadius(2.0),
+			Cursor = Cursors.SizeNWSE,
+			ToolTip = "Drag to resize",
+			Visibility = Visibility.Collapsed
+		};
+		Point start = default(Point);
+		double startScale = 1.0, startSize = 1.0;
+		int stepsDone = 0;
+		handle.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
+		{
+			e.Handled = true;
+			var el = entry.Element;
+			Rect? r = Bounds(el);
+			if (!r.HasValue || el.ActualWidth <= 0.0)
+			{
+				return;
+			}
+			start = e.GetPosition(Core.OverlayCanvas);
+			startSize = Math.Max(20.0, r.Value.Width + r.Value.Height);
+			startScale = Math.Max(0.1, r.Value.Width / el.ActualWidth);
+			stepsDone = 0;
+			handle.CaptureMouse();
+		};
+		handle.MouseMove += delegate(object s, MouseEventArgs e)
+		{
+			if (!handle.IsMouseCaptured)
+			{
+				return;
+			}
+			if (e.LeftButton != MouseButtonState.Pressed)
+			{
+				handle.ReleaseMouseCapture();
+				return;
+			}
+			Point p = e.GetPosition(Core.OverlayCanvas);
+			// The new size the corner asks for, as a scale, and how many 0.1 steps that is from where it started.
+			double factor = Math.Max(0.2, 1.0 + (p.X - start.X + p.Y - start.Y) / startSize);
+			int wanted = (int)Math.Round(startScale * (factor - 1.0) / 0.1);
+			while (stepsDone != wanted)
+			{
+				int step = Math.Sign(wanted - stepsDone);
+				Resize(entry.Element, step);
+				stepsDone += step;
+			}
+		};
+		handle.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+		{
+			e.Handled = true;
+			handle.ReleaseMouseCapture();
+		};
+		handle.MouseEnter += delegate { handle.Background = BoxLine; };
+		handle.MouseLeave += delegate { handle.Background = Brushes.White; };
+		Core.OverlayCanvas.Children.Add(handle);
+		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)handle, true);
+		Panel.SetZIndex(handle, 1095);
+		return handle;
+	}
+
+	private static readonly Brush SizeHover = Theme.Frozen(Color.FromArgb(120, 255, 255, 255));
+
+	/// <summary>
+	/// One resize step for a panel: a wheel notch (up = bigger) sent to the panel, or, if nothing there takes it,
+	/// to the parts inside it (Team MMR listens on its inner card).
+	/// </summary>
+	private static void Resize(FrameworkElement element, int sign)
+	{
+		if (element == null || sign == 0)
+		{
+			return;
+		}
+		bool Send(UIElement target)
+		{
+			var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, sign * 120) { RoutedEvent = UIElement.PreviewMouseWheelEvent, Source = target };
+			target.RaiseEvent(args);
+			return args.Handled;
+		}
+		if (Send(element))
+		{
+			Touch(element);
+			return;
+		}
+		var queue = new Queue<DependencyObject>();
+		queue.Enqueue(element);
+		int seen = 0;
+		while (queue.Count > 0 && seen < 400)
+		{
+			var node = queue.Dequeue();
+			int n = VisualTreeHelper.GetChildrenCount(node);
+			for (int i = 0; i < n; i++)
+			{
+				var child = VisualTreeHelper.GetChild(node, i);
+				seen++;
+				if (child is UIElement ui && Send(ui))
+				{
+					Touch(element);
+					return;
+				}
+				queue.Enqueue(child);
+			}
+		}
+	}
+
+	private static readonly Brush HideHover =Theme.Frozen(Color.FromArgb(240, 196, 52, 72));
 
 	/// <summary>The bar's "Hidden:" row: one chip per hidden overlay; a click brings it back.</summary>
 	private static void UpdateHiddenRow()
@@ -692,7 +841,7 @@ public static class EditMode
 				}
 			});
 			stackPanel.Children.Add(stackPanel2);
-			string[] array = new string[3] { "Drag a blue box to move it, scroll over it to resize.", "Pink lines show when things line up.", "\"Hide\" on a box hides it; click it under Hidden to bring it back." };
+			string[] array = new string[3] { "Drag a blue box to move it; drag its bottom-right corner (or scroll over it) to resize.", "Pink lines show when things line up.", "\"Hide\" on a box hides it; click it under Hidden to bring it back." };
 			foreach (string text in array)
 			{
 				stackPanel.Children.Add(new TextBlock

@@ -66,13 +66,22 @@ namespace Hearthstone_Deck_Tracker
 			return (T)new XmlSerializer(typeof(T)).Deserialize(stream);
 		}
 
-		public static void Save(string path, object obj)
+		public static void Save(string path, object obj) => SafeFile.Write(path, stream => new XmlSerializer(typeof(T)).Serialize(stream, obj));
+	}
+
+	/// <summary>
+	/// Writes a file through a .tmp copy that then replaces it, so a crash or a killed app mid-write never leaves a
+	/// cut-off file (the old one stays whole).
+	/// </summary>
+	public static class SafeFile
+	{
+		public static void Write(string path, System.Action<Stream> write)
 		{
 			Directory.CreateDirectory(Path.GetDirectoryName(path));
 			string tmp = path + ".tmp";
 			using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write))
 			{
-				new XmlSerializer(typeof(T)).Serialize(stream, obj);
+				write(stream);
 			}
 			if (File.Exists(path))
 			{
@@ -83,6 +92,13 @@ namespace Hearthstone_Deck_Tracker
 				File.Move(tmp, path);
 			}
 		}
+
+		/// <summary>Like File.WriteAllText (UTF-8 without a BOM).</summary>
+		public static void WriteAllText(string path, string text) => Write(path, stream =>
+		{
+			byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(text);
+			stream.Write(bytes, 0, bytes.Length);
+		});
 	}
 
 	/// <summary>Hearthstone-style outlined text (Belwe when available).</summary>

@@ -308,7 +308,7 @@ public static class ManualComps
 			lines[i] = parts[0].Trim() + " | " + parts[1].Trim() + " | " + parts[2].Trim() + " | " + string.Join(", ", core)
 				+ (addons.Count > 0 || mine.Count > 0 ? " | " + string.Join(", ", addons) : "")
 				+ (mine.Count > 0 ? " | " + string.Join(", ", mine) : "");
-			File.WriteAllLines(FilePath, lines);
+			Hearthstone_Deck_Tracker.SafeFile.WriteAllText(FilePath, string.Join("\r\n", lines) + "\r\n");
 			cached = null;
 			lastCheck = DateTime.MinValue;
 			return true;
@@ -384,7 +384,7 @@ public static class ManualComps
 		{
 			File.Copy(FilePath, Path.Combine(Path.GetDirectoryName(FilePath), "comps.backup.txt"), true);
 		}
-		File.WriteAllText(FilePath, string.Join("\r\n", lines).TrimEnd() + "\r\n");
+		Hearthstone_Deck_Tracker.SafeFile.WriteAllText(FilePath, string.Join("\r\n", lines).TrimEnd() + "\r\n");
 		lastCheck = DateTime.MinValue;
 		Log.Core.Info($"comps: imported a list of {comps} comps");
 		return comps;
