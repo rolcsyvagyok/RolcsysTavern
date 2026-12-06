@@ -2,6 +2,13 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.39
+- Player MMRs: a player who is not on the leaderboard could show "?" instead of "<8000", and the Duos teammate's label could go missing. A wrong name from the game log (the ghost "Kel'Thuzad", or one name on two players) no longer takes the place of the real one.
+- The turn counter called the first Timewarp "Major Timewarp"; it now says "Minor Timewarp".
+- Battle odds: under WIN and LOSS you now see the smallest and biggest damage of all simulated fights, under the average.
+- Battle odds: when the boards could not be read as a fight started, the odds and notes of the fight before stayed up (like "board from 2 turns ago" for an opponent you had just fought). The app now reads again, and never shows the old fight as the new one.
+- Match history: games showed no MMR change, because the new rating reaches the game only minutes after a game ends. The app now keeps watching for 5 minutes and fills it in.
+
 ## 2.6.38
 - Comps: minions you add with "+ Add minions" or take out with ✕ now count for that game only. Your comps list file is no longer changed, so the next game starts from your list as it is.
 

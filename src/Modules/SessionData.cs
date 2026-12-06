@@ -439,12 +439,26 @@ public class SessionData
 				where !known.Contains(Key(g)) && (string.IsNullOrEmpty(g.HeroId) || g.HeroName != g.HeroId)
 				orderby g.Start
 				select g).ToList();
-			if (list.Count != 0)
+			// The new rating can reach the client minutes after a game is saved (GameRecorder then fills it in):
+			// games already in the history whose rating after has come in since get their line rewritten.
+			Dictionary<string, SessionGame> late = (from g in games
+				where known.Contains(Key(g)) && g.RatingAfter.HasValue && (string.IsNullOrEmpty(g.HeroId) || g.HeroName != g.HeroId)
+				group g by Key(g)).ToDictionary(k => k.Key, k => k.First());
+			List<string> list2 = (from l in File.Exists(HistoryPath) ? File.ReadAllLines(HistoryPath).ToList() : new List<string>()
+				where l.TrimStart(Array.Empty<char>()).StartsWith("{")
+				select l.TrimEnd(Array.Empty<char>()).TrimEnd(new char[1] { ',' })).ToList();
+			int updated = 0;
+			for (int i = 0; i < list2.Count; i++)
+			{
+				if (late.TryGetValue(Field(list2[i], "start") + "|" + Field(list2[i], "mode"), out var g) && Number(list2[i], "ratingAfter") != g.RatingAfter)
+				{
+					list2[i] = ToJson(g);
+					updated++;
+				}
+			}
+			if (list.Count != 0 || updated != 0)
 			{
 				Directory.CreateDirectory(Settings.Folder);
-				List<string> list2 = (from l in File.Exists(HistoryPath) ? File.ReadAllLines(HistoryPath).ToList() : new List<string>()
-					where l.TrimStart(Array.Empty<char>()).StartsWith("{")
-					select l.TrimEnd(Array.Empty<char>()).TrimEnd(new char[1] { ',' })).ToList();
 				list2.AddRange(list.Select(ToJson));
 				StringBuilder stringBuilder = new StringBuilder("[\n");
 				for (int num = 0; num < list2.Count; num++)
@@ -453,7 +467,7 @@ public class SessionData
 				}
 				stringBuilder.Append("]\n");
 				SafeFile.WriteAllText(HistoryPath, stringBuilder.ToString());
-				Log.Session.Info($"match history: added {list.Count} game(s), {list2.Count} in total ({HistoryPath})");
+				Log.Session.Info($"match history: added {list.Count} game(s), new rating for {updated}, {list2.Count} in total ({HistoryPath})");
 				StatsPage.Write();
 			}
 		}

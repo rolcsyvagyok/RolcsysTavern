@@ -379,12 +379,16 @@ public class MinionTiersModule : Module
 		}
 		int halfTurns = ge.GetTag((HearthDb.Enums.GameTag)RolcsysBGHelper.Game.GameTracker.TagId("BACON_TURNS_UNTIL_ALT_TAVERN"));
 		int total = ge.GetTag((HearthDb.Enums.GameTag)RolcsysBGHelper.Game.GameTracker.TagId("BACON_TOTAL_TIMEWARPS_FOR_GAME"));
-		// The countdown jumps back up after a Timewarp: count them.
-		if (lastTimewarpCount >= 0 && halfTurns > lastTimewarpCount + 1)
+		// The countdown jumps back up after a Timewarp: count them. A 0 (tag not set yet at the start, or the
+		// Timewarp turn itself) is skipped, else the first countdown looked like a jump and the Minor one read "Major".
+		if (lastTimewarpCount > 0 && halfTurns > lastTimewarpCount + 1)
 		{
 			timewarpsPassed++;
 		}
-		lastTimewarpCount = halfTurns;
+		if (halfTurns > 0)
+		{
+			lastTimewarpCount = halfTurns;
+		}
 		string text;
 		Brush brush = Theme.Muted;
 		string kind = timewarpsPassed == 0 ? "Minor Timewarp" : "Major Timewarp";

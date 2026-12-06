@@ -141,7 +141,45 @@ namespace RolcsysBGHelper.Game
 						Core.Game.BattlegroundsRatingInfoCachedAt = DateTime.Now;
 					}
 				});
+				if (after > 0 && after != before)
+				{
+					return;
+				}
+				// The client often gets the new rating only minutes later (back in the lobby): keep looking for 5
+				// minutes and fill it in, else the match history shows no MMR change for the game.
+				for (int i = 0; i < 100; i++)
+				{
+					await Task.Delay(3000);
+					var (solo, duo) = ClientInfo.Rating();
+					int now = wasDuos ? duo : solo;
+					if (now > 0 && now != before)
+					{
+						dispatcher.Invoke(() => SetRatingAfter(begin, now));
+						return;
+					}
+				}
 			});
+		}
+
+		private static void SetRatingAfter(DateTime start, int after)
+		{
+			try
+			{
+				XDocument doc = XDocument.Load(FilePath);
+				string startText = start.ToString("o");
+				var game = doc.Root?.Elements("Game").FirstOrDefault(g => (string)g.Attribute("StartTime") == startText);
+				if (game == null)
+				{
+					return;
+				}
+				game.SetAttributeValue("RatingAfter", after);
+				Hearthstone_Deck_Tracker.SafeFile.Write(FilePath, stream => doc.Save(stream));
+				Log.Session.Info($"rating after the game came in late: {after}");
+			}
+			catch (Exception ex)
+			{
+				Log.Session.Error("could not save the rating after the game", ex);
+			}
 		}
 
 		private static void Save(DateTime start, DateTime end, string hero, int place, int rating, int after, bool duos, bool friendly, string player)

@@ -89,6 +89,8 @@ function slim(r) {
   const o = {};
   if (!r) return o;
   for (const f of FIELDS) if (typeof r[f] === 'number') o[f] = r[f];
+  if (r.damageWonRange) { o.minDamageWon = r.damageWonRange.min; o.maxDamageWon = r.damageWonRange.max; }
+  if (r.damageLostRange) { o.minDamageLost = r.damageLostRange.min; o.maxDamageLost = r.damageLostRange.max; }
   return o;
 }
 
@@ -98,6 +100,8 @@ function run(req) {
   const races = raceIds(req.tribes);
   battle.options = battle.options || {};
   battle.gameState = battle.gameState || {};
+  // The real smallest / biggest damage, not the simulator's default 10th-90th percentile.
+  battle.options.damageConfidence = 0.99999;
   battle.options.validTribes = races;
   battle.gameState.validTribes = races;
   const cd = cardsDataFor(races, battle.gameState.anomalies);

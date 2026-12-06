@@ -71,6 +71,11 @@ namespace RolcsysBGHelper.Game
 
 		private static DateTime pendingSince;
 
+		/// <summary>A fight whose boards could not be read at its start: read again until retryUntil.</summary>
+		private static int retryTurn;
+
+		private static DateTime retryUntil;
+
 		private static int pendingCount;
 
 		// Who fought first this fight, and who comes second on each side (Duos).
@@ -97,10 +102,15 @@ namespace RolcsysBGHelper.Game
 				seenSecrets.Clear();
 				Current = null;
 				PartnerNote = TheirPartnerNote = null;
+				retryTurn = 0;
 				BGCompanion.MatchState.RestoreSim(gameStart);
 			}
 			if (game.IsBattlegroundsMatch && !game.IsInMenu && game.IsBattlegroundsCombatPhase && !GameTracker.CatchingUp)
 			{
+				if (retryTurn == game.GetTurnNumber() && readyTurn != retryTurn && DateTime.Now < retryUntil)
+				{
+					OnCombatBoardsReady();
+				}
 				WatchHandoff();
 			}
 		}
@@ -157,7 +167,16 @@ namespace RolcsysBGHelper.Game
 				var enemy = CaptureSide(game.Opponent.Id, false, turn);
 				if (friendly == null || enemy == null)
 				{
-					BGCompanion.Log.Tier7.Debug("battle sim: boards not readable at combat start");
+					// Never leave last fight's odds and notes up as if they were this one's; Tick tries again briefly.
+					if (retryTurn != turn)
+					{
+						BGCompanion.Log.Tier7.Debug("battle sim: boards not readable at combat start, trying again");
+						retryTurn = turn;
+						retryUntil = DateTime.Now.AddSeconds(2.0);
+						Current = null;
+						PartnerNote = TheirPartnerNote = null;
+						PartnerUnknown = TheirPartnerUnknown = false;
+					}
 					return;
 				}
 				friendlyFighter = firstFriendly = friendly.PlayerId;

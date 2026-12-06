@@ -39,7 +39,7 @@ public static class MatchState
 
 		public bool HasOdds;
 
-		public double Win, Tie, Loss, WinLethal, LossLethal, DamageWon, DamageLost;
+		public double Win, Tie, Loss, WinLethal, LossLethal, DamageWon, DamageLost, MinDamageWon, MaxDamageWon, MinDamageLost, MaxDamageLost;
 
 		public string PartnerNote;
 
@@ -82,6 +82,10 @@ public static class MatchState
 				s.LossLethal = r.LossLethal;
 				s.DamageWon = r.DamageWon;
 				s.DamageLost = r.DamageLost;
+				s.MinDamageWon = r.MinDamageWon;
+				s.MaxDamageWon = r.MaxDamageWon;
+				s.MinDamageLost = r.MinDamageLost;
+				s.MaxDamageLost = r.MaxDamageLost;
 			}
 			XmlManager<Saved>.Save(FilePath, s);
 			Log.Core.Info($"match state saved: {s.Boards.Count} boards, {s.SimBoards.Count} simulator boards");
@@ -150,7 +154,7 @@ public static class MatchState
 		{
 			return;
 		}
-		var odds = s.HasOdds ? new SimResult { Done = true, Win = s.Win, Tie = s.Tie, Loss = s.Loss, WinLethal = s.WinLethal, LossLethal = s.LossLethal, DamageWon = s.DamageWon, DamageLost = s.DamageLost } : null;
+		var odds = s.HasOdds ? new SimResult { Done = true, Win = s.Win, Tie = s.Tie, Loss = s.Loss, WinLethal = s.WinLethal, LossLethal = s.LossLethal, DamageWon = s.DamageWon, DamageLost = s.DamageLost, MinDamageWon = s.MinDamageWon, MaxDamageWon = s.MaxDamageWon, MinDamageLost = s.MinDamageLost, MaxDamageLost = s.MaxDamageLost } : null;
 		BattleCapture.Import(s.SimBoards.Select(b => (b.PlayerId, b.HeroCardId, b.Turn, b.Minions, b.InfoJson)), odds, s.PartnerNote, s.TheirPartnerNote);
 		Log.Core.Info($"restored {s.SimBoards.Count} simulator boards from before the restart");
 	}

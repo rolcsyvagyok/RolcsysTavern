@@ -572,15 +572,31 @@ public class MmrTracker
 	/// </summary>
 	private void AddFoughtOpponents()
 	{
-		foreach (KeyValuePair<int, string> item in RolcsysBGHelper.Game.GameTracker.OpponentNames)
+		// Power.log names only fill ids the memory scan left unnamed, once it is over: they can be wrong (the ghost
+		// "Kel'Thuzad", or in Duos the same name on two ids) and used to block the right name from memory.
+		// shortcut: the ghost is matched by its English name, add other client languages if they show up in logs.
+		if (idScansAfterDone == int.MaxValue)
 		{
-			if (!idToName.ContainsKey(item.Key))
+			foreach (KeyValuePair<int, string> item in RolcsysBGHelper.Game.GameTracker.OpponentNames)
 			{
-				idToName[item.Key] = item.Value;
+				if (!idToName.ContainsKey(item.Key) && item.Value != "Kel'Thuzad" && !idToName.ContainsValue(item.Value))
+				{
+					idToName[item.Key] = item.Value;
+				}
 			}
+		}
+		// Every named player gets a rating (0 shows "<8000"), else the tile is left on "?".
+		// Not before the leaderboard is in: a 0 then would stick as "<8000" for the whole game.
+		if (!leaderBoardReady)
+		{
+			return;
+		}
+		var board = leaderBoard ?? LastBoard;
+		foreach (KeyValuePair<int, string> item in idToName.ToList())
+		{
 			if (oppDict != null && !oppDict.ContainsKey(item.Value))
 			{
-				int mmr = (leaderBoard != null && leaderBoard.TryGetValue(item.Value, out var text) && int.TryParse(text, out var r)) ? r : 0;
+				int mmr = (board != null && board.TryGetValue(item.Value, out var text) && int.TryParse(text, out var r)) ? r : 0;
 				oppDict[item.Value] = mmr;
 				LobbyInfo.SetPlayer(item.Key, item.Value, mmr);
 				Log.Mmr.Info($"{item.Value} (player {item.Key}): " + ((mmr > 0) ? mmr.ToString("N0") : "not on the leaderboard"));

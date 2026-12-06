@@ -130,7 +130,7 @@ public class BattleSimModule : Module
 		{
 			root.Visibility = wanted;
 		}
-		string key = (r == null ? "edit" : $"{r.Done}|{r.Error}|{r.Win:F3}|{r.Tie:F3}|{r.Loss:F3}|{r.WinLethal:F3}|{r.LossLethal:F3}|{r.DamageWon:F1}|{r.DamageLost:F1}|{r.Capped}") + $"|{combat}|{BattleCapture.PartnerNote}|{BattleCapture.TheirPartnerNote}|{Settings.Instance.battleSimScale}";
+		string key = (r == null ? "edit" : $"{r.Done}|{r.Error}|{r.Win:F3}|{r.Tie:F3}|{r.Loss:F3}|{r.WinLethal:F3}|{r.LossLethal:F3}|{r.DamageWon:F1}|{r.DamageLost:F1}|{r.MinDamageWon}-{r.MaxDamageWon}|{r.MinDamageLost}-{r.MaxDamageLost}|{r.Capped}") + $"|{combat}|{BattleCapture.PartnerNote}|{BattleCapture.TheirPartnerNote}|{Settings.Instance.battleSimScale}";
 		if (key != shownKey)
 		{
 			shownKey = key;
@@ -246,14 +246,16 @@ public class BattleSimModule : Module
 		string bad = both ? "~" : upper ? "\u2265" : lower ? "\u2264" : "";
 		string tie = both || upper || lower ? "~" : "";
 		// Average damage sits under WIN (dealt, over the fights we win) and LOSS (taken, over the fights we lose), like
-		// HDT. Every column gets a third line (blank where there is none) so the numbers line up.
-		string dealt = done && r.Win > 0 ? "avg " + Dmg(r.DamageWon) + " dmg" : " ";
-		string taken = done && r.Loss > 0 ? "avg " + Dmg(r.DamageLost) + " dmg" : " ";
-		Column(0, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 19, " ", null);
+		// HDT, with the smallest–biggest damage of all simulated fights below it. Every column gets the two lines
+		// (blank where there are none) so the numbers line up.
+		const string blank = " \n ";
+		string dealt = done && r.Win > 0 ? $"avg {Dmg(r.DamageWon)} dmg\n" + Range(r.MinDamageWon, r.MaxDamageWon) : blank;
+		string taken = done && r.Loss > 0 ? $"avg {Dmg(r.DamageLost)} dmg\n" + Range(r.MinDamageLost, r.MaxDamageLost) : blank;
+		Column(0, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 19, blank, null);
 		Column(1, "WIN", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.Win, done), Theme.Win, Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, dealt, Theme.Win);
-		Column(2, "TIE", r == null || r.Error != null ? "-" : waiting ? "…" : tie + Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, " ", null);
+		Column(2, "TIE", r == null || r.Error != null ? "-" : waiting ? "…" : tie + Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, blank, null);
 		Column(3, "LOSS", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.Loss, done), Theme.Loss, Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, taken, Theme.Loss);
-		Column(4, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 19, " ", null);
+		Column(4, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 19, blank, null);
 
 		var lines = new List<string>();
 		int unseen = 0, old = 0;
@@ -292,6 +294,9 @@ public class BattleSimModule : Module
 
 	private static string Dmg(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
 
+	// No range (odds saved by an older version): a blank line, not "0–0".
+	private static string Range(double min, double max) => max > 0 ? Dmg(min) + "–" + Dmg(max) : " ";
+
 	private static string Pct(double v, bool done) => (v * 100).ToString(done ? "0.#" : "0", CultureInfo.InvariantCulture) + "%";
 
 	/// <summary>Final odds count up to their value instead of jumping (only for finished numbers like "62.5%").</summary>
@@ -328,8 +333,8 @@ public class BattleSimModule : Module
 		var number = new TextBlock { Text = value, FontSize = size, FontWeight = FontWeights.Bold, Foreground = size > 20 ? Brushes.White : Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
 		p.Children.Add(number);
 		CountUp(number, value);
-		// Third line: average damage (WIN / LOSS), blank elsewhere.
-		p.Children.Add(new TextBlock { Text = sub, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = subBrush ?? Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0) });
+		// Last lines: average and min–max damage (WIN / LOSS), blank elsewhere.
+		p.Children.Add(new TextBlock { Text = sub, TextAlignment = TextAlignment.Center, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = subBrush ?? Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0) });
 		var cell = new Border { Background = background, Padding = new Thickness(0, 8, 0, 9), Child = p, BorderBrush = Brushes.Black, BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0) };
 		Grid.SetColumn(cell, col);
 		table.Children.Add(cell);

@@ -12,7 +12,7 @@ namespace RolcsysBGHelper.Game
 	/// <summary>Odds for one fight, filled in as the simulator reports.</summary>
 	public class SimResult
 	{
-		public double Win, Tie, Loss, WinLethal, LossLethal, DamageWon, DamageLost;
+		public double Win, Tie, Loss, WinLethal, LossLethal, DamageWon, DamageLost, MinDamageWon, MaxDamageWon, MinDamageLost, MaxDamageLost;
 
 		/// <summary>The damage cap applied (no one in the lobby has died yet).</summary>
 		public bool Capped;
@@ -213,6 +213,10 @@ namespace RolcsysBGHelper.Game
 							r.LossLethal = Num(res, "lostLethalPercent") / 100.0;
 							r.DamageWon = Num(res, "averageDamageWon");
 							r.DamageLost = Num(res, "averageDamageLost");
+							r.MinDamageWon = Num(res, "minDamageWon");
+							r.MaxDamageWon = Num(res, "maxDamageWon");
+							r.MinDamageLost = Num(res, "minDamageLost");
+							r.MaxDamageLost = Num(res, "maxDamageLost");
 							r.Ms = (int)Num(msg, "ms");
 							if (r.Done)
 							{
