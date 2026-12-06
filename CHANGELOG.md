@@ -2,6 +2,11 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.42
+- Duos battle odds: when a second board comes into the fight, the odds are worked out again for the whole fight from its start (as HDT does), not from the minions still standing. They showed 99% win for a fight HDT put at 48%.
+- Battle odds panel laid out like HDT's: average damage boxes on both sides, LETHAL, WIN, TIE, LOSS and LETHAL in the middle with the likeliest one lit, and the status bar under the odds.
+- The damage range is now the middle 80% of simulated fights (as in HDT), not the single smallest and biggest hit.
+
 ## 2.6.41
 - Minion list: the search box sat under the turn counter, away from the list, when the tier buttons are on the right half of the screen. It now sits on top of the list.
 
