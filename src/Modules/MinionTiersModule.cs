@@ -88,6 +88,19 @@ public class MinionTiersModule : Module
 	/// <summary>Keyword filter (Battlecry, Deathrattle...), or null.</summary>
 	private string keywordFilter;
 
+	/// <summary>The "All" button's tier: every tier in one list, grouped by tier.</summary>
+	private const int AllTiers = 8;
+
+	/// <summary>What is typed in the search box: names and card text, across every tier.</summary>
+	private string searchQuery = "";
+
+	private TextBox searchBox;
+
+	/// <summary>Matches per tier while a filter or search is on (shown on the tier buttons), else null.</summary>
+	private Dictionary<int, int> tierCounts;
+
+	private readonly Dictionary<int, TextBlock> countBadges = new Dictionary<int, TextBlock>();
+
 	private static readonly Regex Bold = new Regex(@"<b>(.*?)</b>", RegexOptions.Compiled);
 
 
@@ -116,7 +129,7 @@ public class MinionTiersModule : Module
 	protected override void OnStart()
 	{
 		bar = new StackPanel { Orientation = Orientation.Horizontal };
-		for (int tier = 1; tier <= 7; tier++)
+		for (int tier = 1; tier <= AllTiers; tier++)
 		{
 			bar.Children.Add(TierButton(tier));
 		}
@@ -166,9 +179,12 @@ public class MinionTiersModule : Module
 		slots.Children.Add(listSlot);
 		slots.Children.Add(filtersSlot);
 		slots.Children.Add(previewBox);
+		var listColumn = new StackPanel();
+		listColumn.Children.Add(SearchField());
+		listColumn.Children.Add(slots);
 		listHost = new Border
 		{
-			Child = slots,
+			Child = listColumn,
 			Visibility = Visibility.Collapsed,
 			HorizontalAlignment = HorizontalAlignment.Left,
 			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
@@ -340,12 +356,12 @@ public class MinionTiersModule : Module
 		}
 		else if (inGame && prebuildNext <= 7 && Settings.Instance.showMinionTiers && LobbyTribes.Seen.Count > 0)
 		{
-			GetList(prebuildNext, game.IsBattlegroundsDuosMatch, null, null);
+			GetList(prebuildNext, game.IsBattlegroundsDuosMatch, null, null, "");
 			prebuildNext++;
 		}
 		if (selectedTier > 0)
 		{
-			string key = selectedTier + "|" + typeFilter + "|" + keywordFilter + "|" + filtersOpen + "|" + lobby;
+			string key = selectedTier + "|" + typeFilter + "|" + keywordFilter + "|" + filtersOpen + "|" + searchQuery + "|" + lobby;
 			if (key != shownKey)
 			{
 				shownKey = key;
@@ -512,15 +528,33 @@ public class MinionTiersModule : Module
 
 	private Border TierButton(int tier)
 	{
-		var image = new Image
+		var face = new Grid { Width = 30.0, Height = 30.0 };
+		if (tier == AllTiers)
 		{
-			Source = RolcsysBGHelper.App.Art.Get($"tier-{tier}.png"),
-			Width = 30.0,
-			Height = 30.0
-		};
+			face.Width = 34.0;
+			face.Children.Add(Theme.CenteredText("All", Theme.TitleFont, 15.0, Brushes.White, outline: true));
+		}
+		else
+		{
+			face.Children.Add(new Image { Source = RolcsysBGHelper.App.Art.Get($"tier-{tier}.png") });
+		}
+		// How many minions of this tier match the filter or search (hidden when none is on).
+		var count = new TextBlock { FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Brushes.Black, Margin = new Thickness(4.0, 0.0, 4.0, 0.0) };
+		countBadges[tier] = count;
+		face.Children.Add(new Border
+		{
+			Child = count,
+			Background = Theme.Gold,
+			CornerRadius = new CornerRadius(7.0),
+			HorizontalAlignment = HorizontalAlignment.Right,
+			VerticalAlignment = VerticalAlignment.Top,
+			Margin = new Thickness(0.0, -4.0, -6.0, 0.0),
+			IsHitTestVisible = false,
+			Visibility = Visibility.Collapsed
+		});
 		var button = new Border
 		{
-			Child = image,
+			Child = face,
 			Padding = new Thickness(3.0),
 			Margin = new Thickness(1.0, 0.0, 1.0, 0.0),
 			CornerRadius = new CornerRadius(14.0),
@@ -538,6 +572,10 @@ public class MinionTiersModule : Module
 			// A quick second click on the same tier (a double click) keeps it open instead of flicking it shut.
 			selectedTier = (selectedTier == tier && e.ClickCount < 2) ? 0 : tier;
 			shownKey = null;
+			if (selectedTier == 0 && Core.OverlayWindow?.Typing == true)
+			{
+				Core.OverlayWindow.EndTyping();
+			}
 			listHost.Visibility = (selectedTier > 0) ? Visibility.Visible : Visibility.Collapsed;
 			PaintButtons();
 			// Re-place straight away, so the buttons never spend a frame somewhere else.
@@ -556,7 +594,24 @@ public class MinionTiersModule : Module
 			b.Background = (tier == selectedTier) ? new SolidColorBrush(Theme.AccentAlpha(90)) : Brushes.Transparent;
 			// Your current tavern tier is underlined.
 			b.BorderBrush = (tier == shownMyTier) ? Theme.Gold : Brushes.Transparent;
-			b.Opacity = (shownMyTier > 0 && tier > shownMyTier + 1 && tier != selectedTier) ? 0.65 : 1.0;
+			b.Opacity = (shownMyTier > 0 && tier > shownMyTier + 1 && tier != AllTiers && tier != selectedTier) ? 0.65 : 1.0;
+			if (!countBadges.TryGetValue(tier, out var count))
+			{
+				continue;
+			}
+			if (tierCounts == null)
+			{
+				((Border)count.Parent).Visibility = Visibility.Collapsed;
+				continue;
+			}
+			int n = tier == AllTiers ? tierCounts.Values.Sum() : tierCounts.TryGetValue(tier, out int c) ? c : 0;
+			count.Text = n.ToString();
+			((Border)count.Parent).Visibility = Visibility.Visible;
+			// Tiers with nothing that matches fade out.
+			if (n == 0 && tier != selectedTier)
+			{
+				b.Opacity = 0.35;
+			}
 		}
 	}
 
@@ -578,13 +633,7 @@ public class MinionTiersModule : Module
 
 	private void ShowList(int tier, bool duos)
 	{
-		var list = GetList(tier, duos, typeFilter, keywordFilter);
-		if (typeFilter != null && !list.Types.Contains(typeFilter) || keywordFilter != null && !list.Keywords.Contains(keywordFilter))
-		{
-			typeFilter = null;
-			keywordFilter = null;
-			list = GetList(tier, duos, null, null);
-		}
+		var list = GetList(tier, duos, typeFilter, keywordFilter, searchQuery);
 		if (listSlot.Child != list.Frame)
 		{
 			if (list.Frame.Parent is Border previous && previous != listSlot)
@@ -595,23 +644,45 @@ public class MinionTiersModule : Module
 		}
 		scroller = list.Scroller;
 		scroller.ScrollToVerticalOffset(0.0);
-		filtersSlot.Child = filtersOpen ? Filters(list.Types, list.Keywords) : null;
+		// Filters stay on when you switch tiers: a tier without the active one still lists it, so it can be turned off.
+		var types = list.Types.ToList();
+		if (typeFilter != null && !types.Contains(typeFilter))
+		{
+			types.Add(typeFilter);
+		}
+		var keywords = list.Keywords.ToList();
+		if (keywordFilter != null && !keywords.Contains(keywordFilter))
+		{
+			keywords.Add(keywordFilter);
+		}
+		filtersSlot.Child = filtersOpen ? Filters(types, keywords) : null;
 		previewBox.Visibility = Visibility.Hidden;
+		UpdateCounts(duos);
 	}
 
-	/// <summary>The list for a tier and filters, built once and then reused.</summary>
-	private (FrameworkElement Frame, ScrollViewer Scroller, List<string> Types, List<string> Keywords) GetList(int tier, bool duos, string type, string keyword)
+	/// <summary>Matches per tier for the tier buttons, while a filter or search is on.</summary>
+	private void UpdateCounts(bool duos)
 	{
-		string cacheKey = tier + "|" + type + "|" + keyword;
-		if (built.TryGetValue(cacheKey, out var done))
+		tierCounts = null;
+		if (typeFilter != null || keywordFilter != null || searchQuery.Length > 0)
 		{
-			return done;
+			var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
+			var pool = Pool(AllTiers, duos, tribes, LobbyTribes.Complete);
+			tierCounts = Matching(Sections(pool, tribes), typeFilter, keywordFilter, searchQuery)
+				.GroupBy(c => c.TechLevel).ToDictionary(g => g.Key, g => g.Count());
 		}
-		var started = DateTime.Now;
-		var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
-		bool complete = LobbyTribes.Complete;
-		var pool = CardDb.All.Where(c => c.TechLevel == tier && (c.IsBaconPoolMinion || c.IsBaconPoolSpell) && (duos || !c.IsDuosExclusive) && InLobby(c, tribes, complete)).ToList();
-		// Sections in HDT's order: each lobby tribe, then minions of every tribe, neutral minions, spells.
+		PaintButtons();
+	}
+
+	/// <summary>The cards of a tier (or every tier) that can show up in this lobby.</summary>
+	private static List<Card> Pool(int tier, bool duos, HashSet<string> tribes, bool complete)
+	{
+		return CardDb.All.Where(c => c.TechLevel > 0 && (tier == AllTiers || c.TechLevel == tier) && (c.IsBaconPoolMinion || c.IsBaconPoolSpell) && (duos || !c.IsDuosExclusive) && InLobby(c, tribes, complete)).ToList();
+	}
+
+	/// <summary>Sections in HDT's order: each lobby tribe, then minions of every tribe, neutral minions, spells.</summary>
+	private static List<(string Key, string Title, List<Card> Cards)> Sections(List<Card> pool, HashSet<string> tribes)
+	{
 		var sections = new List<(string Key, string Title, List<Card> Cards)>();
 		foreach (string tribe in tribes.OrderBy(TribeLabel))
 		{
@@ -621,7 +692,124 @@ public class MinionTiersModule : Module
 		sections.Add(("NEUTRAL", "Neutral", pool.Where(c => c.IsBaconPoolMinion && c.Races.Length == 0 && c.AssociatedRaces.Length == 0).OrderBy(c => c.Name).ToList()));
 		sections.Add(("SPELL", "Spells", pool.Where(c => c.IsBaconPoolSpell).OrderBy(c => c.Cost).ThenBy(c => c.Name).ToList()));
 		sections.RemoveAll(x => x.Cards.Count == 0);
+		return sections;
+	}
+
+	/// <summary>The cards that pass the type, keyword and search filters (each card once).</summary>
+	private static List<Card> Matching(List<(string Key, string Title, List<Card> Cards)> sections, string type, string keyword, string query)
+	{
+		return sections.Where(s => type == null || s.Key == type).SelectMany(s => s.Cards)
+			.Where(c => (keyword == null || Keywords(c).Contains(keyword)) && Found(c, query)).Distinct().ToList();
+	}
+
+	/// <summary>The search: part of the name or of the card text ("taunt", "gain divine"), case ignored.</summary>
+	private static bool Found(Card card, string query)
+	{
+		return query.Length == 0 || (card.Name ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
+			|| Markup.Replace(card.Text ?? "", "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+	}
+
+	/// <summary>
+	/// The search box above the list. Clicking it lets the overlay take the keyboard (as the comps search does);
+	/// Esc clears the text, a second Esc gives the keyboard back to the game.
+	/// </summary>
+	private FrameworkElement SearchField()
+	{
+		searchBox = new TextBox
+		{
+			FontFamily = Theme.Ui,
+			FontSize = 12.5,
+			Padding = new Thickness(20.0, 3.0, 4.0, 4.0),
+			BorderThickness = new Thickness(1.0),
+			VerticalContentAlignment = VerticalAlignment.Center,
+			ToolTip = "Name or card text, all tiers (\"taunt\", \"gain divine\"). Esc clears"
+		};
+		// (Theme brushes are set in code, never in styles: see DEVELOPMENT.md.)
+		searchBox.Background = Theme.Body;
+		searchBox.Foreground = Theme.Text;
+		searchBox.CaretBrush = Theme.Gold;
+		searchBox.SelectionBrush = Theme.Gold;
+		searchBox.BorderBrush = Theme.Outline;
+		var hint = new TextBlock
+		{
+			Text = "Search all tiers",
+			FontFamily = Theme.Ui,
+			FontSize = 12.0,
+			FontStyle = FontStyles.Italic,
+			Foreground = Theme.Muted,
+			IsHitTestVisible = false,
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(22.0, 0.0, 0.0, 1.0)
+		};
+		var icon = new TextBlock
+		{
+			Text = "",
+			FontFamily = Theme.GlyphFont,
+			FontSize = 12.0,
+			Foreground = Theme.Muted,
+			IsHitTestVisible = false,
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(6.0, 1.0, 0.0, 0.0)
+		};
+		var field = new Grid { Width = 252.0, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0.0, 0.0, 0.0, 4.0) };
+		field.Children.Add(searchBox);
+		field.Children.Add(icon);
+		field.Children.Add(hint);
+		searchBox.PreviewMouseLeftButtonDown += delegate
+		{
+			Core.OverlayWindow?.BeginTyping(searchBox);
+		};
+		searchBox.TextChanged += delegate
+		{
+			hint.Visibility = searchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+			searchQuery = searchBox.Text.Trim();
+		};
+		searchBox.PreviewKeyDown += (s, e) =>
+		{
+			if (e.Key == Key.Escape)
+			{
+				e.Handled = true;
+				if (searchBox.Text.Length > 0)
+				{
+					searchBox.Text = "";
+				}
+				else
+				{
+					Core.OverlayWindow?.EndTyping();
+				}
+			}
+		};
+		return field;
+	}
+
+	/// <summary>The list for a tier and filters, built once and then reused.</summary>
+	private (FrameworkElement Frame, ScrollViewer Scroller, List<string> Types, List<string> Keywords) GetList(int tier, bool duos, string type, string keyword, string query)
+	{
+		// A search goes through every tier, whichever tier button is open.
+		bool searching = query.Length > 0;
+		if (searching)
+		{
+			tier = AllTiers;
+		}
+		string cacheKey = tier + "|" + type + "|" + keyword;
+		// Search lists are not kept: one per typed letter would pile up.
+		if (!searching && built.TryGetValue(cacheKey, out var done))
+		{
+			return done;
+		}
+		var started = DateTime.Now;
+		var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
+		bool complete = LobbyTribes.Complete;
+		var pool = Pool(tier, duos, tribes, complete);
+		var sections = Sections(pool, tribes);
 		var keywords = pool.SelectMany(Keywords).Distinct().OrderBy(k => k).ToList();
+		// All tiers (and a search) are grouped by tier, names that match the search first; one tier by tribe.
+		var groups = tier != AllTiers
+			? sections.Where(s => type == null || s.Key == type).Select(s => (s.Title, Cards: s.Cards.Where(c => keyword == null || Keywords(c).Contains(keyword)).ToList())).ToList()
+			: Matching(sections, type, keyword, query).GroupBy(c => c.TechLevel).OrderBy(g => g.Key)
+				.Select(g => ($"Tier {g.Key}", Cards: g.OrderBy(c => c.IsBaconPoolSpell ? 1 : 0)
+					.ThenBy(c => searching && (c.Name ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0 ? 1 : 0)
+					.ThenBy(c => c.Name).ToList())).ToList();
 
 		var list = new StackPanel { Width = 250.0 };
 		if (!complete)
@@ -636,13 +824,8 @@ public class MinionTiersModule : Module
 			});
 		}
 		int shown = 0;
-		foreach (var (key, title, cards) in sections)
+		foreach (var (title, rows) in groups)
 		{
-			if (type != null && key != type)
-			{
-				continue;
-			}
-			var rows = cards.Where(c => keyword == null || Keywords(c).Contains(keyword)).ToList();
 			if (rows.Count == 0)
 			{
 				continue;
@@ -656,7 +839,7 @@ public class MinionTiersModule : Module
 		}
 		if (shown == 0)
 		{
-			list.Children.Add(new TextBlock { Text = "Nothing matches the filters.", Foreground = Theme.Muted, Margin = new Thickness(8.0) });
+			list.Children.Add(new TextBlock { Text = searching ? $"Nothing in this lobby matches \"{query}\"." : "Nothing matches the filters.", Foreground = Theme.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8.0) });
 		}
 		var sc = new ScrollViewer
 		{
@@ -666,10 +849,14 @@ public class MinionTiersModule : Module
 			MaxHeight = Math.Max(200.0, Core.OverlayWindow.ViewHeight * 0.82)
 		};
 		// Keep the rows as one ready-made bitmap that scrolling only moves, instead of redrawing every row.
-		list.CacheMode = new BitmapCache { EnableClearType = false, RenderAtScale = 1.0, SnapsToDevicePixels = true };
+		// Not for the all-tier list: a bitmap that tall (200 rows) can be past the graphics card's size limit.
+		if (shown <= 80)
+		{
+			list.CacheMode = new BitmapCache { EnableClearType = false, RenderAtScale = 1.0, SnapsToDevicePixels = true };
+		}
 		SmoothScroll(sc);
 		var listStack = new StackPanel();
-		listStack.Children.Add(ListHeader(tier, shown, sections.Count > 0, type, keyword));
+		listStack.Children.Add(ListHeader(searching ? "Search" : tier == AllTiers ? "All tiers" : $"Tier {tier}", type, keyword));
 		listStack.Children.Add(sc);
 		// No drop shadow here: an effect on a scrolling panel makes every scroll step expensive.
 		var listFrame = new Border
@@ -683,7 +870,10 @@ public class MinionTiersModule : Module
 			VerticalAlignment = VerticalAlignment.Top
 		};
 		var result = (listFrame, sc, sections.Select(x => x.Key).ToList(), keywords);
-		built[cacheKey] = result;
+		if (!searching)
+		{
+			built[cacheKey] = result;
+		}
 		Log.Debug($"minion tiers: built tier {tier} ({type ?? "-"}/{keyword ?? "-"}), {pool.Count} cards, {(DateTime.Now - started).TotalMilliseconds:0} ms");
 		return result;
 	}
@@ -691,10 +881,10 @@ public class MinionTiersModule : Module
 	/// <summary>Filters (card types, keywords) stay closed until asked for.</summary>
 	private bool filtersOpen;
 
-	private FrameworkElement ListHeader(int tier, int count, bool any, string type, string keyword)
+	private FrameworkElement ListHeader(string heading, string type, string keyword)
 	{
 		var grid = new Grid { Background = new SolidColorBrush(Color.FromRgb(22, 24, 27)), Height = 30.0 };
-		var title = Theme.CenteredText($"Tier {tier}", Theme.TitleFont, 15.0, Brushes.White, outline: true);
+		var title = Theme.CenteredText(heading, Theme.TitleFont, 15.0, Brushes.White, outline: true);
 		((FrameworkElement)title).HorizontalAlignment = HorizontalAlignment.Left;
 		((FrameworkElement)title).Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
 		grid.Children.Add(title);
@@ -850,9 +1040,9 @@ public class MinionTiersModule : Module
 
 	private FrameworkElement TypeButton(string type)
 	{
-		Brush fill = type == "ALL" ? Theme.Frozen(Color.FromRgb(120, 80, 150))
-			: type == "NEUTRAL" ? Theme.Frozen(Color.FromRgb(110, 100, 90))
-			: type == "SPELL" ? Theme.Frozen(Color.FromRgb(200, 150, 40))
+		Brush fill = type == "ALL" ? TypeArt(type) ?? Theme.Frozen(Color.FromRgb(120, 80, 150))
+			: type == "NEUTRAL" ? TypeArt(type) ?? Theme.Frozen(Color.FromRgb(110, 100, 90))
+			: type == "SPELL" ? TypeArt(type) ?? Theme.Frozen(Color.FromRgb(200, 150, 40))
 			: (Brush)TribesStrip.IconBrush(type) ?? Theme.Muted;
 		string caption = type == "ALL" ? "ALL" : type == "NEUTRAL" ? "NEUTRAL" : type == "SPELL" ? "SPELL" : TribeLabel(type).ToUpperInvariant();
 		bool on = typeFilter == type;
@@ -882,6 +1072,29 @@ public class MinionTiersModule : Module
 			e.Handled = true;
 		};
 		return host;
+	}
+
+	private static readonly Dictionary<string, Brush> typeArt = new Dictionary<string, Brush>();
+
+	/// <summary>
+	/// A picture for the ALL / NEUTRAL / SPELL buttons, which have no tribe icon: the art of the lowest-tier card of
+	/// that kind, as tribes without a bundled icon get. Null (plain colour) until the card data is in.
+	/// </summary>
+	private static Brush TypeArt(string type)
+	{
+		if (typeArt.TryGetValue(type, out var brush))
+		{
+			return brush;
+		}
+		var card = CardDb.All.Where(c => c.TechLevel > 0 && (type == "SPELL" ? c.IsBaconPoolSpell
+				: c.IsBaconPoolMinion && (type == "ALL" ? c.Races.Contains("ALL") : c.Races.Length == 0 && c.AssociatedRaces.Length == 0)))
+			.OrderBy(c => c.TechLevel).ThenBy(c => c.DbfId).FirstOrDefault();
+		brush = card == null ? null : DeityIcon.ArtBrush(card.Id);
+		if (brush != null)
+		{
+			typeArt[type] = brush;
+		}
+		return brush;
 	}
 
 	private FrameworkElement KeywordButton(string keyword)

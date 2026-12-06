@@ -2,6 +2,12 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.40
+- Minion list: an "All" button next to tiers 1-7 lists every tier at once, grouped by tier, so "All" + Battlecry shows every Battlecry minion in the lobby.
+- Minion list: a search box above the list finds minions and spells by name or card text ("taunt", "gain divine") across all tiers. Esc clears it, a second Esc gives the keyboard back to the game.
+- Minion list: a filter now stays on when you switch tiers, and each tier button shows how many minions match it (tiers with none fade out).
+- The ALL, NEUTRAL and SPELL filter buttons now have pictures, like the tribes.
+
 ## 2.6.39
 - Player MMRs: a player who is not on the leaderboard could show "?" instead of "<8000", and the Duos teammate's label could go missing. A wrong name from the game log (the ghost "Kel'Thuzad", or one name on two players) no longer takes the place of the real one.
 - The turn counter called the first Timewarp "Major Timewarp"; it now says "Minor Timewarp".
