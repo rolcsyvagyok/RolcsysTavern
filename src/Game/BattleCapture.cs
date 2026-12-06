@@ -277,32 +277,28 @@ namespace RolcsysBGHelper.Game
 		}
 
 		/// <summary>
-		/// Duos: a board that was not known came into the fight. Simulate again from what is on the table now
-		/// (survivors as they are, the new board, and whichever board is still to come).
+		/// Duos: a board that was not known came into the fight. Simulate the whole fight again from its start, each
+		/// board as it was when it came in (as HDT does). Simulating from the survivors mid-fight gave live odds
+		/// instead (95% win shown for a fight HDT put at 48%).
 		/// </summary>
 		private static void Resimulate(int turn, int side, int pid)
 		{
-			var game = Core.Game;
-			var friendly = CaptureSide(game.Player.Id, true, turn);
-			var enemy = CaptureSide(game.Opponent.Id, false, turn);
-			if (friendly == null || enemy == null)
+			if (!lastBoards.TryGetValue(firstFriendly, out var friendly) || !lastBoards.TryGetValue(firstEnemy, out var enemy))
 			{
 				return;
 			}
 			SideBoard partner = null;
 			SideBoard theirPartner = null;
-			bool friendlyLeft = friendlyFighter == firstFriendly && secondFriendly > 0;
-			bool enemyLeft = enemyFighter == firstEnemy && secondEnemy > 0;
-			if (friendlyLeft)
+			if (secondFriendly > 0)
 			{
 				lastBoards.TryGetValue(secondFriendly, out partner);
 			}
-			if (enemyLeft)
+			if (secondEnemy > 0)
 			{
 				lastBoards.TryGetValue(secondEnemy, out theirPartner);
 			}
-			PartnerUnknown = friendlyLeft && (partner == null || partner.Turn < turn);
-			TheirPartnerUnknown = enemyLeft && (theirPartner == null || theirPartner.Turn < turn);
+			PartnerUnknown = secondFriendly > 0 && (partner == null || partner.Turn < turn);
+			TheirPartnerUnknown = secondEnemy > 0 && (theirPartner == null || theirPartner.Turn < turn);
 			string who = side == 1 ? "Your team's second board" : "Their second board";
 			if (side == 1)
 			{

@@ -98,7 +98,13 @@ public class BattleSimModule : Module
 
 	private TextBlock notes;
 
+	private Border notesBox;
+
 	private Border bar;
+
+	private Border dealtBox, takenBox;
+
+	private TextBlock dealtValue, takenValue;
 
 	private bool expanded;
 
@@ -141,8 +147,7 @@ public class BattleSimModule : Module
 		if (open != expanded)
 		{
 			expanded = open;
-			table.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-			notes.Visibility = open && notes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+			ShowOpen(open);
 			// (Dims the content; the panel itself is faded in and out by OverlayLayout.)
 			((Border)root).Child.Opacity = open ? 1.0 : 0.6;
 		}
@@ -182,39 +187,59 @@ public class BattleSimModule : Module
 		}
 	}
 
+	// HDT's Bob's Buddy layout: AVG DMG | LETHAL WIN TIE LOSS LETHAL | AVG DMG, the status bar under the odds.
+	private static readonly Brush CellBg = Theme.Frozen(Color.FromRgb(30, 33, 36));
+
+	private static readonly Brush CellBest = Theme.Frozen(Color.FromRgb(50, 54, 59));
+
+	private static readonly Brush LethalBg = Theme.Frozen(Color.FromRgb(22, 24, 27));
+
 	private void Build()
 	{
 		table = new Grid { Visibility = Visibility.Collapsed };
-		for (int i = 0; i < 5; i++)
+		foreach (double w in new[] { 84.0, 106, 106, 106, 84 })
 		{
-			// (Bigger and wider since 2.6.27: 520 wide, was 400.)
-			table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i == 0 || i == 4 ? 92 : 112) });
+			table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w) });
 		}
+		var tableBox = new Border { Child = table, BorderBrush = Brushes.Black, BorderThickness = new Thickness(1, 1, 1, 0), CornerRadius = new CornerRadius(3, 3, 0, 0), ClipToBounds = true };
 		status = new TextBlock { Foreground = Brushes.White, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-		notes = new TextBlock { Foreground = Theme.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12, 5, 12, 7), Visibility = Visibility.Collapsed };
 		bar = new Border
 		{
 			Background = Theme.Frozen(Color.FromRgb(30, 33, 36)),
 			BorderBrush = Brushes.Black,
-			BorderThickness = new Thickness(0, 0, 0, 1),
-			Padding = new Thickness(12, 7, 12, 7),
+			BorderThickness = new Thickness(1),
+			CornerRadius = new CornerRadius(0, 0, 3, 3),
+			Padding = new Thickness(12, 6, 12, 6),
 			Child = status
 		};
-		// At the top of the screen: the bar first, the odds open downwards.
-		var stack = new StackPanel();
-		stack.Children.Add(bar);
-		stack.Children.Add(table);
-		stack.Children.Add(notes);
-		root = new Border
+		// Notes (old or unseen boards, damage cap) in a box under the bar, like HDT's info pop-up.
+		notes = new TextBlock { Foreground = Theme.Text, FontSize = 13, TextWrapping = TextWrapping.Wrap };
+		notesBox = new Border
 		{
-			Child = stack,
-			Background = Theme.Body,
-			BorderBrush = Theme.Outline,
-			BorderThickness = new Thickness(1.5),
-			CornerRadius = new CornerRadius(0, 0, 6, 6),
-			Width = 520,
-			IsHitTestVisible = false
+			Background = Theme.Frozen(Color.FromRgb(30, 33, 36)),
+			BorderBrush = Brushes.Black,
+			BorderThickness = new Thickness(1),
+			CornerRadius = new CornerRadius(3),
+			Padding = new Thickness(12, 8, 12, 9),
+			Margin = new Thickness(0, 6, 0, 0),
+			Child = notes,
+			Visibility = Visibility.Collapsed
 		};
+		dealtBox = SideBox("AVG DMG", Theme.Win, out dealtValue, new Thickness(0, 0, 8, 0));
+		takenBox = SideBox("AVG DMG", Theme.Loss, out takenValue, new Thickness(8, 0, 0, 0));
+		var grid = new Grid();
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+		grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+		grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+		Place(grid, dealtBox, 0, 0);
+		Place(grid, tableBox, 1, 0);
+		Place(grid, takenBox, 2, 0);
+		Place(grid, bar, 1, 1);
+		Place(grid, notesBox, 1, 2);
+		root = new Border { Child = grid, Background = Brushes.Transparent, IsHitTestVisible = false };
 		root.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
@@ -224,6 +249,34 @@ public class BattleSimModule : Module
 		Panel.SetZIndex(root, 4000);
 		EditMode.Register(root, EditName);
 		expanded = false;
+	}
+
+	private static void Place(Grid grid, UIElement e, int col, int row)
+	{
+		Grid.SetColumn(e, col);
+		Grid.SetRow(e, row);
+		grid.Children.Add(e);
+	}
+
+	private static Border SideBox(string label, Brush labelBrush, out TextBlock value, Thickness margin)
+	{
+		var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+		p.Children.Add(new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeights.Bold, Foreground = labelBrush, HorizontalAlignment = HorizontalAlignment.Center });
+		value = new TextBlock { FontFamily = RolcsysBGHelper.App.Fonts.Belwe, FontSize = 22, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+		p.Children.Add(value);
+		return new Border
+		{
+			Background = LethalBg,
+			BorderBrush = Brushes.Black,
+			BorderThickness = new Thickness(1),
+			CornerRadius = new CornerRadius(3),
+			Padding = new Thickness(0, 7, 0, 8),
+			Width = 92,
+			VerticalAlignment = VerticalAlignment.Top,
+			Margin = margin,
+			Child = p,
+			Visibility = Visibility.Collapsed
+		};
 	}
 
 	private void Fill(SimResult r, bool combat)
@@ -245,17 +298,19 @@ public class BattleSimModule : Module
 		string good = both ? "~" : upper ? "\u2264" : lower ? "\u2265" : "";
 		string bad = both ? "~" : upper ? "\u2265" : lower ? "\u2264" : "";
 		string tie = both || upper || lower ? "~" : "";
-		// Average damage sits under WIN (dealt, over the fights we win) and LOSS (taken, over the fights we lose), like
-		// HDT, with the smallest–biggest damage of all simulated fights below it. Every column gets the two lines
-		// (blank where there are none) so the numbers line up.
-		const string blank = " \n ";
-		string dealt = done && r.Win > 0 ? $"avg {Dmg(r.DamageWon)} dmg\n" + Range(r.MinDamageWon, r.MaxDamageWon) : blank;
-		string taken = done && r.Loss > 0 ? $"avg {Dmg(r.DamageLost)} dmg\n" + Range(r.MinDamageLost, r.MaxDamageLost) : blank;
-		Column(0, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.WinLethal, done), Theme.Frozen(Color.FromRgb(96, 140, 96)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 19, blank, null);
-		Column(1, "WIN", r == null || r.Error != null ? "-" : waiting ? "…" : good + Pct(r.Win, done), Theme.Win, Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, dealt, Theme.Win);
-		Column(2, "TIE", r == null || r.Error != null ? "-" : waiting ? "…" : tie + Pct(r.Tie, done), Theme.Frozen(Color.FromRgb(200, 204, 208)), Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, blank, null);
-		Column(3, "LOSS", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.Loss, done), Theme.Loss, Theme.Frozen(Color.FromRgb(38, 41, 45)), 29, taken, Theme.Loss);
-		Column(4, "LETHAL", r == null || r.Error != null ? "-" : waiting ? "…" : bad + Pct(r.LossLethal, done), Theme.Frozen(Color.FromRgb(150, 88, 88)), Theme.Frozen(Color.FromRgb(26, 28, 31)), 19, blank, null);
+		bool none = r == null || r.Error != null;
+		string V(string prefix, double v) => none ? "-" : waiting ? "…" : prefix + Pct(v, done);
+		// The likeliest of win / tie / loss is lit, like HDT.
+		double best = done ? Math.Max(r.Win, Math.Max(r.Tie, r.Loss)) : -1;
+		Brush Bg(double v) => done && v == best ? CellBest : CellBg;
+		Column(0, "LETHAL", V(good, none ? 0 : r.WinLethal), Theme.Frozen(Color.FromRgb(96, 140, 96)), LethalBg, true, !none && r.WinLethal > 0);
+		Column(1, "WIN", V(good, none ? 0 : r.Win), Theme.Win, Bg(none ? 0 : r.Win), false, true);
+		Column(2, "TIE", V(tie, none ? 0 : r.Tie), Theme.Frozen(Color.FromRgb(200, 204, 208)), Bg(none ? 0 : r.Tie), false, true);
+		Column(3, "LOSS", V(bad, none ? 0 : r.Loss), Theme.Loss, Bg(none ? 0 : r.Loss), false, true);
+		Column(4, "LETHAL", V(bad, none ? 0 : r.LossLethal), Theme.Frozen(Color.FromRgb(150, 88, 88)), LethalBg, true, !none && r.LossLethal > 0);
+		// AVG DMG: the middle 80% of the damage (10th-90th percentile), dealt over the fights won, taken over those lost.
+		dealtValue.Text = none ? "-" : waiting || !done ? "…" : r.Win > 0 ? DmgRange(r.DamageWon, r.MinDamageWon, r.MaxDamageWon) : "0";
+		takenValue.Text = none ? "-" : waiting || !done ? "…" : r.Loss > 0 ? DmgRange(r.DamageLost, r.MinDamageLost, r.MaxDamageLost) : "0";
 
 		var lines = new List<string>();
 		int unseen = 0, old = 0;
@@ -279,23 +334,32 @@ public class BattleSimModule : Module
 			: r.Error != null ? "Simulator: " + r.Error
 			: waiting ? "Waiting for the second board..."
 			: !r.Done ? "Simulating..."
-			: combat ? "Current combat" : "Last combat";
+			: combat ? "Current Combat" : "Last Combat";
 		string warn = unseen > 0 ? $" ({unseen} board{(unseen > 1 ? "s" : "")} not seen)" : old > 0 ? $" ({old} board{(old > 1 ? "s" : "")} from earlier turns)" : "";
 		status.Text = (unseen > 0 || old > 0 ? "⚠ " : "") + what + (r != null && r.Error == null ? warn : "");
 		status.Foreground = r != null && r.Error != null ? Theme.Loss : Brushes.White;
 		if (done && r.Capped)
 		{
-			// (The damage itself is in the WIN / LOSS columns now.)
 			lines.Add($"Damage is capped at {BattleCapture.CurrentCap} this turn.");
 		}
 		notes.Text = string.Join("\n", lines);
-		notes.Visibility = expanded && notes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+		ShowOpen(expanded);
+	}
+
+	/// <summary>Opens or closes the odds (closed: only the status bar).</summary>
+	private void ShowOpen(bool open)
+	{
+		var v = open ? Visibility.Visible : Visibility.Collapsed;
+		table.Visibility = dealtBox.Visibility = takenBox.Visibility = v;
+		notesBox.Visibility = open && notes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+		bar.CornerRadius = open ? new CornerRadius(0, 0, 3, 3) : new CornerRadius(3);
 	}
 
 	private static string Dmg(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
 
-	// No range (odds saved by an older version): a blank line, not "0–0".
-	private static string Range(double min, double max) => max > 0 ? Dmg(min) + "–" + Dmg(max) : " ";
+	// "11-15" like HDT; a single number when the range is one value; the average when no range came (older odds).
+	private static string DmgRange(double avg, double min, double max) =>
+		max <= 0 ? Dmg(avg) : Math.Round(min) == Math.Round(max) ? Dmg(Math.Round(max)) : Dmg(Math.Round(min)) + "-" + Dmg(Math.Round(max));
 
 	private static string Pct(double v, bool done) => (v * 100).ToString(done ? "0.#" : "0", CultureInfo.InvariantCulture) + "%";
 
@@ -326,16 +390,15 @@ public class BattleSimModule : Module
 		timer.Start();
 	}
 
-	private void Column(int col, string label, string value, Brush labelBrush, Brush background, double size, string sub, Brush subBrush)
+	/// <summary>One odds cell: label on top, the number in the Hearthstone font (LETHAL cells smaller and greyer, like HDT).</summary>
+	private void Column(int col, string label, string value, Brush labelBrush, Brush background, bool lethal, bool lit)
 	{
 		var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-		p.Children.Add(new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeights.Bold, Foreground = labelBrush, HorizontalAlignment = HorizontalAlignment.Center });
-		var number = new TextBlock { Text = value, FontSize = size, FontWeight = FontWeights.Bold, Foreground = size > 20 ? Brushes.White : Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+		p.Children.Add(new TextBlock { Text = label, FontSize = lethal ? 12 : 15, FontWeight = FontWeights.Bold, Foreground = labelBrush, HorizontalAlignment = HorizontalAlignment.Center });
+		var number = new TextBlock { Text = value, FontFamily = RolcsysBGHelper.App.Fonts.Belwe, FontSize = lethal ? 18 : 26, Foreground = !lethal ? Brushes.White : lit ? Theme.Text : Theme.Muted, Opacity = lethal && !lit ? 0.6 : 1.0, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
 		p.Children.Add(number);
 		CountUp(number, value);
-		// Last lines: average and min–max damage (WIN / LOSS), blank elsewhere.
-		p.Children.Add(new TextBlock { Text = sub, TextAlignment = TextAlignment.Center, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = subBrush ?? Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0) });
-		var cell = new Border { Background = background, Padding = new Thickness(0, 8, 0, 9), Child = p, BorderBrush = Brushes.Black, BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0) };
+		var cell = new Border { Background = background, Padding = new Thickness(0, 7, 0, 8), Child = p, BorderBrush = Brushes.Black, BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0) };
 		Grid.SetColumn(cell, col);
 		table.Children.Add(cell);
 	}

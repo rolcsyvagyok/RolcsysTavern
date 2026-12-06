@@ -100,8 +100,8 @@ function run(req) {
   const races = raceIds(req.tribes);
   battle.options = battle.options || {};
   battle.gameState = battle.gameState || {};
-  // The real smallest / biggest damage, not the simulator's default 10th-90th percentile.
-  battle.options.damageConfidence = 0.99999;
+  // Damage range = the middle 80% of fights (10th-90th percentile), as HDT shows it.
+  battle.options.damageConfidence = 0.9;
   battle.options.validTribes = races;
   battle.gameState.validTribes = races;
   const cd = cardsDataFor(races, battle.gameState.anomalies);
