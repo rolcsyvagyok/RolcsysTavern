@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.41
+- Minion list: the search box sat under the turn counter, away from the list, when the tier buttons are on the right half of the screen. It now sits on top of the list.
+
 ## 2.6.40
 - Minion list: an "All" button next to tiers 1-7 lists every tier at once, grouped by tier, so "All" + Battlecry shows every Battlecry minion in the lobby.
 - Minion list: a search box above the list finds minions and spells by name or card text ("taunt", "gain divine") across all tiers. Esc clears it, a second Esc gives the keyboard back to the game.

@@ -73,6 +73,9 @@ public class MinionTiersModule : Module
 
 	private Border filtersSlot;
 
+	/// <summary>The search box with the list under it.</summary>
+	private StackPanel listColumn;
+
 	/// <summary>Lists already built this game, by tier + filters (switching tiers is then instant).</summary>
 	private readonly Dictionary<string, (FrameworkElement Frame, ScrollViewer Scroller, List<string> Types, List<string> Keywords)> built = new Dictionary<string, (FrameworkElement, ScrollViewer, List<string>, List<string>)>();
 
@@ -175,16 +178,17 @@ public class MinionTiersModule : Module
 		// left-aligned under the buttons so nothing shifts around when the content changes.
 		listSlot = new Border { VerticalAlignment = VerticalAlignment.Top };
 		filtersSlot = new Border { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6.0, 0.0, 0.0, 0.0) };
+		// The search box sits on the list itself, so it moves with it when the list opens to the left.
+		listColumn = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
+		listColumn.Children.Add(SearchField());
+		listColumn.Children.Add(listSlot);
 		slots = new StackPanel { Orientation = Orientation.Horizontal };
-		slots.Children.Add(listSlot);
+		slots.Children.Add(listColumn);
 		slots.Children.Add(filtersSlot);
 		slots.Children.Add(previewBox);
-		var listColumn = new StackPanel();
-		listColumn.Children.Add(SearchField());
-		listColumn.Children.Add(slots);
 		listHost = new Border
 		{
-			Child = listColumn,
+			Child = slots,
 			Visibility = Visibility.Collapsed,
 			HorizontalAlignment = HorizontalAlignment.Left,
 			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
@@ -499,7 +503,7 @@ public class MinionTiersModule : Module
 			barRow.HorizontalAlignment = align;
 			listHost.HorizontalAlignment = align;
 			slots.Children.Clear();
-			var order = openLeft ? new UIElement[] { previewBox, filtersSlot, listSlot } : new UIElement[] { listSlot, filtersSlot, previewBox };
+			var order = openLeft ? new UIElement[] { previewBox, filtersSlot, listColumn } : new UIElement[] { listColumn, filtersSlot, previewBox };
 			foreach (var element in order)
 			{
 				slots.Children.Add(element);
