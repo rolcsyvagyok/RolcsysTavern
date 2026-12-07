@@ -37,7 +37,10 @@ public class TrackButtonModule : Module
 	protected override void OnStart()
 	{
 		var pill = MakeSwitch(out Action<bool> paintSwitch);
-		root = new Border { Background = Brushes.Transparent, Child = pill, LayoutTransform = scale, Visibility = Visibility.Collapsed, Cursor = Cursors.Hand };
+		var row = new StackPanel { Orientation = Orientation.Horizontal };
+		row.Children.Add(pill);
+		row.Children.Add(MakeReconnect());
+		root = new Border { Background = Brushes.Transparent, Child = row, LayoutTransform = scale, Visibility = Visibility.Collapsed, Cursor = Cursors.Hand };
 		bool hover = false;
 		void Paint() => paintSwitch(hover);
 		root.MouseEnter += delegate { hover = true; Paint(); };
@@ -135,6 +138,39 @@ public class TrackButtonModule : Module
 				? "Your tracked minions (the pinned comp's minions, and scam minions if added in the Scam panel) get a gold star in Bob's shop. Click to turn it off."
 				: "Tracking is off: no stars in Bob's shop. Click to turn it on.";
 		}
+	}
+
+	private static DateTime lastReconnect = DateTime.MinValue;
+
+	/// <summary>The "Reconnect" pill beside the switch: cuts the game's connection so it rejoins and skips the fight.</summary>
+	private static Border MakeReconnect()
+	{
+		var b = new Border
+		{
+			Child = new TextBlock { Text = "Reconnect", FontFamily = Theme.Ui, FontWeight = FontWeights.SemiBold, FontSize = 13.5, Foreground = Bright, VerticalAlignment = VerticalAlignment.Center },
+			CornerRadius = new CornerRadius(19.0),
+			BorderThickness = new Thickness(1.5),
+			BorderBrush = OffLine,
+			Padding = new Thickness(14.0, 0.0, 14.0, 0.0),
+			Margin = new Thickness(8.0, 0.0, 0.0, 0.0),
+			Background = Theme.Frozen(Color.FromArgb(235, 22, 24, 27)),
+			LayoutTransform = new ScaleTransform(1.35, 1.35),
+			ToolTip = "Cut the game's connection for a few seconds so it rejoins and skips the fight. Windows asks for admin each time."
+		};
+		b.MouseEnter += delegate { b.BorderBrush = Dim; };
+		b.MouseLeave += delegate { b.BorderBrush = OffLine; };
+		b.MouseLeftButtonDown += (o, e) =>
+		{
+			// in Move & resize the whole row is dragged instead (root's preview handler)
+			if (Settings.Instance.editOverlays || (DateTime.Now - lastReconnect).TotalSeconds < 2.0)
+			{
+				return;
+			}
+			e.Handled = true;
+			lastReconnect = DateTime.Now;
+			RolcsysBGHelper.Game.Hearthstone.Reconnect();
+		};
+		return b;
 	}
 
 	/// <summary>Raised when tracking is switched, so the switch repaints.</summary>

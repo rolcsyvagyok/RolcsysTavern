@@ -59,6 +59,10 @@ namespace RolcsysBGHelper.App
 		[STAThread]
 		public static int Main(string[] args)
 		{
+			if (args.Length == 4 && args[0] == "--reconnect")
+			{
+				return Game.Reconnect.Run(args); // the elevated helper copy: no window, no single-instance check
+			}
 			singleInstance = new Mutex(true, "RolcsysTavern.SingleInstance", out bool first);
 			if (!first && !args.Contains("--updated"))
 			{

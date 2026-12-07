@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.43
+- New "Reconnect" button next to the Tracking switch: cuts the game's connection so Hearthstone rejoins and skips the fight, the way HsReconnectTool does. It blocks the game in Windows Firewall for a random 8-10 seconds (change the shortest and longest block in Settings, Hearthstone), or, if the firewall rule can't be made, closes the game's connections. Windows asks for admin each time you press it.
+
 ## 2.6.42
 - Duos battle odds: when a second board comes into the fight, the odds are worked out again for the whole fight from its start (as HDT does), not from the minions still standing. They showed 99% win for a fight HDT put at 48%.
 - Battle odds panel laid out like HDT's: average damage boxes on both sides, LETHAL, WIN, TIE, LOSS and LETHAL in the middle with the likeliest one lit, and the status bar under the odds.

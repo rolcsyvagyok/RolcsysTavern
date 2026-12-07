@@ -697,6 +697,9 @@ namespace RolcsysBGHelper.App
 					Hearthstone.ForgetInstallFolder();
 				}
 			}, false, folder);
+			// HsReconnectTool's defaults: a random block between 8 and 10 s
+			Slider(hs, "Reconnect: shortest block", s.reconnectMinSeconds, 2, 30, v => s.reconnectMinSeconds = v, 1, " s");
+			Slider(hs, "Reconnect: longest block", s.reconnectMaxSeconds, 2, 30, v => s.reconnectMaxSeconds = v, 1, " s");
 			var data = Group(page, "Data and logs");
 			ActionRow(data, "", "Data folder", Settings.Folder, "Open", () => OpenFolder(Settings.Folder), false);
 			ActionRow(data, "", "Settings file", "For settings that have no switch here.", "Edit", () =>
@@ -855,8 +858,9 @@ namespace RolcsysBGHelper.App
 			return false;
 		}
 
-		private static void Slider(StackPanel list, string title, double value, double min, double max, Action<double> set)
+		private static void Slider(StackPanel list, string title, double value, double min, double max, Action<double> set, double step = 0.1, string unit = "x")
 		{
+			string Show(double v) => v.ToString(step < 1 ? "0.0" : "0") + unit;
 			if (list.Children.Count > 0)
 			{
 				Divider(list);
@@ -866,12 +870,12 @@ namespace RolcsysBGHelper.App
 			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
 			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
 			grid.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center });
-			var label = new TextBlock { Text = $"{value:0.0}x", Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-			var slider = new System.Windows.Controls.Slider { Minimum = min, Maximum = max, Value = value, SmallChange = 0.1, LargeChange = 0.2, TickFrequency = 0.1, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center, Foreground = Gold };
+			var label = new TextBlock { Text = Show(value), Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+			var slider = new System.Windows.Controls.Slider { Minimum = min, Maximum = max, Value = value, SmallChange = step, LargeChange = step * 2, TickFrequency = step, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center, Foreground = Gold };
 			slider.ValueChanged += (s, e) =>
 			{
 				set(e.NewValue);
-				label.Text = $"{e.NewValue:0.0}x";
+				label.Text = Show(e.NewValue);
 				Settings.Save();
 			};
 			Grid.SetColumn(slider, 1);

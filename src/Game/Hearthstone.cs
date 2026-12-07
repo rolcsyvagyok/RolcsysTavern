@@ -136,6 +136,31 @@ namespace RolcsysBGHelper.Game
 
 		public static void ForgetInstallFolder() => installFolder = null;
 
+		/// <summary>
+		/// Cuts the game's connection so it rejoins and skips the fight (see <see cref="Game.Reconnect"/>). The work
+		/// runs in an elevated copy of this exe, so Windows asks for admin (UAC) on every press.
+		/// </summary>
+		public static void Reconnect()
+		{
+			string exe = InstallFolder == null ? null : Path.Combine(InstallFolder, "Hearthstone.exe");
+			if (exe == null || !File.Exists(exe))
+			{
+				Log.Core.Info("Reconnect: Hearthstone.exe not found");
+				return;
+			}
+			int min = (int)Settings.Instance.reconnectMinSeconds, max = (int)Settings.Instance.reconnectMaxSeconds;
+			string self = Process.GetCurrentProcess().MainModule.FileName;
+			try
+			{
+				Process.Start(new ProcessStartInfo(self, $"--reconnect {min} {max} \"{exe}\"") { Verb = "runas", UseShellExecute = true });
+				Log.Core.Info($"Reconnect: blocking Hearthstone for {min}-{max} s");
+			}
+			catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+			{
+				Log.Core.Info("Reconnect: admin prompt declined");
+			}
+		}
+
 		/// <summary>Where Battle.net installed Hearthstone (the same place the setup looks).</summary>
 		private static string FromRegistry()
 		{

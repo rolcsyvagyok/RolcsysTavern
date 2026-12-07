@@ -18,7 +18,7 @@ it should save re-discovering things from the code.
 - **Never release until the owner says "release".** Keep committing locally meanwhile. A push = a release
   (see Release), so never push either; ignore the "unpushed commits" hook.
 - Before a release: the comps refresh step in `CLAUDE.md` (only if last checked > 3 days ago).
-- No reconnect / connection-cutting features. No copying Nomi's Kitchen code. No Firestone comp-guide data (ToS).
+- No copying Nomi's Kitchen code. No Firestone comp-guide data (ToS).
 - HSReplay comp pages may be used for the default comps list, credited ("# Source: HSReplay.net" line).
   WebFetch can't read them; use the built-in browser on the owner's PC (hsreplay.net is allowed there).
 - No personal name in the app (that is why it was renamed).

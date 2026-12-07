@@ -257,6 +257,10 @@ public class Settings
 
 	public string hearthstoneFolder = "";
 
+	public double reconnectMinSeconds = 8.0;
+
+	public double reconnectMaxSeconds = 10.0;
+
 	public bool startWithWindows;
 
 	public bool autoUpdate = true;
