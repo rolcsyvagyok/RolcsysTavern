@@ -4,7 +4,8 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 
 ## 2.6.44
 - Reconnect no longer crashes the game. It blocked all of Hearthstone's traffic, which also cut its Battle.net connection, and the game gave up with an error. Now only the connection to the game server is cut, so the game rejoins the fight.
-- "Run as admin" button next to Reconnect: reopens the app as admin (Windows asks once), so Reconnect works without asking each time. It hides once the app runs as admin.
+- "Admin" button next to Reconnect: reopens the app as admin (Windows asks once), so Reconnect works without asking each time. It hides once the app runs as admin.
+- The Tracking switch is smaller, and Reconnect and Admin now match its look: a round icon, a title with a short caption, and a coloured glow when you point at them.
 
 ## 2.6.43
 - New "Reconnect" button next to the Tracking switch: cuts the game's connection so Hearthstone rejoins and skips the fight, the way HsReconnectTool does. It blocks the game in Windows Firewall for a random 8-10 seconds (change the shortest and longest block in Settings, Hearthstone), or, if the firewall rule can't be made, closes the game's connections. Windows asks for admin each time you press it.
