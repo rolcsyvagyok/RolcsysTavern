@@ -148,6 +148,7 @@ namespace RolcsysBGHelper.Game
 				Log.Core.Info("Reconnect: Hearthstone.exe not found");
 				return;
 			}
+			MatchState.SaveForReconnect();
 			int min = (int)Settings.Instance.reconnectMinSeconds, max = (int)Settings.Instance.reconnectMaxSeconds;
 			if (RolcsysBGHelper.App.Program.IsAdmin)
 			{

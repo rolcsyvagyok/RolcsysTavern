@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.45
+- After Reconnect, the opponents' boards and the battle odds are still there. The game starts the match over in its log when it rejoins, so the app keeps what it had seen and puts it back.
+- Reconnect blocks can now be as short as 1 second. The game retries every 5 seconds, so a block of up to 5 seconds rejoins after 5 seconds, and the default 8-10 seconds rejoins after 10.
+
 ## 2.6.44
 - Reconnect no longer crashes the game. It blocked all of Hearthstone's traffic, which also cut its Battle.net connection, and the game gave up with an error. Now only the connection to the game server is cut, so the game rejoins the fight.
 - "Admin" button next to Reconnect: reopens the app as admin (Windows asks once), so Reconnect works without asking each time. It hides once the app runs as admin.

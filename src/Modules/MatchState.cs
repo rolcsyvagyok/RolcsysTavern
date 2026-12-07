@@ -44,6 +44,9 @@ public static class MatchState
 		public string PartnerNote;
 
 		public string TheirPartnerNote;
+
+		/// <summary>Taken just before Reconnect: the game log starts the match over when the game rejoins.</summary>
+		public bool Reconnect;
 	}
 
 	private static string FilePath => Path.Combine(Settings.Folder, "MatchState.xml");
@@ -57,11 +60,52 @@ public static class MatchState
 	{
 		try
 		{
-			var game = Hearthstone_Deck_Tracker.API.Core.Game;
-			if (!game.IsBattlegroundsMatch || game.IsInMenu)
+			var s = Snapshot();
+			if (s == null)
 			{
 				return;
 			}
+			XmlManager<Saved>.Save(FilePath, s);
+			Log.Core.Info($"match state saved: {s.Boards.Count} boards, {s.SimBoards.Count} simulator boards");
+		}
+		catch (Exception ex)
+		{
+			Log.Core.Error("could not save the match state", ex);
+		}
+	}
+
+	/// <summary>
+	/// Keeps the match's state in memory before Reconnect: the game rejoins as a new game in the log (fights
+	/// before it are gone), so the next game start within 2 minutes gets these boards back. Never throws.
+	/// </summary>
+	public static void SaveForReconnect()
+	{
+		try
+		{
+			var s = Snapshot();
+			if (s == null)
+			{
+				return;
+			}
+			s.Reconnect = true;
+			pending = s;
+			loaded = true; // a file left by a restart is older than this
+			Log.Core.Info($"match state kept for the reconnect: {s.Boards.Count} boards, {s.SimBoards.Count} simulator boards");
+		}
+		catch (Exception ex)
+		{
+			Log.Core.Error("could not keep the match state for the reconnect", ex);
+		}
+	}
+
+	private static Saved Snapshot()
+	{
+		var game = Hearthstone_Deck_Tracker.API.Core.Game;
+		if (!game.IsBattlegroundsMatch || game.IsInMenu)
+		{
+			return null;
+		}
+		{
 			var s = new Saved
 			{
 				GameStart = game.StartTime,
@@ -87,12 +131,7 @@ public static class MatchState
 				s.MinDamageLost = r.MinDamageLost;
 				s.MaxDamageLost = r.MaxDamageLost;
 			}
-			XmlManager<Saved>.Save(FilePath, s);
-			Log.Core.Info($"match state saved: {s.Boards.Count} boards, {s.SimBoards.Count} simulator boards");
-		}
-		catch (Exception ex)
-		{
-			Log.Core.Error("could not save the match state", ex);
+			return s;
 		}
 	}
 
@@ -120,11 +159,14 @@ public static class MatchState
 				pending = null;
 			}
 		}
-		if (pending == null || Math.Abs((pending.GameStart - gameStart).TotalSeconds) > 2)
+		if (pending == null)
 		{
 			return null;
 		}
-		return pending;
+		bool sameGame = Math.Abs((pending.GameStart - gameStart).TotalSeconds) <= 2;
+		// after Reconnect the rejoined game starts anew in the log, seconds after the snapshot
+		bool rejoined = pending.Reconnect && gameStart > pending.SavedAt.AddSeconds(-5) && gameStart < pending.SavedAt.AddMinutes(2);
+		return sameGame || rejoined ? pending : null;
 	}
 
 	/// <summary>Called when a game is (re)read from the log: puts back the boards seen before the restart.</summary>

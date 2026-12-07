@@ -698,8 +698,8 @@ namespace RolcsysBGHelper.App
 				}
 			}, false, folder);
 			// HsReconnectTool's defaults: a random block between 8 and 10 s
-			Slider(hs, "Reconnect: shortest block", s.reconnectMinSeconds, 2, 30, v => s.reconnectMinSeconds = v, 1, " s");
-			Slider(hs, "Reconnect: longest block", s.reconnectMaxSeconds, 2, 30, v => s.reconnectMaxSeconds = v, 1, " s");
+			Slider(hs, "Reconnect: shortest block", s.reconnectMinSeconds, 1, 30, v => s.reconnectMinSeconds = v, 1, " s");
+			Slider(hs, "Reconnect: longest block", s.reconnectMaxSeconds, 1, 30, v => s.reconnectMaxSeconds = v, 1, " s");
 			var data = Group(page, "Data and logs");
 			ActionRow(data, "", "Data folder", Settings.Folder, "Open", () => OpenFolder(Settings.Folder), false);
 			ActionRow(data, "", "Settings file", "For settings that have no switch here.", "Edit", () =>
