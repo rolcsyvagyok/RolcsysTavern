@@ -61,10 +61,13 @@ namespace RolcsysBGHelper.App
 		{
 			if (args.Length == 4 && args[0] == "--reconnect")
 			{
-				return Game.Reconnect.Run(args); // the elevated helper copy: no window, no single-instance check
+				// the elevated helper copy: no window, no single-instance check
+				return Game.Reconnect.Run(int.Parse(args[1]), int.Parse(args[2]), args[3]);
 			}
+			// --admin: started by RestartAsAdmin, the copy it replaces is closing
+			bool replacing = args.Contains("--updated") || args.Contains("--admin");
 			singleInstance = new Mutex(true, "RolcsysTavern.SingleInstance", out bool first);
-			if (!first && !args.Contains("--updated"))
+			if (!first && !replacing)
 			{
 				// Already running: bring its window up instead.
 				try
@@ -76,9 +79,9 @@ namespace RolcsysBGHelper.App
 				}
 				return 0;
 			}
-			if (!first && args.Contains("--updated"))
+			if (!first && replacing)
 			{
-				// The previous version is closing after an update: wait for it.
+				// The previous copy is closing (after an update, or to come back as admin): wait for it.
 				try
 				{
 					first = singleInstance.WaitOne(TimeSpan.FromSeconds(20));
@@ -105,7 +108,7 @@ namespace RolcsysBGHelper.App
 				}
 				e.Handled = true;
 			};
-			bool quiet = args.Contains("--tray") || args.Contains("--updated");
+			bool quiet = args.Contains("--tray") || replacing;
 			bool updated = args.Contains("--updated");
 			app.Startup += delegate
 			{
@@ -193,6 +196,25 @@ namespace RolcsysBGHelper.App
 			nextUpdateCheck = DateTime.Now.AddHours(updateReady ? 0.05 : 4);
 			string result = await Updater.CheckAsync(install: true, userAsked: false);
 			FinishUpdate(result);
+		}
+
+		public static bool IsAdmin { get; } = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
+			.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+
+		/// <summary>Starts an elevated copy (Windows asks once) and closes this one, so Reconnect needs no more prompts.</summary>
+		public static void RestartAsAdmin()
+		{
+			try
+			{
+				Process.Start(new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "--admin") { Verb = "runas", UseShellExecute = true });
+			}
+			catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+			{
+				Log.Core.Info("Run as admin: prompt declined");
+				return;
+			}
+			BGCompanion.MatchState.Save();
+			Application.Current.Shutdown();
 		}
 
 		public static void FinishUpdate(string result)

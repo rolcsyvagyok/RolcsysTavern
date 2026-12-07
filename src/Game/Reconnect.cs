@@ -16,13 +16,16 @@ namespace RolcsysBGHelper.Game
 	{
 		private const string Rule = "BobsGrottoReconnect";
 
-		public static int Run(string[] args)
+		private const int GameServerPort = 3724;
+
+		public static int Run(int min, int max, string exe)
 		{
-			int min = int.Parse(args[1]), max = Math.Max(min, int.Parse(args[2]));
-			string exe = args[3];
+			max = Math.Max(min, max);
 			int ms = new Random().Next(min * 1000, max * 1000 + 1);
 			Netsh($"delete rule name={Rule}"); // one left by a run that was cut off
-			if (Netsh($"add rule name={Rule} dir=out action=block program=\"{exe}\" enable=yes") == 0)
+			// Only the game server (TCP 3724, seen in GameNetLogger.log): blocking all the exe's traffic, as
+			// HsReconnectTool does, also cuts Battle.net (Bnet_OnDisconnected) and the game goes to FATAL_ERROR.
+			if (Netsh($"add rule name={Rule} dir=out action=block program=\"{exe}\" protocol=TCP remoteport={GameServerPort} enable=yes") == 0)
 			{
 				try
 				{
@@ -66,7 +69,7 @@ namespace RolcsysBGHelper.Game
 
 		private const uint DeleteTcb = 12;
 
-		/// <summary>Deletes every IPv4 TCP connection of Hearthstone to a remote (non-loopback) address.</summary>
+		/// <summary>Deletes Hearthstone's IPv4 TCP connections to the game server (port 3724), leaving Battle.net alone.</summary>
 		private static int CloseConnections()
 		{
 			var pids = Process.GetProcessesByName("Hearthstone").Select(p => (uint)p.Id).ToArray();
@@ -85,8 +88,9 @@ namespace RolcsysBGHelper.Game
 				for (int i = 0; i < count; i++)
 				{
 					var r = Marshal.PtrToStructure<TcpRowOwnerPid>(buf + 4 + i * rowSize);
-					// addresses are in network order: the first octet is the low byte
-					if (!pids.Contains(r.OwningPid) || r.RemoteAddr == 0 || (r.RemoteAddr & 0xFF) == 127)
+					// addresses and ports are in network order: the first octet / high port byte is the low byte
+					int port = (int)(((r.RemotePort & 0xFF) << 8) | ((r.RemotePort >> 8) & 0xFF));
+					if (!pids.Contains(r.OwningPid) || port != GameServerPort || r.RemoteAddr == 0 || (r.RemoteAddr & 0xFF) == 127)
 					{
 						continue;
 					}

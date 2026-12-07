@@ -40,6 +40,10 @@ public class TrackButtonModule : Module
 		var row = new StackPanel { Orientation = Orientation.Horizontal };
 		row.Children.Add(pill);
 		row.Children.Add(MakeReconnect());
+		if (!RolcsysBGHelper.App.Program.IsAdmin)
+		{
+			row.Children.Add(MakeRunAsAdmin());
+		}
 		root = new Border { Background = Brushes.Transparent, Child = row, LayoutTransform = scale, Visibility = Visibility.Collapsed, Cursor = Cursors.Hand };
 		bool hover = false;
 		void Paint() => paintSwitch(hover);
@@ -114,8 +118,8 @@ public class TrackButtonModule : Module
 		};
 		var glow = new System.Windows.Media.Effects.DropShadowEffect { Color = ShopTagsModule.TagColor, BlurRadius = 14.0, ShadowDepth = 0.0, Opacity = 0.0 };
 		pill.Effect = glow;
-		// A third bigger than it was drawn (2.6.33: the owner found it too small); the size in Move & resize scales on top.
-		pill.LayoutTransform = new ScaleTransform(1.35, 1.35);
+		// 1.35 in 2.6.33 (owner: too small), 1.1 in 2.6.44 (owner: smaller, with Reconnect beside it); Move & resize scales on top.
+		pill.LayoutTransform = new ScaleTransform(PillScale, PillScale);
 		paint = Paint;
 		Paint(false);
 		return pill;
@@ -143,22 +147,73 @@ public class TrackButtonModule : Module
 	private static DateTime lastReconnect = DateTime.MinValue;
 
 	/// <summary>The "Reconnect" pill beside the switch: cuts the game's connection so it rejoins and skips the fight.</summary>
-	private static Border MakeReconnect()
+	internal static Border MakeReconnect() => MakePill("", "Reconnect", "SKIP FIGHT", ReconnectBlue,
+		RolcsysBGHelper.App.Program.IsAdmin
+			? "Cut the game's connection for a few seconds so it rejoins and skips the fight."
+			: "Cut the game's connection for a few seconds so it rejoins and skips the fight. Windows asks for admin each time (Run as admin: only once).",
+		RolcsysBGHelper.Game.Hearthstone.Reconnect);
+
+	/// <summary>"Run as admin" beside Reconnect (only while not admin): reopens the app elevated, so Reconnect stops asking.</summary>
+	internal static Border MakeRunAsAdmin() => MakePill("", "Admin", "ASK ONCE", AdminAmber,
+		"Reopen Bob's Grotto as admin (Windows asks once), so Reconnect works without asking every time.",
+		RolcsysBGHelper.App.Program.RestartAsAdmin);
+
+	private const double PillScale = 1.1;
+
+	private static readonly Color ReconnectBlue = Color.FromRgb(92, 178, 255);
+
+	private static readonly Color AdminAmber = Color.FromRgb(240, 160, 70);
+
+	/// <summary>
+	/// An action pill in the Tracking switch's shape: round badge with a glyph, title with a small caption under it.
+	/// Greys at rest; the accent colour lights the badge, border and glow on hover, and flashes on a press.
+	/// </summary>
+	private static Border MakePill(string glyph, string text, string caption, Color accentColor, string tip, Action click)
 	{
+		var accent = Theme.Frozen(accentColor);
+		var icon = new TextBlock { Text = glyph, FontFamily = Theme.GlyphFont, FontSize = 13.0, Foreground = accent, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+		var badge = new Border
+		{
+			Width = 26.0,
+			Height = 26.0,
+			CornerRadius = new CornerRadius(13.0),
+			BorderThickness = new Thickness(1.5),
+			VerticalAlignment = VerticalAlignment.Center,
+			Child = icon
+		};
+		var title = new TextBlock { Text = text, FontFamily = Theme.Ui, FontWeight = FontWeights.SemiBold, FontSize = 13.5 };
+		var sub = new TextBlock { Text = caption, FontFamily = Theme.Ui, FontWeight = FontWeights.Bold, FontSize = 9.5, Foreground = accent, Margin = new Thickness(0.0, -1.0, 0.0, 0.0) };
+		var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8.0, 0.0, 6.0, 0.0) };
+		texts.Children.Add(title);
+		texts.Children.Add(sub);
+		var row = new StackPanel { Orientation = Orientation.Horizontal };
+		row.Children.Add(badge);
+		row.Children.Add(texts);
+		var glow = new System.Windows.Media.Effects.DropShadowEffect { Color = accentColor, BlurRadius = 14.0, ShadowDepth = 0.0, Opacity = 0.0 };
 		var b = new Border
 		{
-			Child = new TextBlock { Text = "Reconnect", FontFamily = Theme.Ui, FontWeight = FontWeights.SemiBold, FontSize = 13.5, Foreground = Bright, VerticalAlignment = VerticalAlignment.Center },
+			Child = row,
 			CornerRadius = new CornerRadius(19.0),
 			BorderThickness = new Thickness(1.5),
-			BorderBrush = OffLine,
-			Padding = new Thickness(14.0, 0.0, 14.0, 0.0),
-			Margin = new Thickness(8.0, 0.0, 0.0, 0.0),
+			Padding = new Thickness(5.0, 5.0, 8.0, 5.0),
+			Margin = new Thickness(6.0, 0.0, 0.0, 0.0),
 			Background = Theme.Frozen(Color.FromArgb(235, 22, 24, 27)),
-			LayoutTransform = new ScaleTransform(1.35, 1.35),
-			ToolTip = "Cut the game's connection for a few seconds so it rejoins and skips the fight. Windows asks for admin each time."
+			LayoutTransform = new ScaleTransform(PillScale, PillScale),
+			Effect = glow,
+			ToolTip = tip
 		};
-		b.MouseEnter += delegate { b.BorderBrush = Dim; };
-		b.MouseLeave += delegate { b.BorderBrush = OffLine; };
+		void Paint(bool hot)
+		{
+			badge.Background = hot ? accent : OffFill;
+			badge.BorderBrush = hot ? accent : OffLine;
+			icon.Foreground = hot ? Ink : accent;
+			title.Foreground = hot ? Bright : Dim;
+			b.BorderBrush = hot ? accent : OffLine;
+			glow.Opacity = hot ? 0.55 : 0.0;
+		}
+		Paint(false);
+		b.MouseEnter += delegate { Paint(true); };
+		b.MouseLeave += delegate { Paint(false); };
 		b.MouseLeftButtonDown += (o, e) =>
 		{
 			// in Move & resize the whole row is dragged instead (root's preview handler)
@@ -168,7 +223,8 @@ public class TrackButtonModule : Module
 			}
 			e.Handled = true;
 			lastReconnect = DateTime.Now;
-			RolcsysBGHelper.Game.Hearthstone.Reconnect();
+			glow.Opacity = 1.0; // press flash; the next hover change settles it
+			click();
 		};
 		return b;
 	}

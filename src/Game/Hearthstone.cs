@@ -149,6 +149,12 @@ namespace RolcsysBGHelper.Game
 				return;
 			}
 			int min = (int)Settings.Instance.reconnectMinSeconds, max = (int)Settings.Instance.reconnectMaxSeconds;
+			if (RolcsysBGHelper.App.Program.IsAdmin)
+			{
+				System.Threading.Tasks.Task.Run(() => Game.Reconnect.Run(min, max, exe));
+				Log.Core.Info($"Reconnect: blocking Hearthstone for {min}-{max} s");
+				return;
+			}
 			string self = Process.GetCurrentProcess().MainModule.FileName;
 			try
 			{
