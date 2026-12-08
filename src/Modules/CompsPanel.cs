@@ -291,7 +291,7 @@ public class CompsPanel
 		{
 			shown.Add(best);
 		}
-		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickQuery + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count + "|" + Settings.Instance.trackScam + "|" + string.Join(",", owned.OrderBy(d => d));
+		string text = string.Join("|", shown.Select((CompGuideInfo c) => c.Name + ":" + Tier7Data.CoreOnBoard(c, board) + ":" + (Stat(c)?.FirstPlace ?? (-1.0)))) + "|" + best?.Name + "|" + Settings.Instance.compsCollapsed + "|" + ordered.Count + "|" + expanded + "|" + showA + "|" + moreA + "|" + pinned?.Name + "|" + ManualComps.Version + "|" + pickerFor + "|" + pickTier + "|" + pickQuery + "|" + RolcsysBGHelper.Game.LobbyTribes.Seen.Count + "|" + ScamModule.TrackKey + "|" + string.Join(",", owned.OrderBy(d => d));
 		if (text != shownKey)
 		{
 			shownKey = text;
@@ -545,9 +545,9 @@ public class CompsPanel
 		// they go when Track goes off).
 		var scam = new HashSet<int>();
 		var mine = comp.MineCards.ToList();
-		if (Settings.Instance.trackScam)
+		if (ScamModule.AnyTracked)
 		{
-			foreach (var c in ScamModule.InLobby())
+			foreach (var c in ScamModule.TrackedInLobby())
 			{
 				if (!comp.Core.Contains(c.DbfId) && !comp.Addon.Contains(c.DbfId) && !comp.Mine.Contains(c.DbfId) && scam.Add(c.DbfId))
 				{

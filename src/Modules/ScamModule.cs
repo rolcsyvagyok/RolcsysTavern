@@ -95,6 +95,43 @@ public class ScamModule : Module
 
 	private static int CurrentTab => Math.Max(0, Math.Min(TabDefs.Length - 1, Settings.Instance.scamTab));
 
+	/// <summary>Whether a tab's "Add to tracked" is on (each tab has its own).</summary>
+	private static bool TabTracked(int tab)
+	{
+		var s = Settings.Instance;
+		return tab == 0 ? s.trackScam : tab == 1 ? s.trackSpellPower : s.trackEconomy;
+	}
+
+	private static void SetTabTracked(int tab, bool on)
+	{
+		var s = Settings.Instance;
+		if (tab == 0) s.trackScam = on;
+		else if (tab == 1) s.trackSpellPower = on;
+		else s.trackEconomy = on;
+	}
+
+	/// <summary>Any tab's "Add to tracked" is on.</summary>
+	public static bool AnyTracked => Settings.Instance.trackScam || Settings.Instance.trackSpellPower || Settings.Instance.trackEconomy;
+
+	/// <summary>The minion belongs to a tab whose "Add to tracked" is on (My minions in the comps, a star in Bob's shop).</summary>
+	public static bool IsTracked(Card card)
+	{
+		for (int i = 0; i < TabDefs.Length; i++)
+		{
+			if (TabTracked(i) && TabDefs[i].Pick(card))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>This game's tracked minions from all tabs, by tier then name.</summary>
+	public static List<Card> TrackedInLobby() => InLobby(IsTracked);
+
+	/// <summary>The Track settings as one key part, so lists redraw when one changes.</summary>
+	public static string TrackKey => $"{Settings.Instance.trackScam}{Settings.Instance.trackSpellPower}{Settings.Instance.trackEconomy}";
+
 	private static List<Card> InLobby(Func<Card, bool> pick)
 	{
 		var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
@@ -103,8 +140,6 @@ public class ScamModule : Module
 			&& MinionTiersModule.InLobby(c, tribes, LobbyTribes.Complete) && pick(c))
 			.OrderBy(c => c.TechLevel).ThenBy(c => c.Name).ToList();
 	}
-
-	private FrameworkElement track;
 
 	private readonly List<Action> paintTabs = new List<Action>();
 
@@ -141,6 +176,7 @@ public class ScamModule : Module
 			Settings.Instance.scamTab = index;
 			Settings.Save();
 			paintTabs.ForEach(p => p());
+			TrackChanged?.Invoke(); // the Track button shows this tab's state
 			shownKey = null;
 		};
 		return tab;
@@ -153,8 +189,7 @@ public class ScamModule : Module
 		Grid hide = Hiding.HeaderButton(OverlayName, () => OnHide());
 		// "Track" next to the ✕: these minions get the shop tags' gold star in Bob's shop.
 		var headerRight = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-		track = TrackButton();
-		headerRight.Children.Add(track);
+		headerRight.Children.Add(TrackButton());
 		headerRight.Children.Add(hide);
 		paintTabs.Clear();
 		var body = new StackPanel();
@@ -180,7 +215,7 @@ public class ScamModule : Module
 	/// <summary>Raised when Track is switched, so the Scam panel's button repaints.</summary>
 	internal static event Action TrackChanged;
 
-	/// <summary>Switches Track (with a 400 ms guard against a double click switching it straight back).</summary>
+	/// <summary>Switches the current tab's Track (with a 400 ms guard against a double click switching it straight back).</summary>
 	internal static void ToggleTrack()
 	{
 		if ((DateTime.Now - lastTrackClick).TotalMilliseconds < 400.0)
@@ -188,10 +223,12 @@ public class ScamModule : Module
 			return;
 		}
 		lastTrackClick = DateTime.Now;
-		Settings.Instance.trackScam = !Settings.Instance.trackScam;
+		int tab = CurrentTab;
+		bool on = !TabTracked(tab);
+		SetTabTracked(tab, on);
 		Settings.Save();
 		TrackChanged?.Invoke();
-		BGCompanion.Log.Tier7.Info("scam minions " + (Settings.Instance.trackScam ? "tagged in Bob's shop (Track on)" : "no longer tagged in the shop (Track off)"));
+		BGCompanion.Log.Tier7.Info(TabDefs[tab].Label.ToLowerInvariant() + " minions " + (on ? "tagged in Bob's shop (Track on)" : "no longer tagged in the shop (Track off)"));
 	}
 
 	/// <summary>
@@ -232,7 +269,7 @@ public class ScamModule : Module
 		return button;
 		void Paint()
 		{
-			bool on = Settings.Instance.trackScam;
+			bool on = TabTracked(CurrentTab);
 			label.Text = on ? onText : offText;
 			icon.Text = on ? "" : "";
 			icon.Foreground = label.Foreground = on ? ink : hover ? gold : Theme.Text;
@@ -284,8 +321,6 @@ public class ScamModule : Module
 		if (key != shownKey)
 		{
 			shownKey = key;
-			// Track is about the scam minions only.
-			track.Visibility = tab == 0 ? Visibility.Visible : Visibility.Collapsed;
 			Fill(InLobby(TabDefs[tab].Pick), TabDefs[tab].Empty);
 		}
 		Position();

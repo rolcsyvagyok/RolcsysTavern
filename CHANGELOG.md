@@ -2,6 +2,11 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.46
+- Stats page and Session: the last fight's opponent was saved as Bartender Bob instead of their hero, in solo and Duos. It now saves the real hero (older games show "Opponent"). The opponent boards panel shows the right hero too.
+- Duos: your teammate's board is now saved from their own fights, so the stats page shows it without opening their board in the game. Before, their board could even be saved as yours when they fought last.
+- Each Scam panel tab (Scam, Spell power, Economy) has its own "Add to tracked": that tab's minions join My minions and get the gold star in Bob's shop.
+
 ## 2.6.45
 - After Reconnect, the opponents' boards and the battle odds are still there. The game starts the match over in its log when it rejoins, so the app keeps what it had seen and puts it back.
 - Reconnect blocks can now be as short as 1 second. The game retries every 5 seconds, so a block of up to 5 seconds rejoins after 5 seconds, and the default 8-10 seconds rejoins after 10.

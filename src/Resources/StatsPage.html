@@ -807,7 +807,9 @@ function detailHtml(g,cols){
     html+=`<div class="vsline"><span>Last fight${f.turn?" · turn "+f.turn:""} · ${won?"you won":"<b>knocked out</b>"}${oddsHtml}</span></div>`;
     // only a name looked up on the leaderboard counts (early saves held Bob's name)
     const foeSub=f.known&&f.name?`${esc(f.name)} · ${f.mmr>0?f.mmr.toLocaleString():"<8000"}`:"Opponent";
-    html+=sideHtml("Opponent",f.heroId,f.hero||"Opponent",foeSub,f.board,"Their board wasn't seen.",won?"":"foe",f.trinkets);
+    // games saved before 2.6.46 hold Bob's hero instead of the opponent's
+    const bob=/^TB_BaconShopBob/.test(f.heroId||"");
+    html+=sideHtml("Opponent",bob?null:f.heroId,bob?"Opponent":f.hero||"Opponent",foeSub,f.board,"Their board wasn't seen.",won?"":"foe",f.trinkets);
   }
   return `<tr class="detail"><td colspan="${cols}"><div class="replay"><div class="facts">${facts}</div>${html}</div></td></tr>`;
 }

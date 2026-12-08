@@ -122,7 +122,7 @@ public class ShopTagsModule : Module
 		var pinned = ManualComps.Pinned();
 		bool comp = pinned != null && (pinned.Core.Count > 0 || pinned.Addon.Count > 0 || pinned.Mine.Count > 0);
 		// "Track" (Scam panel or "Track scam" in the menu): scam minions are tagged too, also with no comp pinned or the Scam panel hidden.
-		bool scam = s.trackScam;
+		bool scam = ScamModule.AnyTracked;
 		if (!comp && !scam)
 		{
 			OnHide();
@@ -150,7 +150,7 @@ public class ShopTagsModule : Module
 			{
 				marks.Add((i, TagKind.Mine, shop[i].Name));
 			}
-			else if (scam && RolcsysBGHelper.Game.CardDb.ById(shop[i].NormalId ?? shop[i].CardId) is { } card && ScamModule.IsScam(card))
+			else if (scam && RolcsysBGHelper.Game.CardDb.ById(shop[i].NormalId ?? shop[i].CardId) is { } card && ScamModule.IsTracked(card))
 			{
 				marks.Add((i, TagKind.Scam, shop[i].Name));
 			}
@@ -163,7 +163,7 @@ public class ShopTagsModule : Module
 		{
 			loggedShop = shopKey;
 			Log.Debug($"shop pins: Bob has {(shop.Count == 0 ? "no minions" : shopKey)}; tracked: {marks.Count}"
-				+ (comp ? $" (pinned {pinned.Name}: {pinned.Core.Count} core, {pinned.Addon.Count} add-ons, {pinned.Mine.Count} mine)" : "") + (scam ? ", scam on" : ""));
+				+ (comp ? $" (pinned {pinned.Name}: {pinned.Core.Count} core, {pinned.Addon.Count} add-ons, {pinned.Mine.Count} mine)" : "") + (scam ? ", scam panel tracking on" : ""));
 		}
 		if (marks.Count == 0)
 		{
@@ -239,7 +239,7 @@ public class ShopTagsModule : Module
 		Mine,
 		Scam
 	}
-	public static string Label(TagKind kind) => kind == TagKind.Key ? "Key" : kind == TagKind.Addon ? "Add-on" : kind == TagKind.Mine ? "Mine" : "Scam";
+	public static string Label(TagKind kind) => kind == TagKind.Key ? "Key" : kind == TagKind.Addon ? "Add-on" : kind == TagKind.Mine ? "Mine" : "Tracked (Scam panel)";
 
 	/// <summary>
 	/// The one colour of every shop tag (fixed gold, not the theme accent: it sits on the game board). The Scam

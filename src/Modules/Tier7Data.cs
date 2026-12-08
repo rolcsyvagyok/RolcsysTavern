@@ -473,29 +473,45 @@ public static class Tier7Data
 		return obj.CardId;
 	}
 
+	/// <summary>
+	/// The opponent's fighting hero (null when there is none, e.g. in the shop). Found among all entities in play, as the
+	/// battle simulator does: the copy isn't in opponent.Board, and falling back to Bob's hero saved "Bartender Bob" as every foe.
+	/// </summary>
 	public static Entity OpponentHero()
+	{
+		Player opponent = Core.Game?.Opponent;
+		return (opponent == null) ? null : FightingHero(opponent.Id);
+	}
+
+	/// <summary>The newest hero in play under this controller, not Bob's own.</summary>
+	public static Entity FightingHero(int controller)
 	{
 		try
 		{
-			GameV2 game = Core.Game;
-			object result;
-			if (game == null)
-			{
-				result = null;
-			}
-			else
-			{
-				Player opponent = game.Opponent;
-				// In combat the opponent's hero is a copy controlled by Bob's side: skip Bob's own hero.
-				result = ((opponent == null) ? null : (opponent.Board?.Where((Entity e) => e.IsHero && !(e.CardId ?? "").StartsWith("TB_BaconShopBob", StringComparison.Ordinal)).OrderByDescending((Entity e) => e.Id).FirstOrDefault()
-					?? opponent.Board?.FirstOrDefault((Func<Entity, bool>)((Entity e) => e.IsHero))));
-			}
-			return (Entity)result;
+			return Core.Game.Entities.Values
+				.Where((Entity e) => e.IsHero && e.IsInPlay && e.Controller == controller && !(e.CardId ?? "").StartsWith("TB_BaconShopBob", StringComparison.Ordinal))
+				.OrderByDescending((Entity e) => e.Id)
+				.FirstOrDefault();
 		}
 		catch (InvalidOperationException)
 		{
 			return null;
 		}
+	}
+
+	/// <summary>
+	/// Duos fight where your teammate's board is the one on your side of the table: then the friendly minions are theirs.
+	/// </summary>
+	public static bool TeammateFighting()
+	{
+		GameV2 game = Core.Game;
+		if (game == null || !game.IsBattlegroundsDuosMatch || !InCombat() || game.Player == null)
+		{
+			return false;
+		}
+		Entity hero = FightingHero(game.Player.Id);
+		int pid = (hero == null) ? 0 : TileLabels.Tag(hero, "PLAYER_ID");
+		return pid > 0 && pid != game.Player.Id;
 	}
 
 	/// <summary>The current fight's odds from our battle simulator (null until it has finished).</summary>

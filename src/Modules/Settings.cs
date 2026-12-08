@@ -56,6 +56,12 @@ public class Settings
 	/// <summary>"Add to tracked" in the Scam panel: the lobby's scam minions join the tracked minions (My minions, a star in Bob's shop). Off by default.</summary>
 	public bool trackScam;
 
+	/// <summary>"Add to tracked" on the Scam panel's Spell power tab (as trackScam, for spell power minions).</summary>
+	public bool trackSpellPower;
+
+	/// <summary>"Add to tracked" on the Scam panel's Economy tab (as trackScam, for economy minions).</summary>
+	public bool trackEconomy;
+
 	/// <summary>The Scam panel's tab: 0 = Scam, 1 = Spell power (minions that make Tavern spells give more), 2 = Economy (gold, refreshes, discounts).</summary>
 	public int scamTab;
 

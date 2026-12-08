@@ -210,6 +210,23 @@ public class Tier7Module : Module
 		{
 			Log.Debug("combat tracking failed: " + ex.Message);
 		}
+		if (Tier7Data.TeammateFighting())
+		{
+			// Your side of the table holds your teammate's board now: it is theirs (seen without opening it), not yours.
+			List<BoardMinion> mate = Tier7Data.ReadBoard();
+			if (mate.Count > 0 && (partnerBoard == null || partnerBoardSeen < combatStart || mate.Count > partnerBoard.Count))
+			{
+				partnerBoard = mate;
+				partnerBoardSeen = DateTime.Now;
+				string text3 = string.Join(", ", mate.ConvertAll((BoardMinion m) => m.Name + (m.Golden ? "*" : "")));
+				if (text3 != partnerBoardLog)
+				{
+					partnerBoardLog = text3;
+					Log.Debug("partner board (their fight): " + text3);
+				}
+			}
+			return;
+		}
 		List<Trinket> list3 = Tier7Data.ReadMyTrinkets();
 		if (list3.Count > 0)
 		{
