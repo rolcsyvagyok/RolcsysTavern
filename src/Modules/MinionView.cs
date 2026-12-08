@@ -61,14 +61,23 @@ public static class MinionView
 		Canvas.SetTop(image, -6.0);
 		RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
 		canvas.Children.Add(image);
+		if (m.Stealth)
+		{
+			Layer(canvas, "Minion/stealth.png");
+		}
 		Layer(canvas, m.Golden ? "Minion/border_premium.png" : "Minion/border.png");
 		if (m.Reborn)
 		{
 			Layer(canvas, "Minion/reborn.png");
 		}
+		if (m.Windfury)
+		{
+			Layer(canvas, "Minion/windfury.png");
+		}
 		if (m.Deathrattle)
 		{
-			Layer(canvas, "Minion/deathrattle.png");
+			// the Venomous vial / Poisonous drop takes the bottom middle
+			Layer(canvas, (m.Venomous || m.Poisonous) ? "Minion/deathrattle-side.png" : "Minion/deathrattle.png");
 		}
 		if (m.Rally)
 		{
@@ -272,9 +281,12 @@ public static class MinionView
 			{ "divineEmpowered", "Minion/divine-shield-empowered.png" },
 			{ "reborn", "Minion/reborn.png" },
 			{ "deathrattle", "Minion/deathrattle.png" },
+			{ "deathrattleSide", "Minion/deathrattle-side.png" },
 			{ "poisonous", "Minion/poisonous.png" },
 			{ "venomous", "Minion/venomous.png" },
-			{ "rally", "Minion/rally.png" }
+			{ "rally", "Minion/rally.png" },
+			{ "windfury", "Minion/windfury.png" },
+			{ "stealth", "Minion/stealth.png" }
 		};
 		for (int i = 1; i <= 7; i++)
 		{

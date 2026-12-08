@@ -62,11 +62,17 @@ namespace RolcsysBGHelper.App
 					return Render(300, 350, Reborn);
 				case "Minion/deathrattle.png":
 					return Render(300, 350, dc => Badge(dc, new Point(152, 300), Color.FromRgb(70, 52, 92), "☠"));
+				case "Minion/deathrattle-side.png":
+					// Deathrattle next to a Venomous / Poisonous minion's mark, which takes the bottom middle
+					return Render(300, 350, dc => Badge(dc, new Point(62, 176), Color.FromRgb(70, 52, 92), "☠"));
 				case "Minion/poisonous.png":
-					return Render(300, 350, dc => Badge(dc, new Point(62, 176), Color.FromRgb(46, 140, 52), "☣"));
+					return Render(300, 350, PoisonDrop);
 				case "Minion/venomous.png":
-					// On the frame's left edge: under the attack gem it was hidden, and purple read as Deathrattle.
-					return Render(300, 350, dc => Badge(dc, new Point(62, 176), Color.FromRgb(120, 170, 20), "☣"));
+					return Render(300, 350, Vial);
+				case "Minion/windfury.png":
+					return Render(300, 350, Windfury);
+				case "Minion/stealth.png":
+					return Render(300, 350, Stealth);
 				case "Minion/rally.png":
 					return Render(300, 350, dc => Badge(dc, new Point(196, 292), Color.FromRgb(170, 40, 36), "⚔"));
 			}
@@ -188,35 +194,133 @@ namespace RolcsysBGHelper.App
 				g.BezierTo(new Point(56, 40), new Point(96, 44), new Point(152, 28), true, true);
 			}
 			shield.Freeze();
-			var stone = new LinearGradientBrush(gold ? Color.FromRgb(214, 170, 70) : Color.FromRgb(150, 146, 140), gold ? Color.FromRgb(120, 80, 20) : Color.FromRgb(70, 68, 66), 90);
-			dc.DrawGeometry(stone, new Pen(new SolidColorBrush(Color.FromRgb(30, 26, 22)), 5), shield);
+			// The game's Taunt: a big stone shield behind the portrait with a metal rim and rivets.
+			dc.PushTransform(new TranslateTransform(2, 4));
+			dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)), null, shield);
+			dc.Pop();
+			var stone = new RadialGradientBrush(gold ? Color.FromRgb(236, 196, 100) : Color.FromRgb(176, 172, 164), gold ? Color.FromRgb(110, 70, 14) : Color.FromRgb(58, 56, 54))
+			{
+				GradientOrigin = new Point(0.5, 0.3), Center = new Point(0.5, 0.4), RadiusX = 0.7, RadiusY = 0.7
+			};
+			var join = new Pen(new SolidColorBrush(Color.FromRgb(24, 20, 16)), 15) { LineJoin = PenLineJoin.Round };
+			dc.DrawGeometry(null, join, shield);
+			dc.DrawGeometry(stone, new Pen(Metal(gold), 9) { LineJoin = PenLineJoin.Round }, shield);
+			foreach (var p in new[] { new Point(50, 64), new Point(254, 64), new Point(152, 38), new Point(56, 210), new Point(248, 210) })
+			{
+				dc.DrawEllipse(new RadialGradientBrush(Color.FromRgb(240, 236, 226), Color.FromRgb(90, 86, 80)) { GradientOrigin = new Point(0.3, 0.3) },
+					new Pen(new SolidColorBrush(Color.FromRgb(30, 26, 22)), 1.5), p, 5, 5);
+			}
 		}
 
+		private static Color Alpha(byte a, Color c) => Color.FromArgb(a, c.R, c.G, c.B);
+
+		/// <summary>The game's Divine Shield: a golden bubble over the whole minion, clear in the middle, bright at its edge.</summary>
 		private static void Divine(DrawingContext dc, bool empowered)
 		{
-			var center = new Point(164, 152);
-			Color edge = empowered ? Color.FromArgb(170, 150, 220, 255) : Color.FromArgb(160, 255, 214, 70);
-			var glow = new RadialGradientBrush(new GradientStopCollection
+			var c = new Point(164, 152);
+			Color tint = empowered ? Color.FromRgb(160, 220, 255) : Color.FromRgb(255, 210, 70);
+			dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection
 			{
-				new GradientStop(Color.FromArgb(0, 255, 230, 120), 0.0),
-				new GradientStop(Color.FromArgb(0, 255, 230, 120), 0.72),
-				new GradientStop(edge, 0.94),
-				new GradientStop(Color.FromArgb(0, edge.R, edge.G, edge.B), 1.0)
-			});
-			dc.DrawEllipse(glow, null, center, 122, 150);
-			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(230, 255, 240, 170)), 3), center, 110, 140);
+				new GradientStop(Alpha(0, tint), 0.82),
+				new GradientStop(Alpha(160, tint), 0.9),
+				new GradientStop(Alpha(0, tint), 1.0)
+			}), null, c, 132, 156);
+			dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection
+			{
+				new GradientStop(Alpha(15, tint), 0.0),
+				new GradientStop(Alpha(55, tint), 0.6),
+				new GradientStop(Alpha(150, tint), 0.9),
+				new GradientStop(Alpha(220, Lighter(tint)), 1.0)
+			}), new Pen(new SolidColorBrush(Alpha(240, Lighter(tint))), 3), c, 114, 142);
+			// light on the glass: a long shine top left, a small one bottom right
+			dc.PushTransform(new RotateTransform(-32, 108, 62));
+			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(220, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)), null, new Point(108, 62), 40, 13);
+			dc.Pop();
+			dc.PushTransform(new RotateTransform(-32, 232, 238));
+			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(170, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)), null, new Point(232, 238), 20, 7);
+			dc.Pop();
 			if (empowered)
 			{
-				dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(200, 180, 230, 255)), 2), center, 116, 146);
+				dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(210, 200, 240, 255)), 2.5), c, 122, 150);
 			}
 		}
 
+		/// <summary>Reborn: the game's ghostly blue glow, over the portrait and round the frame.</summary>
 		private static void Reborn(DrawingContext dc)
 		{
-			for (int i = 0; i < 4; i++)
+			Color teal = Color.FromRgb(90, 230, 255);
+			dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection
 			{
-				dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb((byte)(200 - i * 45), 120, 240, 255)), 4), Portrait, 98 + i * 4, 131 + i * 4);
+				new GradientStop(Alpha(0, teal), 0.76),
+				new GradientStop(Alpha(170, teal), 0.86),
+				new GradientStop(Alpha(0, teal), 1.0)
+			}), null, Portrait, 116, 150);
+			dc.DrawEllipse(new RadialGradientBrush(Alpha(35, teal), Alpha(120, teal)), null, Portrait, 87, 120);
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Alpha(230, Lighter(teal))), 3), Portrait, 96, 129);
+		}
+
+		/// <summary>Part of an ellipse round the portrait, from angle a0 to a1 (degrees, clockwise from the right).</summary>
+		private static void Arc(DrawingContext dc, Pen pen, double rx, double ry, double a0, double a1)
+		{
+			Point At(double a) => new Point(Portrait.X + rx * Math.Cos(a * Math.PI / 180), Portrait.Y + ry * Math.Sin(a * Math.PI / 180));
+			var g = new StreamGeometry();
+			using (var ctx = g.Open())
+			{
+				ctx.BeginFigure(At(a0), false, false);
+				ctx.ArcTo(At(a1), new Size(rx, ry), 0, a1 - a0 > 180, SweepDirection.Clockwise, true, true);
 			}
+			g.Freeze();
+			dc.DrawGeometry(null, pen, g);
+		}
+
+		/// <summary>Windfury: swirls of wind round both sides of the minion.</summary>
+		private static void Windfury(DrawingContext dc)
+		{
+			Pen P(byte a, double w) => new Pen(new SolidColorBrush(Color.FromArgb(a, 225, 245, 255)), w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+			foreach (double mid in new[] { 180.0, 0.0 })
+			{
+				Arc(dc, P(90, 12), 104, 137, mid - 38, mid + 30);
+				Arc(dc, P(220, 5), 104, 137, mid - 34, mid + 26);
+				Arc(dc, P(170, 4), 113, 146, mid - 18, mid + 40);
+				Arc(dc, P(140, 3), 98, 131, mid + 40, mid + 62);
+			}
+		}
+
+		/// <summary>Stealth: the portrait darkened behind a smoky haze, as the game hides the minion.</summary>
+		private static void Stealth(DrawingContext dc)
+		{
+			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(70, 60, 70, 90), Color.FromArgb(170, 20, 24, 36)), null, Portrait, 87, 120);
+			var fog = new RadialGradientBrush(Color.FromArgb(90, 190, 200, 220), Color.FromArgb(0, 190, 200, 220));
+			foreach (var (x, y, rx, ry) in new[] { (122.0, 110.0, 60.0, 22.0), (182.0, 176.0, 58.0, 20.0), (140.0, 236.0, 50.0, 16.0) })
+			{
+				dc.DrawEllipse(fog, null, new Point(x, y), rx, ry);
+			}
+		}
+
+		/// <summary>Poisonous: a green drop at the bottom of the portrait.</summary>
+		private static void PoisonDrop(DrawingContext dc)
+		{
+			dc.PushTransform(new ScaleTransform(0.55, 0.55, 152, 288));
+			Drop(dc, new Point(152, 288), Color.FromRgb(170, 255, 120), Color.FromRgb(20, 110, 30), false);
+			dc.Pop();
+		}
+
+		/// <summary>Venomous: the game's little glass vial of green venom at the bottom of the portrait.</summary>
+		private static void Vial(DrawingContext dc)
+		{
+			var bulb = new EllipseGeometry(new Point(152, 284), 17, 17);
+			var neck = new RectangleGeometry(new Rect(145, 249, 14, 30), 3, 3);
+			var glass = new CombinedGeometry(GeometryCombineMode.Union, bulb, neck);
+			var liquid = new CombinedGeometry(GeometryCombineMode.Intersect, glass, new RectangleGeometry(new Rect(120, 262, 64, 60)));
+			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(150, 120, 255, 90), Color.FromArgb(0, 120, 255, 90)), null, new Point(152, 278), 32, 36);
+			dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(120, 200, 230, 240)), new Pen(new SolidColorBrush(Color.FromRgb(24, 30, 28)), 4), glass);
+			dc.DrawGeometry(new RadialGradientBrush(Color.FromRgb(200, 255, 140), Color.FromRgb(40, 170, 40)) { GradientOrigin = new Point(0.4, 0.35) }, null, liquid);
+			dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), 1.5), glass);
+			dc.DrawRoundedRectangle(new LinearGradientBrush(Color.FromRgb(196, 140, 84), Color.FromRgb(110, 66, 30), 90),
+				new Pen(new SolidColorBrush(Color.FromRgb(40, 24, 12)), 2), new Rect(143, 241, 18, 11), 3, 3);
+			dc.PushTransform(new RotateTransform(-35, 143, 280));
+			dc.DrawEllipse(Brushes.White, null, new Point(143, 280), 3, 7);
+			dc.Pop();
 		}
 
 		private static void Badge(DrawingContext dc, Point center, Color color, string glyph)

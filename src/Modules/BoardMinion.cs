@@ -38,6 +38,10 @@ public class BoardMinion
 
 	public bool Rally;
 
+	public bool Windfury;
+
+	public bool Stealth;
+
 	public int DivineShield;
 
 	public List<DarkGift> Gifts = new List<DarkGift>();
@@ -67,6 +71,8 @@ public class BoardMinion
 		Poisonous = tag(363) > 0;
 		Venomous = tag(2853) > 0;
 		Rally = tag(4204) > 0;
+		Windfury = tag(189) > 0 || tag(1207) > 0;
+		Stealth = tag(191) > 0;
 		if (tag(12) > 0)
 		{
 			Golden = true;

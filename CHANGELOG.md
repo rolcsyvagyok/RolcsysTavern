@@ -4,7 +4,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 
 ## 2.6.56
 - Pointing at Card pool or Reconnect no longer lights up the Tracking switch, and a click between the buttons no longer switches Tracking.
-- Stats page and match history boards: Venomous and Poisonous minions now show their marker (a green ☣ on the left of the frame); it was hidden under the attack gem.
+- Stats page and match history boards: keywords now look like they do in the game. Divine Shield is a golden bubble over the whole minion (pale blue when empowered), Taunt a stone shield with a metal rim, Reborn a ghostly blue glow, Venomous a little green vial and Poisonous a green drop at the bottom of the portrait (they used to be hidden under the attack gem). New games also show Windfury (wind swirling round the minion) and Stealth (a smoky, darkened portrait).
 
 ## 2.6.55
 - The Discoveries menu is now called "Card pool": its button next to Tracking and Reconnect has a book icon and lights up gold like the menu's frame.

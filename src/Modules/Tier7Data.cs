@@ -992,7 +992,7 @@ public static class Tier7Data
 
 	public static string BoardJson(List<BoardMinion> board)
 	{
-		return "[" + string.Join(",", board.Select((BoardMinion m) => "{\"id\":" + Json.Str(m.CardId) + ",\"normalId\":" + Json.Str(m.NormalId) + ",\"dbf\":" + m.Dbf + ",\"name\":" + Json.Str(m.Name) + ",\"golden\":" + (m.Golden ? "true" : "false") + ",\"attack\":" + m.Attack + ",\"health\":" + m.Health + ",\"tier\":" + m.Tier + ",\"baseAttack\":" + m.BaseAttack + ",\"baseHealth\":" + m.BaseHealth + (m.Taunt ? ",\"taunt\":true" : "") + ((m.DivineShield > 0) ? (",\"divineShield\":" + m.DivineShield) : "") + (m.Reborn ? ",\"reborn\":true" : "") + (m.Deathrattle ? ",\"deathrattle\":true" : "") + (m.Poisonous ? ",\"poisonous\":true" : "") + (m.Venomous ? ",\"venomous\":true" : "") + (m.Rally ? ",\"rally\":true" : "") + ((m.Gifts != null && m.Gifts.Count > 0) ? (",\"gifts\":[" + string.Join(",", m.Gifts.Select((DarkGift g) => "{\"dbf\":" + g.Dbf + ",\"id\":" + Json.Str(g.CardId) + ",\"name\":" + Json.Str(g.Name) + ",\"text\":" + Json.Str(g.Text) + "}")) + "]") : "") + "}")) + "]";
+		return "[" + string.Join(",", board.Select((BoardMinion m) => "{\"id\":" + Json.Str(m.CardId) + ",\"normalId\":" + Json.Str(m.NormalId) + ",\"dbf\":" + m.Dbf + ",\"name\":" + Json.Str(m.Name) + ",\"golden\":" + (m.Golden ? "true" : "false") + ",\"attack\":" + m.Attack + ",\"health\":" + m.Health + ",\"tier\":" + m.Tier + ",\"baseAttack\":" + m.BaseAttack + ",\"baseHealth\":" + m.BaseHealth + (m.Taunt ? ",\"taunt\":true" : "") + ((m.DivineShield > 0) ? (",\"divineShield\":" + m.DivineShield) : "") + (m.Reborn ? ",\"reborn\":true" : "") + (m.Deathrattle ? ",\"deathrattle\":true" : "") + (m.Poisonous ? ",\"poisonous\":true" : "") + (m.Venomous ? ",\"venomous\":true" : "") + (m.Rally ? ",\"rally\":true" : "") + (m.Windfury ? ",\"windfury\":true" : "") + (m.Stealth ? ",\"stealth\":true" : "") + ((m.Gifts != null && m.Gifts.Count > 0) ? (",\"gifts\":[" + string.Join(",", m.Gifts.Select((DarkGift g) => "{\"dbf\":" + g.Dbf + ",\"id\":" + Json.Str(g.CardId) + ",\"name\":" + Json.Str(g.Name) + ",\"text\":" + Json.Str(g.Text) + "}")) + "]") : "") + "}")) + "]";
 	}
 
 	public static List<GameExtra> LoadExtras()
@@ -1141,6 +1141,8 @@ public static class Tier7Data
 				Poisonous = Flag(m, "poisonous"),
 				Venomous = Flag(m, "venomous"),
 				Rally = Flag(m, "rally"),
+				Windfury = Flag(m, "windfury"),
+				Stealth = Flag(m, "stealth"),
 				Gifts = ((m.TryGetValue("gifts", out value5) && value5 is object[] source2) ? (from x in source2.OfType<Dictionary<string, object>>()
 					select new DarkGift
 					{
