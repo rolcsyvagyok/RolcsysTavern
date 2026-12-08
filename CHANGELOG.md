@@ -4,6 +4,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 
 ## 2.6.56
 - Pointing at Card pool or Reconnect no longer lights up the Tracking switch, and a click between the buttons no longer switches Tracking.
+- Stats page and match history boards: Venomous and Poisonous minions now show their marker (a green ☣ on the left of the frame); it was hidden under the attack gem.
 
 ## 2.6.55
 - The Discoveries menu is now called "Card pool": its button next to Tracking and Reconnect has a book icon and lights up gold like the menu's frame.

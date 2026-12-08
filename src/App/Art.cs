@@ -63,9 +63,10 @@ namespace RolcsysBGHelper.App
 				case "Minion/deathrattle.png":
 					return Render(300, 350, dc => Badge(dc, new Point(152, 300), Color.FromRgb(70, 52, 92), "☠"));
 				case "Minion/poisonous.png":
-					return Render(300, 350, dc => Badge(dc, new Point(108, 292), Color.FromRgb(46, 140, 52), "☣"));
+					return Render(300, 350, dc => Badge(dc, new Point(62, 176), Color.FromRgb(46, 140, 52), "☣"));
 				case "Minion/venomous.png":
-					return Render(300, 350, dc => Badge(dc, new Point(108, 292), Color.FromRgb(120, 60, 160), "☣"));
+					// On the frame's left edge: under the attack gem it was hidden, and purple read as Deathrattle.
+					return Render(300, 350, dc => Badge(dc, new Point(62, 176), Color.FromRgb(120, 170, 20), "☣"));
 				case "Minion/rally.png":
 					return Render(300, 350, dc => Badge(dc, new Point(196, 292), Color.FromRgb(170, 40, 36), "⚔"));
 			}
