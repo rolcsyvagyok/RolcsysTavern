@@ -12,7 +12,7 @@
     <StartupObject>RolcsysBGHelper.App.Program</StartupObject>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>2.6.52</Version>
+    <Version>2.6.53</Version>
     <AssemblyVersion>2.4.0.0</AssemblyVersion>
     <FileVersion>2.4.0.0</FileVersion>
     <ApplicationIcon>src\Resources\app.ico</ApplicationIcon>
