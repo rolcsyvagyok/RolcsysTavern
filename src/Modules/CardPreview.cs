@@ -31,14 +31,17 @@ public static class CardPreview
 
 	private static FrameworkElement hoveredOver;
 
+	/// <summary>Width of one card in the preview (200; the Discoveries menu asks for bigger).</summary>
+	private static double size = 200.0;
+
 	/// <summary>Shows the card while the mouse is on the element.</summary>
-	public static void Attach(FrameworkElement element, string cardId)
+	public static void Attach(FrameworkElement element, string cardId, double width = 200.0)
 	{
 		if (element == null || string.IsNullOrEmpty(cardId))
 		{
 			return;
 		}
-		element.MouseEnter += delegate { Show(cardId, element); };
+		element.MouseEnter += delegate { Show(cardId, element, width); };
 		element.MouseLeave += delegate
 		{
 			if (hoveredOver == element)
@@ -70,7 +73,7 @@ public static class CardPreview
 		return RolcsysBGHelper.Game.CardDb.ById(g) != null ? g : null;
 	}
 
-	public static void Show(string cardId, FrameworkElement over)
+	public static void Show(string cardId, FrameworkElement over, double width = 200.0)
 	{
 		var picture = ArtCache.Card(cardId);
 		if (picture == null || over == null || PresentationSource.FromVisual(over) == null)
@@ -104,6 +107,8 @@ public static class CardPreview
 		}
 		hoveredId = cardId;
 		hoveredOver = over;
+		size = width;
+		normal.Width = golden.Width = width;
 		normal.Source = picture;
 		golden.Visibility = Visibility.Collapsed;
 		Place();
@@ -145,10 +150,11 @@ public static class CardPreview
 		{
 			var window = Core.OverlayWindow;
 			Rect r = hoveredOver.TransformToAncestor(Core.OverlayCanvas).TransformBounds(new Rect(0, 0, hoveredOver.ActualWidth, hoveredOver.ActualHeight));
-			double w = golden.Visibility == Visibility.Visible ? 404.0 : 200.0;
+			double w = golden.Visibility == Visibility.Visible ? size * 2.0 + 4.0 : size;
+			double h = size * 1.45;
 			bool left = r.Left + r.Width / 2.0 > window.ViewWidth / 2.0;
 			double x = left ? r.Left - w - 8.0 : r.Right + 8.0;
-			double y = Math.Max(0.0, Math.Min(window.ViewHeight - 290.0, r.Top + r.Height / 2.0 - 140.0));
+			double y = Math.Max(0.0, Math.Min(window.ViewHeight - h, r.Top + r.Height / 2.0 - h / 2.0));
 			Canvas.SetLeft(popup, Math.Max(0.0, x));
 			Canvas.SetTop(popup, y);
 		}

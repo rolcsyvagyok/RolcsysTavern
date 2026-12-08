@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.54
+- Discoveries: hover a card to see it big beside it, and its golden copy after a moment, like in the game's own minion pool.
+- Discoveries, Darkmoon prizes tab: playing Silas Darkmoon, the line under the tabs shows the turn, how many turns until the next prize (and on which turn), and how many prizes you got so far and the tier of the last ones offered.
+
 ## 2.6.53
 - New "Discoveries" menu: a big window over the game, laid out like its own minion pool, with tabs for Timewarps, Quests, Buddies, Trinkets and Darkmoon prizes. Groups on the left, tribe filters on the right, a search box, and the cards as the game draws them. Open and close it with the new Discoveries button next to Tracking and Reconnect. While it is open, the other panels step aside.
 - Timewarps shows what this lobby's Timewarp shops can offer. The other tabs show every card of that kind and name the heroes that get them (E.T.C. buddies, Silas Darkmoon prizes, Marin and Buttons trinkets, Sire Denathrius quests). Play one of those heroes and the menu opens on its tab.

@@ -51,6 +51,9 @@ public class DiscoveriesModule : Module
 
 		/// <summary>The group a card is listed under (left column and section headings), in display order.</summary>
 		public Func<Card, (int Order, string Name)> Group;
+
+		/// <summary>A live line for this tab (the Darkmoon prize timer), or null.</summary>
+		public Func<string> Status = () => null;
 	}
 
 	private static readonly Tab[] Tabs =
@@ -91,7 +94,8 @@ public class DiscoveriesModule : Module
 			ActiveTag = "DARKMOON_FAIRE_PRIZES_ACTIVE",
 			Givers = new[] { ("TB_BaconShop_HP_106", "Silas Darkmoon") },
 			Cards = () => Unique(CardDb.All.Where(c => c.DarkmoonPrizeTurn > 0)),
-			Group = c => (c.DarkmoonPrizeTurn, "Prize tier " + c.DarkmoonPrizeTurn)
+			Group = c => (c.DarkmoonPrizeTurn, "Prize tier " + c.DarkmoonPrizeTurn),
+			Status = DarkmoonStatus
 		}
 	};
 
@@ -279,6 +283,7 @@ public class DiscoveriesModule : Module
 		if (root != null && root.Visibility != Visibility.Collapsed)
 		{
 			root.Visibility = Visibility.Collapsed;
+			CardPreview.Hide();
 			if (Core.OverlayWindow?.Typing == true)
 			{
 				Core.OverlayWindow.EndTyping();
@@ -314,7 +319,8 @@ public class DiscoveriesModule : Module
 		Canvas.SetLeft(root, Math.Round((width - root.Width) / 2.0));
 		Canvas.SetTop(root, Math.Round(height * 0.06));
 		var tab = Tabs[CurrentTab];
-		string key = CurrentTab + "|" + groupFilter + "|" + tribeFilter + "|" + searchQuery + "|" + string.Join(",", LobbyTribes.Seen.OrderBy(t => t)) + "|" + game.IsBattlegroundsDuosMatch + "|" + CardDb.Count;
+		string status = tab.Status();
+		string key = CurrentTab + "|" + groupFilter + "|" + tribeFilter + "|" + searchQuery + "|" + string.Join(",", LobbyTribes.Seen.OrderBy(t => t)) + "|" + game.IsBattlegroundsDuosMatch + "|" + CardDb.Count + "|" + status;
 		if (key != shownKey)
 		{
 			shownKey = key;
@@ -340,7 +346,12 @@ public class DiscoveriesModule : Module
 			: myGiver != null ? $"Your hero ({myGiver}) gets these"
 			: active ? "In this game"
 			: "Not in this season's shop, but these heroes get them: " + string.Join(", ", tab.Givers.Select(g => g.Hero));
-		seasonNote.Foreground = myGiver != null ? Theme.Gold : Theme.Muted;
+		string status = tab.Status();
+		if (status != null)
+		{
+			seasonNote.Text = status;
+		}
+		seasonNote.Foreground = myGiver != null || status != null ? Theme.Gold : Theme.Muted;
 
 		// Left: the tab's groups. Right: the tribes its cards have.
 		var groups = cards.Select(tab.Group).Distinct().OrderBy(g => g.Order).ToList();
@@ -390,6 +401,31 @@ public class DiscoveriesModule : Module
 		scroller.Content = list;
 		scroller.ScrollToVerticalOffset(0.0);
 		Log.Debug($"discoveries: {tab.Label}, {shown.Count}/{cards.Count} cards, {(DateTime.Now - started).TotalMilliseconds:0} ms");
+	}
+
+	/// <summary>
+	/// With Silas Darkmoon ("Prize Wall"): "Turn 6 · next prize in 2 turns (turn 8) · prizes so far: 1, last from tier 1".
+	/// The hero power counts the turns left in script data 1, as every "(N turns left!)" hero power does (seen on
+	/// Marin's and others in the owner's logs). Prizes are the Darkmoon prize cards we were offered: the ones in hand,
+	/// play or graveyard were taken. Null when our hero has no prize timer.
+	/// </summary>
+	private static string DarkmoonStatus()
+	{
+		var game = Core.Game;
+		int me = game.Player.Id;
+		var mine = game.Entities.Values.Where(e => e.Controller == me && e.CardId != null).ToList();
+		var wall = mine.FirstOrDefault(e => e.IsInPlay && e.CardId == "TB_BaconShop_HP_106");
+		if (wall == null)
+		{
+			return null;
+		}
+		int turn = Math.Max(1, game.GetTurnNumber());
+		int left = wall.GetTag(HearthDb.Enums.GameTag.TAG_SCRIPT_DATA_NUM_1);
+		string next = left <= 0 ? "prize this turn" : left == 1 ? "next prize next turn" : $"next prize in {left} turns (turn {turn + left})";
+		var offered = mine.Select(e => (Entity: e, Card: CardDb.ById(e.CardId))).Where(x => x.Card != null && x.Card.DarkmoonPrizeTurn > 0).ToList();
+		int taken = offered.Count(x => x.Entity.Zone == HearthDb.Enums.Zone.HAND || x.Entity.Zone == HearthDb.Enums.Zone.PLAY || x.Entity.Zone == HearthDb.Enums.Zone.GRAVEYARD);
+		string sofar = offered.Count == 0 ? "no prizes yet" : $"prizes so far: {taken}, last offered from tier {offered.Max(x => x.Card.DarkmoonPrizeTurn)}";
+		return $"Turn {turn}  ·  {next}  ·  {sofar}";
 	}
 
 	/// <summary>The card ids of our hero powers in play (Duos and some heroes have two).</summary>
@@ -516,7 +552,9 @@ public class DiscoveriesModule : Module
 				name.Visibility = Visibility.Collapsed;
 			}
 		}
-		grid.ToolTip = card.Name + (string.IsNullOrEmpty(card.Text) ? "" : "\n" + AnomalyModule.Clean(card.Text));
+		// Hovered: the card big beside it (and its golden copy after a moment), as in the game's own minion pool.
+		grid.Background = Brushes.Transparent;
+		CardPreview.Attach(grid, card.Id, Math.Round(Core.OverlayWindow.ViewHeight * 0.3));
 		return grid;
 	}
 }
