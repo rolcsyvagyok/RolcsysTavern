@@ -94,6 +94,9 @@ public class Settings
 	/// <summary>The Timewarp pool tab: 0 = Minor (tier 3), 1 = Major (tier 5).</summary>
 	public int timewarpTab;
 
+	/// <summary>The Timewarp pool is unfolded (clicking its title bar folds it to one line). Starts folded.</summary>
+	public bool timewarpOpen;
+
 	public double timewarpLeft = -1.0;
 
 	public double timewarpTop = -1.0;

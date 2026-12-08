@@ -1153,11 +1153,11 @@ public class MinionTiersModule : Module
 		return b;
 	}
 
-	private static readonly Brush RowBack = Theme.Frozen(Color.FromRgb(24, 26, 29));
+	internal static readonly Brush RowBack = Theme.Frozen(Color.FromRgb(24, 26, 29));
 
-	private static readonly Brush ArtMask = MakeArtMask();
+	internal static readonly Brush ArtMask = MakeArtMask();
 
-	private static readonly Brush NameShade = MakeNameShade();
+	internal static readonly Brush NameShade = MakeNameShade();
 
 	private static Brush MakeArtMask()
 	{
