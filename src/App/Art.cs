@@ -300,7 +300,7 @@ namespace RolcsysBGHelper.App
 		/// <summary>Poisonous: a green drop at the bottom of the portrait.</summary>
 		private static void PoisonDrop(DrawingContext dc)
 		{
-			dc.PushTransform(new ScaleTransform(0.55, 0.55, 152, 288));
+			dc.PushTransform(new ScaleTransform(0.85, 0.85, 152, 300));
 			Drop(dc, new Point(152, 288), Color.FromRgb(170, 255, 120), Color.FromRgb(20, 110, 30), false);
 			dc.Pop();
 		}
@@ -308,6 +308,8 @@ namespace RolcsysBGHelper.App
 		/// <summary>Venomous: the game's little glass vial of green venom at the bottom of the portrait.</summary>
 		private static void Vial(DrawingContext dc)
 		{
+			// as big as in the game next to the stat gems; its foot stays at the gems' bottom
+			dc.PushTransform(new ScaleTransform(1.5, 1.5, 152, 300));
 			var bulb = new EllipseGeometry(new Point(152, 284), 17, 17);
 			var neck = new RectangleGeometry(new Rect(145, 249, 14, 30), 3, 3);
 			var glass = new CombinedGeometry(GeometryCombineMode.Union, bulb, neck);
@@ -320,6 +322,7 @@ namespace RolcsysBGHelper.App
 				new Pen(new SolidColorBrush(Color.FromRgb(40, 24, 12)), 2), new Rect(143, 241, 18, 11), 3, 3);
 			dc.PushTransform(new RotateTransform(-35, 143, 280));
 			dc.DrawEllipse(Brushes.White, null, new Point(143, 280), 3, 7);
+			dc.Pop();
 			dc.Pop();
 		}
 
