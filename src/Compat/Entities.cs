@@ -138,6 +138,9 @@ namespace Hearthstone_Deck_Tracker.Hearthstone
 
 		public bool IsDuosExclusive { get; set; }
 
+		/// <summary>A Timewarp (Chronum) shop card (cards.json battlegroundsTimewarpCard).</summary>
+		public bool IsTimewarp { get; set; }
+
 		/// <summary>Tribes a neutral minion comes with: it is only in the pool when one of them is in the lobby.</summary>
 		public string[] AssociatedRaces { get; set; } = new string[0];
 

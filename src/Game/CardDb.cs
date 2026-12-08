@@ -112,6 +112,7 @@ namespace RolcsysBGHelper.Game
 					IsBaconPoolMinion = item.TryGetValue("isBattlegroundsPoolMinion", out var p) && p is bool b && b,
 					IsBaconPoolSpell = item.TryGetValue("isBattlegroundsPoolSpell", out var ps) && ps is bool bs && bs,
 					IsDuosExclusive = item.TryGetValue("isBattlegroundsDuosExclusive", out var pd) && pd is bool bd && bd,
+					IsTimewarp = Int(item, "battlegroundsTimewarpCard") > 0,
 					AssociatedRaces = (item.TryGetValue("battlegroundsAssociatedRaces", out var ar) && ar is object[] assoc) ? assoc.OfType<string>().ToArray() : new string[0],
 					BattlegroundsArmorTier = Int(item, "battlegroundsArmorTier")
 				};

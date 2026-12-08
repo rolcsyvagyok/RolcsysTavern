@@ -85,6 +85,18 @@ public class Settings
 
 	public int scamLayout;
 
+	/// <summary>The "Timewarp pool" panel: the Timewarped minions this lobby's Timewarp shop can offer. Off by default (a new panel should not cover anything until asked for).</summary>
+	public bool showTimewarpPool;
+
+	/// <summary>The Timewarp pool tab: 0 = Minor (tier 3), 1 = Major (tier 5).</summary>
+	public int timewarpTab;
+
+	public double timewarpLeft = -1.0;
+
+	public double timewarpTop = -1.0;
+
+	public double timewarpScale = 1.0;
+
 	/// <summary>Layout version of the Counters panel (1: beside the hero power by default).</summary>
 	public int countersLayout;
 

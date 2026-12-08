@@ -264,6 +264,7 @@ namespace RolcsysBGHelper.App
 			OverlayRow(shop, "", "Anomaly", "The lobby's anomaly at the end of the tribe strip; hover it for the card.", s.showAnomaly, v => s.showAnomaly = v, s.anomalyScale, 0.6, 2.0, v => s.anomalyScale = v,
 				Chip("Banner at the start of a game", s.anomalyBanner, on => { s.anomalyBanner = on; BGCompanion.Settings.Save(); }));
 			OverlayRow(shop, "", "Scam", "Minions in this lobby that destroy what they hit (Venomous, Poisonous, Leeroy...), by tier. Tabs for Spell power (Tavern spells give more) and Economy (gold, refreshes, discounts) minions too.", s.showScam, v => s.showScam = v, s.scamScale, 0.5, 2.5, v => s.scamScale = v);
+			OverlayRow(shop, "", "Timewarp pool", "The Timewarped minions this lobby's Timewarp shop can offer, Minor (tier 3) and Major (tier 5), by tribe. Hover one to see the card.", s.showTimewarpPool, v => s.showTimewarpPool = v, s.timewarpScale, 0.5, 2.5, v => s.timewarpScale = v);
 			OverlayRow(shop, "", "Counters", "Blood Gem size, tavern spell power, free refreshes, gold next turn, Elemental and Pirate buffs. Only the ones in play show.", s.showCounters, v => s.showCounters = v, s.countersScale, 0.5, 2.5, v => s.countersScale = v);
 			OverlayRow(shop, "", "Top compositions", "The top comps with their key minions (from HSReplay.net's comp guides). Edit the list, or share it with a friend.", s.showCompsPanel, v => s.showCompsPanel = v, s.compsScale, 0.5, 2.0, v => s.compsScale = v,
 				CompsButtons());

@@ -564,6 +564,8 @@ public class OverlayMenu
 	internal static void ResetPositions()
 	{
 		Settings.Instance.scamLeft = Settings.Instance.scamTop = -1.0;
+		Settings.Instance.timewarpLeft = Settings.Instance.timewarpTop = -1.0;
+		Settings.Instance.timewarpScale = 1.0;
 		Settings.Instance.countersLeft = Settings.Instance.countersTop = -1.0;
 		Settings.Instance.scamScale = Settings.Instance.countersScale = Settings.Instance.anomalyScale = Settings.Instance.menuScale = 1.0;
 		Settings instance = Settings.Instance;

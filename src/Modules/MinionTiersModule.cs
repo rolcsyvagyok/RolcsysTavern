@@ -981,7 +981,7 @@ public class MinionTiersModule : Module
 		};
 	}
 
-	private static string Plural(string label) => label.EndsWith("s", StringComparison.Ordinal) ? label : label + "s";
+	internal static string Plural(string label) => label.EndsWith("s", StringComparison.Ordinal) ? label : label + "s";
 
 	/// <summary>Keywords of a card, from the bold words in its text (so new ones like Rally show up by themselves).</summary>
 	private static IEnumerable<string> Keywords(Card card)
@@ -1263,7 +1263,7 @@ public class MinionTiersModule : Module
 		previewBox.Visibility = Visibility.Visible;
 	}
 
-	private static string TribeLabel(string tribe)
+	internal static string TribeLabel(string tribe)
 	{
 		if (TribesStrip.Tribes.TryGetValue(tribe, out var info))
 		{
