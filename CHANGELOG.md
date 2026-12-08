@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.55
+- Discoveries, Types column: this lobby's tribes come first; the other tribes are listed under "Not in this lobby".
+
 ## 2.6.54
 - Discoveries: hover a card to see it big beside it, and its golden copy after a moment, like in the game's own minion pool.
 - Discoveries, Darkmoon prizes tab: playing Silas Darkmoon, the line under the tabs shows the turn, how many turns until the next prize (and on which turn), and how many prizes you got so far and the tier of the last ones offered.

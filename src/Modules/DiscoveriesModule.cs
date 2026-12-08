@@ -372,9 +372,22 @@ public class DiscoveriesModule : Module
 			tribeFilter = null;
 		}
 		tribeColumn.Children.Clear();
-		foreach (string t in tribes)
+		// This lobby's tribes first ("All" counts as one), then the rest under their own heading.
+		var lobby = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase) { "ALL" };
+		var inLobby = tribes.Where(lobby.Contains).ToList();
+		var others = tribes.Where(t => !lobby.Contains(t)).ToList();
+		foreach (string t in inLobby)
 		{
 			tribeColumn.Children.Add(TribeButton(t));
+		}
+		if (others.Count > 0)
+		{
+			// As wide as the column, so the WrapPanel starts a new row under it.
+			tribeColumn.Children.Add(new TextBlock { Text = inLobby.Count > 0 ? "Not in this lobby" : "None in this lobby", Width = 154.0, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Theme.Muted, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, inLobby.Count > 0 ? 8.0 : 0, 0, 6.0) });
+			foreach (string t in others)
+			{
+				tribeColumn.Children.Add(TribeButton(t));
+			}
 		}
 		if (tribes.Count == 0)
 		{
