@@ -85,8 +85,11 @@ public class Settings
 
 	public int scamLayout;
 
-	/// <summary>The "Timewarp pool" panel: the Timewarped minions this lobby's Timewarp shop can offer. Off by default (a new panel should not cover anything until asked for).</summary>
-	public bool showTimewarpPool;
+	/// <summary>The "Timewarp pool" panel: the Timewarped minions this lobby's Timewarp shop can offer.</summary>
+	public bool showTimewarpPool = true;
+
+	/// <summary>1: the Timewarp pool was switched on once for everyone (2.6.51; 2.6.50 had it off by default).</summary>
+	public int timewarpLayout;
 
 	/// <summary>The Timewarp pool tab: 0 = Minor (tier 3), 1 = Major (tier 5).</summary>
 	public int timewarpTab;
@@ -346,6 +349,8 @@ public class Settings
 		if (!File.Exists(FilePath))
 		{
 			Log.Core.Info("No settings file yet, using defaults");
+			// Already on by default: the one-time switch-on below must not undo a new user's "off" later.
+			Instance.timewarpLayout = 1;
 			return;
 		}
 		try
@@ -365,6 +370,11 @@ public class Settings
 			{
 				_settings.countersLeft = _settings.countersTop = -1.0;
 				_settings.countersLayout = 1;
+			}
+			if (_settings.timewarpLayout < 1)
+			{
+				_settings.timewarpLayout = 1;
+				_settings.showTimewarpPool = true;
 			}
 			if (_settings.scamLayout < 1)
 			{

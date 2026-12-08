@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.51
+- The Timewarp pool panel is now on by default, and this update switches it on once for everyone. Turn it off with its ✕ or in the ⚙ menu.
+
 ## 2.6.50
 - New "Timewarp pool" panel: the Timewarped minions this lobby's Timewarp shop can offer, with Minor (tier 3) and Major (tier 5) tabs, grouped by tribe. Hover one to see the card. Off at first: switch it on in the ⚙ menu or in Settings > Overlays, and move or resize it in Move & resize like the other panels.
 
