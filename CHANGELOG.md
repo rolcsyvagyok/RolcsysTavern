@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.53
+- Timewarp pool: now sits right under the comps panel and is just as wide (moved once back to this spot). Every game starts with it folded; click its title to open it.
+
 ## 2.6.52
 - Timewarp pool: now sits on the right, just under the minion tier buttons (moved once back to this spot). While it is open, panels it covers step aside, like they do for the minion list.
 

@@ -17,7 +17,7 @@ namespace BGCompanion;
 /// <summary>
 /// "Timewarp pool" panel: the Timewarped minions this lobby's Timewarp (Chronum) shop can offer, Minor (tier 3) and
 /// Major (tier 5) tabs, grouped by tribe like the minion list, with a search box. Clicking the title bar folds it to
-/// one line (it starts folded). Built like the Scam panel.
+/// one line (every game starts folded). Built like the Scam panel.
 /// </summary>
 public class TimewarpPoolModule : Module
 {
@@ -42,6 +42,8 @@ public class TimewarpPoolModule : Module
 	private readonly ScaleTransform scale = new ScaleTransform(1.0, 1.0);
 
 	private string shownKey;
+
+	private DateTime shownGame;
 
 	private bool dragging;
 
@@ -99,7 +101,8 @@ public class TimewarpPoolModule : Module
 		var headerRight = new StackPanel { Orientation = Orientation.Horizontal };
 		headerRight.Children.Add(chevron);
 		headerRight.Children.Add(Hiding.HeaderButton(OverlayName, () => OnHide()));
-		FrameworkElement frame = Theme.Frame("Timewarp pool", body, out header, headerRight, 210.0);
+		// As wide as the comps panel it sits under.
+		FrameworkElement frame = Theme.Frame("Timewarp pool", body, out header, headerRight, 260.0);
 		header.ToolTip = "Timewarped minions this lobby's Timewarp shop can offer. Click to open or fold; hover a minion to see it.";
 		header.Cursor = Cursors.Hand;
 		root = new Border { Background = Brushes.Transparent, Child = frame, LayoutTransform = scale, Visibility = Visibility.Collapsed };
@@ -234,6 +237,18 @@ public class TimewarpPoolModule : Module
 			OnHide();
 			return;
 		}
+		// Every game starts folded (the owner's call); opening it lasts until the game ends.
+		if (game.StartTime != shownGame)
+		{
+			shownGame = game.StartTime;
+			if (Settings.Instance.timewarpOpen)
+			{
+				Settings.Instance.timewarpOpen = false;
+				Settings.Save();
+			}
+			searchBox.Text = "";
+			ShowOpen();
+		}
 		double wanted = Math.Max(0.5, Math.Min(2.5, Settings.Instance.timewarpScale));
 		if (Math.Abs(scale.ScaleX - wanted) > 0.001)
 		{
@@ -334,16 +349,16 @@ public class TimewarpPoolModule : Module
 		return row;
 	}
 
-	/// <summary>Its own spot unless moved: right under the minion tier buttons, lined up with their right end (top right if they are off).</summary>
+	/// <summary>Its own spot unless moved: right under the comps panel, same left edge (top right if the comps are off).</summary>
 	private void Position()
 	{
 		var s = Settings.Instance;
 		double height = Core.OverlayWindow.ViewHeight;
 		double width = Core.OverlayWindow.ViewWidth;
-		double w = root.ActualWidth > 0 ? root.ActualWidth : 212.0 * scale.ScaleX;
-		Rect bar = OverlayLayout.BoundsOf(MinionTiersModule.Bar);
-		double left = bar.IsEmpty ? width - w - height * 0.03 : bar.Right - w;
-		double top = bar.IsEmpty ? height * 0.08 : bar.Bottom + 6.0;
+		double w = root.ActualWidth > 0 ? root.ActualWidth : 262.0 * scale.ScaleX;
+		Rect comps = OverlayLayout.BoundsOf(CompsPanel.Root);
+		double left = comps.IsEmpty ? width - w - height * 0.03 : comps.Left;
+		double top = comps.IsEmpty ? height * 0.12 : Math.Min(height - 40.0, comps.Bottom + 8.0);
 		Canvas.SetLeft(root, s.timewarpLeft >= 0.0 ? s.timewarpLeft : Math.Max(0.0, Math.Min(width - w, left)));
 		Canvas.SetTop(root, s.timewarpTop >= 0.0 ? s.timewarpTop : top);
 	}

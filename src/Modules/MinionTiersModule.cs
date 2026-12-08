@@ -48,9 +48,6 @@ public class MinionTiersModule : Module
 
 	private Border tierPlate;
 
-	/// <summary>The tier buttons (the Timewarp pool sits under them by default).</summary>
-	internal static FrameworkElement Bar;
-
 	/// <summary>The whole panel (the Timewarp pool never fades it out).</summary>
 	internal static FrameworkElement Root;
 
@@ -200,7 +197,7 @@ public class MinionTiersModule : Module
 			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
 		};
 		stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left };
-		var barPlate = Bar = tierPlate = new Border
+		var barPlate = tierPlate = new Border
 		{
 			Child = bar,
 			Background = Theme.Body,
