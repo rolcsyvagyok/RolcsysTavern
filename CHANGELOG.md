@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.48
+- Reconnect works again. Hearthstone moved its game servers to a new port on 8 December, so Reconnect blocked nothing and the fight went on. It now blocks the game server itself, whatever port it uses. Battle.net stays connected.
+
 ## 2.6.47
 - The comps panel only follows your board in the shop. During a fight (also your Duos teammate's) the comp shown no longer jumps around.
 - Duos fight results on the stats page are right now: a fight where nobody took damage was often saved as a win (or a loss), because the hero on each side changes when the teammates' boards come in. Fights with no damage now count as ties.
