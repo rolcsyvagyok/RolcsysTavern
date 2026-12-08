@@ -148,8 +148,6 @@ public class TribesStrip
 
 	private static readonly Dictionary<string, ImageBrush> brushes = new Dictionary<string, ImageBrush>();
 
-	private static MethodInfo getAvailableRaces;
-
 	public static string IconFolder => System.IO.Path.Combine(Settings.Folder, "TribeIcons");
 
 	private static bool IsAberration(string race)
@@ -849,23 +847,11 @@ public class TribesStrip
 
 	private static List<string> ReadLobbyTribes()
 	{
+		// Our own list (memory, else minions seen), the same one the stop condition in Update waits on:
+		// HDT's GetAvailableRaces could still be partial when ours completed, and the strip then stopped reading.
 		try
 		{
-			if (getAvailableRaces == null)
-			{
-				getAvailableRaces = typeof(Core).Assembly.GetType("Hearthstone_Deck_Tracker.Hearthstone.BattlegroundsUtils")?.GetMethods(BindingFlags.Static | BindingFlags.Public).FirstOrDefault((MethodInfo m) => m.Name == "GetAvailableRaces" && m.GetParameters().Length == 0);
-				if (getAvailableRaces == null)
-				{
-					Log.Tribes.Warn("HDT's BattlegroundsUtils.GetAvailableRaces not found");
-					return null;
-				}
-			}
-			if (!(getAvailableRaces.Invoke(null, null) is IEnumerable source))
-			{
-				return null;
-			}
-			List<string?> source2 = (from object r in source
-				select r.ToString()).ToList();
+			List<string> source2 = RolcsysBGHelper.Game.LobbyTribes.Seen.ToList();
 			List<string> list = source2.Select(Normalize).Where(Tribes.ContainsKey).Distinct()
 				.ToList();
 			List<string> list2 = source2.Where((string r) => !Tribes.ContainsKey(Normalize(r))).ToList();

@@ -133,12 +133,7 @@ namespace RolcsysBGHelper.Game
 					Save(begin, end, hid, place, before, after, wasDuos, friendly, player);
 					if (after > 0)
 					{
-						Core.Game.BattlegroundsRatingInfo = new Hearthstone_Deck_Tracker.Hearthstone.RatingInfo
-						{
-							Rating = wasDuos ? Core.Game.BattlegroundsRatingInfo?.Rating ?? 0 : after,
-							DuosRating = wasDuos ? after : Core.Game.BattlegroundsRatingInfo?.DuosRating ?? 0
-						};
-						Core.Game.BattlegroundsRatingInfoCachedAt = DateTime.Now;
+						CacheRating(after, wasDuos);
 					}
 				});
 				if (after > 0 && after != before)
@@ -154,11 +149,25 @@ namespace RolcsysBGHelper.Game
 					int now = wasDuos ? duo : solo;
 					if (now > 0 && now != before)
 					{
-						dispatcher.Invoke(() => SetRatingAfter(begin, now));
+						dispatcher.Invoke(() =>
+						{
+							SetRatingAfter(begin, now);
+							CacheRating(now, wasDuos); // else the session panel's Current keeps the rating from before
+						});
 						return;
 					}
 				}
 			});
+		}
+
+		private static void CacheRating(int rating, bool duos)
+		{
+			Core.Game.BattlegroundsRatingInfo = new Hearthstone_Deck_Tracker.Hearthstone.RatingInfo
+			{
+				Rating = duos ? Core.Game.BattlegroundsRatingInfo?.Rating ?? 0 : rating,
+				DuosRating = duos ? rating : Core.Game.BattlegroundsRatingInfo?.DuosRating ?? 0
+			};
+			Core.Game.BattlegroundsRatingInfoCachedAt = DateTime.Now;
 		}
 
 		private static void SetRatingAfter(DateTime start, int after)

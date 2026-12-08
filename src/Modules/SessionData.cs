@@ -133,7 +133,7 @@ public class SessionData
 			num3 = num4;
 		}
 		bool known = item.HasValue || sessionGames.Count > 0 || num3 > 0;
-		string text = string.Format("{0}|{1}|{2}|{3}|{4}|{5}", duos, num4, num3, known, RolcsysBGHelper.Game.GameRecorder.WaitingForRating, string.Join(",", sessionGames.Select((SessionGame g) => g.Start.Ticks + ":" + g.HeroName)));
+		string text = string.Format("{0}|{1}|{2}|{3}|{4}|{5}", duos, num4, num3, known, RolcsysBGHelper.Game.GameRecorder.WaitingForRating, string.Join(",", sessionGames.Select((SessionGame g) => g.Start.Ticks + ":" + g.HeroName + ":" + g.RatingAfter)));
 		bool num5 = text != Signature;
 		if (num5)
 		{

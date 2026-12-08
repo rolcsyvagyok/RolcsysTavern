@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Hearthstone_Deck_Tracker.API;
@@ -62,13 +63,87 @@ public class ScamModule : Module
 	}
 
 	/// <summary>This game's scam minions (the panel's list), by tier then name. While Track is on, the comps panel lists them under "My minions" too.</summary>
-	public static List<Card> InLobby()
+	public static List<Card> InLobby() => InLobby(IsScam);
+
+	/// <summary>Minions that make Tavern spells give more ("Your Tavern spells give an extra +1/+1"), and Squirky.</summary>
+	public static bool IsSpellPower(Card card)
+	{
+		string text = Regex.Replace(card.Text ?? "", "<[^>]+>", "");
+		return Regex.IsMatch(text, @"spells\s+give\s+an\s+extra", RegexOptions.IgnoreCase) || card.Name == "Squirky";
+	}
+
+	/// <summary>Economy minions the text rule catches but that are too weak to list (the owner's call).</summary>
+	private static readonly HashSet<string> WeakEconomy = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Ambitious Cannoneer", "Wanderer Cho" };
+
+	/// <summary>Gold and shop economy: gain Gold, max Gold, free / Health-paid Refreshes, cost reductions, sells for Gold, Tavern Coins, free Passes (Duos), free / cheap Bounties (Sky Admiral Rogers...). Not stat-only "after you spend N Gold" triggers.</summary>
+	public static bool IsEconomy(Card card)
+	{
+		if (WeakEconomy.Contains(card.Name))
+		{
+			return false;
+		}
+		string text = Regex.Replace(card.Text ?? "", "<[^>]+>", "");
+		return Regex.IsMatch(text, @"\bgains?\s+\d+\s+Gold|maximum\s+Gold|free\s+Refresh|instead\s+of\s+Gold|reduce\s+the\s+cost|costs?\s+\(\d+\)\s+less|sells\s+for\s+\d+\s+Gold|Tavern\s+Coin|Pass\s+each\s+turn\s+is\s+free|get\s+a\s+random\s+Bounty|Bounties\s+that\s+cost", RegexOptions.IgnoreCase);
+	}
+
+	private static readonly (string Label, Func<Card, bool> Pick, string Empty)[] TabDefs =
+	{
+		("Scam", IsScam, "No scam minions in this lobby."),
+		("Spell power", IsSpellPower, "No spell power minions in this lobby."),
+		("Economy", IsEconomy, "No economy minions in this lobby.")
+	};
+
+	private static int CurrentTab => Math.Max(0, Math.Min(TabDefs.Length - 1, Settings.Instance.scamTab));
+
+	private static List<Card> InLobby(Func<Card, bool> pick)
 	{
 		var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
 		bool duos = Core.Game?.IsBattlegroundsDuosMatch ?? false;
 		return CardDb.All.Where(c => c.IsBaconPoolMinion && c.TechLevel > 0 && (duos || !c.IsDuosExclusive)
-			&& MinionTiersModule.InLobby(c, tribes, LobbyTribes.Complete) && IsScam(c))
+			&& MinionTiersModule.InLobby(c, tribes, LobbyTribes.Complete) && pick(c))
 			.OrderBy(c => c.TechLevel).ThenBy(c => c.Name).ToList();
+	}
+
+	private FrameworkElement track;
+
+	private readonly List<Action> paintTabs = new List<Action>();
+
+	/// <summary>Scam | Spell power | Economy: acts on mouse-down like Track (mouse-up was sometimes lost over the game).</summary>
+	private FrameworkElement Tabs()
+	{
+		var row = new UniformGrid { Rows = 1, Margin = new Thickness(4.0, 6.0, 4.0, 0) };
+		for (int i = 0; i < TabDefs.Length; i++)
+		{
+			row.Children.Add(Tab(TabDefs[i].Label, i));
+		}
+		return row;
+	}
+
+	private FrameworkElement Tab(string text, int index)
+	{
+		var label = new TextBlock { Text = text, FontFamily = Theme.Ui, FontSize = 11.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+		var tab = new Border { Child = label, CornerRadius = new CornerRadius(4.0), Padding = new Thickness(4.0, 2.0, 4.0, 3.0), Margin = new Thickness(2.0, 0, 2.0, 0), Cursor = Cursors.Hand };
+		void Paint()
+		{
+			bool on = CurrentTab == index;
+			tab.Background = on ? Theme.Gold : Theme.Row;
+			label.Foreground = on ? Theme.OnAccent : Theme.Text;
+		}
+		paintTabs.Add(Paint);
+		Paint();
+		tab.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
+		{
+			e.Handled = true;
+			if (CurrentTab == index)
+			{
+				return;
+			}
+			Settings.Instance.scamTab = index;
+			Settings.Save();
+			paintTabs.ForEach(p => p());
+			shownKey = null;
+		};
+		return tab;
 	}
 
 	protected override void OnStart()
@@ -78,10 +153,15 @@ public class ScamModule : Module
 		Grid hide = Hiding.HeaderButton(OverlayName, () => OnHide());
 		// "Track" next to the ✕: these minions get the shop tags' gold star in Bob's shop.
 		var headerRight = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-		headerRight.Children.Add(TrackButton());
+		track = TrackButton();
+		headerRight.Children.Add(track);
 		headerRight.Children.Add(hide);
-		FrameworkElement frame = Theme.Frame("Scam", list, out header, headerRight, 250.0);
-		header.ToolTip = "Minions in this lobby that destroy what they hit (Venomous, Poisonous, Leeroy...). Drag to move, scroll to resize in Move & resize mode.";
+		paintTabs.Clear();
+		var body = new StackPanel();
+		body.Children.Add(Tabs());
+		body.Children.Add(list);
+		FrameworkElement frame = Theme.Frame("Scam", body, out header, headerRight, 250.0);
+		header.ToolTip = "Scam: minions in this lobby that destroy what they hit (Venomous, Poisonous, Leeroy...). Spell power: minions that make Tavern spells give more. Economy: gold, refreshes and discounts. Drag to move, scroll to resize in Move & resize mode.";
 		root = new Border { Background = Brushes.Transparent, Child = frame, LayoutTransform = scale, Visibility = Visibility.Collapsed };
 		header.MouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
@@ -199,22 +279,25 @@ public class ScamModule : Module
 		}
 		var tribes = new HashSet<string>(LobbyTribes.Seen, StringComparer.OrdinalIgnoreCase);
 		bool duos = game.IsBattlegroundsDuosMatch;
-		string key = string.Join(",", tribes.OrderBy(t => t)) + "|" + duos + "|" + LobbyTribes.Complete + "|" + CardDb.Count;
+		int tab = CurrentTab;
+		string key = string.Join(",", tribes.OrderBy(t => t)) + "|" + duos + "|" + LobbyTribes.Complete + "|" + CardDb.Count + "|" + tab;
 		if (key != shownKey)
 		{
 			shownKey = key;
-			Fill(InLobby());
+			// Track is about the scam minions only.
+			track.Visibility = tab == 0 ? Visibility.Visible : Visibility.Collapsed;
+			Fill(InLobby(TabDefs[tab].Pick), TabDefs[tab].Empty);
 		}
 		Position();
 		root.Visibility = Visibility.Visible;
 	}
 
-	private void Fill(List<Card> cards)
+	private void Fill(List<Card> cards, string empty)
 	{
 		list.Children.Clear();
 		if (cards.Count == 0)
 		{
-			list.Children.Add(new TextBlock { Text = "No scam minions in this lobby.", Foreground = Theme.Muted, FontSize = 11.5, Margin = new Thickness(4.0) });
+			list.Children.Add(new TextBlock { Text = empty, Foreground = Theme.Muted, FontSize = 11.5, Margin = new Thickness(4.0) });
 			return;
 		}
 		foreach (var card in cards)
