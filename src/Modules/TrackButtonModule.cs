@@ -40,6 +40,7 @@ public class TrackButtonModule : Module
 		var row = new StackPanel { Orientation = Orientation.Horizontal };
 		row.Children.Add(pill);
 		row.Children.Add(MakeReconnect());
+		row.Children.Add(MakePill("", "Discoveries", "BROWSE", DiscoveriesPurple, "Timewarps, quests, buddies, trinkets and Darkmoon prizes in one big menu. Click again to close.", DiscoveriesModule.Toggle, 0.4));
 		if (!RolcsysBGHelper.App.Program.IsAdmin)
 		{
 			row.Children.Add(MakeRunAsAdmin());
@@ -144,8 +145,6 @@ public class TrackButtonModule : Module
 		}
 	}
 
-	private static DateTime lastReconnect = DateTime.MinValue;
-
 	/// <summary>The "Reconnect" pill beside the switch: cuts the game's connection so it rejoins and skips the fight.</summary>
 	internal static Border MakeReconnect() => MakePill("", "Reconnect", "SKIP FIGHT", ReconnectBlue,
 		RolcsysBGHelper.App.Program.IsAdmin
@@ -164,12 +163,16 @@ public class TrackButtonModule : Module
 
 	private static readonly Color AdminAmber = Color.FromRgb(240, 160, 70);
 
+	private static readonly Color DiscoveriesPurple = Color.FromRgb(190, 130, 255);
+
 	/// <summary>
 	/// An action pill in the Tracking switch's shape: round badge with a glyph, title with a small caption under it.
 	/// Greys at rest; the accent colour lights the badge, border and glow on hover, and flashes on a press.
 	/// </summary>
-	private static Border MakePill(string glyph, string text, string caption, Color accentColor, string tip, Action click)
+	private static Border MakePill(string glyph, string text, string caption, Color accentColor, string tip, Action click, double guardSeconds = 2.0)
 	{
+		// Each pill has its own repeat guard (Reconnect: 2 s, so a double click does not block twice).
+		var lastClick = DateTime.MinValue;
 		var accent = Theme.Frozen(accentColor);
 		var icon = new TextBlock { Text = glyph, FontFamily = Theme.GlyphFont, FontSize = 13.0, Foreground = accent, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 		var badge = new Border
@@ -217,12 +220,17 @@ public class TrackButtonModule : Module
 		b.MouseLeftButtonDown += (o, e) =>
 		{
 			// in Move & resize the whole row is dragged instead (root's preview handler)
-			if (Settings.Instance.editOverlays || (DateTime.Now - lastReconnect).TotalSeconds < 2.0)
+			if (Settings.Instance.editOverlays)
 			{
 				return;
 			}
+			// Handled even inside the guard, else the click falls through to the row and switches Tracking.
 			e.Handled = true;
-			lastReconnect = DateTime.Now;
+			if ((DateTime.Now - lastClick).TotalSeconds < guardSeconds)
+			{
+				return;
+			}
+			lastClick = DateTime.Now;
 			glow.Opacity = 1.0; // press flash; the next hover change settles it
 			click();
 		};

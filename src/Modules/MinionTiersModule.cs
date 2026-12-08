@@ -48,9 +48,6 @@ public class MinionTiersModule : Module
 
 	private Border tierPlate;
 
-	/// <summary>The whole panel (the Timewarp pool never fades it out).</summary>
-	internal static FrameworkElement Root;
-
 	private Image preview;
 
 	private Border previewBox;
@@ -273,7 +270,6 @@ public class MinionTiersModule : Module
 			return listHost.TransformToAncestor(Core.OverlayCanvas).TransformBounds(new Rect(0, 0, listHost.ActualWidth, listHost.ActualHeight));
 		});
 		EditMode.Register(root, EditName);
-		Root = root;
 	}
 
 	protected override void OnStop()
@@ -985,7 +981,7 @@ public class MinionTiersModule : Module
 		};
 	}
 
-	internal static string Plural(string label) => label.EndsWith("s", StringComparison.Ordinal) ? label : label + "s";
+	private static string Plural(string label) => label.EndsWith("s", StringComparison.Ordinal) ? label : label + "s";
 
 	/// <summary>Keywords of a card, from the bold words in its text (so new ones like Rally show up by themselves).</summary>
 	private static IEnumerable<string> Keywords(Card card)
@@ -1035,7 +1031,7 @@ public class MinionTiersModule : Module
 		};
 	}
 
-	private static FrameworkElement FilterHeader(string text)
+	internal static FrameworkElement FilterHeader(string text)
 	{
 		var b = new Border
 		{
@@ -1140,7 +1136,7 @@ public class MinionTiersModule : Module
 		return b;
 	}
 
-	private static FrameworkElement SectionHeader(string title)
+	internal static FrameworkElement SectionHeader(string title)
 	{
 		var b = new Border
 		{
@@ -1157,11 +1153,11 @@ public class MinionTiersModule : Module
 		return b;
 	}
 
-	internal static readonly Brush RowBack = Theme.Frozen(Color.FromRgb(24, 26, 29));
+	private static readonly Brush RowBack = Theme.Frozen(Color.FromRgb(24, 26, 29));
 
-	internal static readonly Brush ArtMask = MakeArtMask();
+	private static readonly Brush ArtMask = MakeArtMask();
 
-	internal static readonly Brush NameShade = MakeNameShade();
+	private static readonly Brush NameShade = MakeNameShade();
 
 	private static Brush MakeArtMask()
 	{

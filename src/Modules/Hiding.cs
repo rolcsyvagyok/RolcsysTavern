@@ -46,7 +46,6 @@ public static class Hiding
 		Make("Shop tags", ShopTagsModule.OverlayName, false, () => S.showShopTags, on => S.showShopTags = on),
 		Make("Tracking", TrackButtonModule.OverlayName, false, () => S.showTrackButton, on => S.showTrackButton = on),
 		Make("Scam", ScamModule.OverlayName, false, () => S.showScam, on => S.showScam = on),
-		Make("Timewarp pool", TimewarpPoolModule.OverlayName, false, () => S.showTimewarpPool, on => S.showTimewarpPool = on),
 		Make("Counters", CountersModule.OverlayName, false, () => S.showCounters, on => S.showCounters = on),
 		Make("Match history", "Match history", false, () => S.sessionWindowOpen, delegate(bool on)
 		{

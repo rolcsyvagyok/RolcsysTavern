@@ -141,6 +141,21 @@ namespace Hearthstone_Deck_Tracker.Hearthstone
 		/// <summary>A Timewarp (Chronum) shop card (cards.json battlegroundsTimewarpCard).</summary>
 		public bool IsTimewarp { get; set; }
 
+		/// <summary>A hero's buddy (cards.json isBattlegroundsBuddy).</summary>
+		public bool IsBuddy { get; set; }
+
+		/// <summary>A Bob's quest (QUEST mechanic).</summary>
+		public bool IsQuest { get; set; }
+
+		/// <summary>The normal card of a golden copy (0 on normal cards).</summary>
+		public int NormalDbfId { get; set; }
+
+		/// <summary>LESSER_TRINKET / GREATER_TRINKET on trinkets.</summary>
+		public string SpellSchool { get; set; }
+
+		/// <summary>The Darkmoon prize tier (1-4) of a Darkmoon Faire prize, else 0.</summary>
+		public int DarkmoonPrizeTurn { get; set; }
+
 		/// <summary>Tribes a neutral minion comes with: it is only in the pool when one of them is in the lobby.</summary>
 		public string[] AssociatedRaces { get; set; } = new string[0];
 

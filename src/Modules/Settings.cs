@@ -85,23 +85,8 @@ public class Settings
 
 	public int scamLayout;
 
-	/// <summary>The "Timewarp pool" panel: the Timewarped minions this lobby's Timewarp shop can offer.</summary>
-	public bool showTimewarpPool = true;
-
-	/// <summary>1: the Timewarp pool was switched on once for everyone (2.6.51; 2.6.50 had it off by default). 3: its spot reset once (2.6.53: under the comps panel).</summary>
-	public int timewarpLayout;
-
-	/// <summary>The Timewarp pool tab: 0 = Minor (tier 3), 1 = Major (tier 5).</summary>
-	public int timewarpTab;
-
-	/// <summary>The Timewarp pool is unfolded (clicking its title bar folds it to one line). Every game starts folded.</summary>
-	public bool timewarpOpen;
-
-	public double timewarpLeft = -1.0;
-
-	public double timewarpTop = -1.0;
-
-	public double timewarpScale = 1.0;
+	/// <summary>The Discoveries menu's tab: 0 Timewarps, 1 Quests, 2 Buddies, 3 Trinkets, 4 Darkmoon prizes.</summary>
+	public int discoveriesTab;
 
 	/// <summary>Layout version of the Counters panel (1: beside the hero power by default).</summary>
 	public int countersLayout;
@@ -352,8 +337,6 @@ public class Settings
 		if (!File.Exists(FilePath))
 		{
 			Log.Core.Info("No settings file yet, using defaults");
-			// Already on by default: the one-time switch-on below must not undo a new user's "off" later.
-			Instance.timewarpLayout = 3;
 			return;
 		}
 		try
@@ -373,17 +356,6 @@ public class Settings
 			{
 				_settings.countersLeft = _settings.countersTop = -1.0;
 				_settings.countersLayout = 1;
-			}
-			if (_settings.timewarpLayout < 1)
-			{
-				_settings.timewarpLayout = 1;
-				_settings.showTimewarpPool = true;
-			}
-			// 2.6.52 put the Timewarp pool under the minion tier buttons; 2.6.53 under the comps panel.
-			if (_settings.timewarpLayout < 3)
-			{
-				_settings.timewarpLayout = 3;
-				_settings.timewarpLeft = _settings.timewarpTop = -1.0;
 			}
 			if (_settings.scamLayout < 1)
 			{

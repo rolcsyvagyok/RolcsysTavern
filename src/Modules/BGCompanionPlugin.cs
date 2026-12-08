@@ -54,7 +54,7 @@ public class BGCompanionPlugin
 		modules.Add(new TribesModule());
 		modules.Add(new AnomalyModule());
 		modules.Add(new ScamModule());
-		modules.Add(new TimewarpPoolModule());
+		modules.Add(new DiscoveriesModule());
 		modules.Add(new CountersModule());
 		modules.Add(new SessionModule());
 		modules.Add(new Tier7Module());

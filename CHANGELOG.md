@@ -3,7 +3,9 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.53
-- Timewarp pool: now sits right under the comps panel and is just as wide (moved once back to this spot). Every game starts with it folded; click its title to open it.
+- New "Discoveries" menu: a big window over the game, laid out like its own minion pool, with tabs for Timewarps, Quests, Buddies, Trinkets and Darkmoon prizes. Groups on the left, tribe filters on the right, a search box, and the cards as the game draws them. Open and close it with the new Discoveries button next to Tracking and Reconnect. While it is open, the other panels step aside.
+- Timewarps shows what this lobby's Timewarp shops can offer. The other tabs show every card of that kind and name the heroes that get them (E.T.C. buddies, Silas Darkmoon prizes, Marin and Buttons trinkets, Sire Denathrius quests). Play one of those heroes and the menu opens on its tab.
+- The small Timewarp pool panel is gone: Timewarps live in the Discoveries menu now.
 
 ## 2.6.52
 - Timewarp pool: now sits on the right, just under the minion tier buttons (moved once back to this spot). While it is open, panels it covers step aside, like they do for the minion list.
