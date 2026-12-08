@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.56
+- Pointing at Card pool or Reconnect no longer lights up the Tracking switch, and a click between the buttons no longer switches Tracking.
+
 ## 2.6.55
 - The Discoveries menu is now called "Card pool": its button next to Tracking and Reconnect has a book icon and lights up gold like the menu's frame.
 - Card pool, Types column: this lobby's tribes come first; the other tribes are listed under "Not in this lobby".

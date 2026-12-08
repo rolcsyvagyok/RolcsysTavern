@@ -48,12 +48,13 @@ public class TrackButtonModule : Module
 		root = new Border { Background = Brushes.Transparent, Child = row, LayoutTransform = scale, Visibility = Visibility.Collapsed, Cursor = Cursors.Hand };
 		bool hover = false;
 		void Paint() => paintSwitch(hover);
-		root.MouseEnter += delegate { hover = true; Paint(); };
-		root.MouseLeave += delegate { hover = false; Paint(); };
+		// Hover and click on the switch itself: on the whole row, pointing at Reconnect or Card pool lit Tracking up too.
+		pill.MouseEnter += delegate { hover = true; Paint(); };
+		pill.MouseLeave += delegate { hover = false; Paint(); };
 		paint = Paint;
 		TrackingChanged += paint;
 		// Acts on mouse-down (mouse-up is sometimes lost over the game). In Move & resize it is dragged instead.
-		root.MouseLeftButtonDown += (o, e) =>
+		pill.MouseLeftButtonDown += (o, e) =>
 		{
 			if (!Settings.Instance.editOverlays)
 			{
@@ -61,6 +62,8 @@ public class TrackButtonModule : Module
 				Toggle();
 			}
 		};
+		// A click in the gaps between the pills does nothing (and never reaches the game).
+		root.MouseLeftButtonDown += (o, e) => e.Handled |= !Settings.Instance.editOverlays;
 		root.PreviewMouseLeftButtonDown += OnDown;
 		root.MouseMove += OnMove;
 		root.MouseLeftButtonUp += OnUp;
