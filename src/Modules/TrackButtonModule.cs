@@ -40,7 +40,7 @@ public class TrackButtonModule : Module
 		var row = new StackPanel { Orientation = Orientation.Horizontal };
 		row.Children.Add(pill);
 		row.Children.Add(MakeReconnect());
-		row.Children.Add(MakePill("", "Discoveries", "BROWSE", DiscoveriesPurple, "Timewarps, quests, buddies, trinkets and Darkmoon prizes in one big menu. Click again to close.", DiscoveriesModule.Toggle, 0.4));
+		row.Children.Add(MakePill("", "Card pool", "BROWSE", CardPoolGold, "Card pool: Timewarps, quests, buddies, trinkets and Darkmoon prizes in one big menu. Click again to close.", DiscoveriesModule.Toggle, 0.4));
 		if (!RolcsysBGHelper.App.Program.IsAdmin)
 		{
 			row.Children.Add(MakeRunAsAdmin());
@@ -163,7 +163,8 @@ public class TrackButtonModule : Module
 
 	private static readonly Color AdminAmber = Color.FromRgb(240, 160, 70);
 
-	private static readonly Color DiscoveriesPurple = Color.FromRgb(190, 130, 255);
+	// The gold of the menu's frame (Theme.Gold).
+	private static readonly Color CardPoolGold = Color.FromRgb(242, 179, 61);
 
 	/// <summary>
 	/// An action pill in the Tracking switch's shape: round badge with a glyph, title with a small caption under it.

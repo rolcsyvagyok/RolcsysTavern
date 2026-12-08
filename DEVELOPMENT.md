@@ -46,7 +46,7 @@ it should save re-discovering things from the code.
 | `src/Modules/ShopTagsModule.cs` | tags the pinned comp's minions in Bob's shop ("Key" / "Add-on" above the minion) |
 | `src/Modules/CountersModule.cs` | Counters strip (Blood Gem, tavern spells, free refreshes, gold, Elemental/Pirate/Beast buffs, Growing Ooze) |
 | `src/Modules/ScamModule.cs` | Scam list (venomous/poisonous, Leeroy, Heroic Underdog...) |
-| `src/Modules/DiscoveriesModule.cs` | "Discoveries" big menu (Discoveries pill beside Tracking/Reconnect): tabs Timewarps (this lobby's pool: cards.json `battlegroundsTimewarpCard`, tier 3 Minor / 5 Major), Quests, Buddies, Trinkets, Darkmoon prizes (every card of the kind; game entity tags `BACON_QUESTS_ACTIVE`, `BACON_BUDDY_ENABLED`, `BACON_TRINKETS_ACTIVE`, `DARKMOON_FAIRE_PRIZES_ACTIVE` say if the season has it; `Givers` = heroes whose hero power gives them) |
+| `src/Modules/DiscoveriesModule.cs` | "Card pool" big menu (Card pool pill beside Tracking/Reconnect; class still DiscoveriesModule): tabs Timewarps (this lobby's pool: cards.json `battlegroundsTimewarpCard`, tier 3 Minor / 5 Major), Quests, Buddies, Trinkets, Darkmoon prizes (every card of the kind; game entity tags `BACON_QUESTS_ACTIVE`, `BACON_BUDDY_ENABLED`, `BACON_TRINKETS_ACTIVE`, `DARKMOON_FAIRE_PRIZES_ACTIVE` say if the season has it; `Givers` = heroes whose hero power gives them) |
 | `src/Modules/CardPreview.cs` | hover card preview + golden version after 0.7 s (`{goldenId}_triple.png`) |
 | `src/Modules/MmrTracker.cs`, `TileLabels.cs`, `LeaderBoardPanel.*` | MMR, labels on leaderboard tiles, Team MMR |
 | `CHANGELOG.md` | one section per version; the updater shows it |

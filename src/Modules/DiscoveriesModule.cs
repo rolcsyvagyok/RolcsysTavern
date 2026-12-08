@@ -15,9 +15,9 @@ using RolcsysBGHelper.Game;
 namespace BGCompanion;
 
 /// <summary>
-/// "Discoveries": a big menu over the game, laid out like the game's own minion pool (groups on the left, cards in
+/// "Card pool": a big menu over the game, laid out like the game's own minion pool (groups on the left, cards in
 /// the middle, tribes on the right), with tabs for Timewarps, Quests, Buddies, Trinkets and Darkmoon prizes.
-/// Opened from the Discoveries pill beside Tracking (<see cref="Toggle"/>). Timewarps are this lobby's pool; the
+/// Opened from the Card pool pill beside Tracking (<see cref="Toggle"/>). Timewarps are this lobby's pool; the
 /// other tabs show every card of that kind (the owner's call), noting when the game has the mechanic switched off.
 /// </summary>
 public class DiscoveriesModule : Module
@@ -157,10 +157,10 @@ public class DiscoveriesModule : Module
 
 	protected override void OnStart()
 	{
-		var title = Theme.CenteredText("Discoveries", Theme.TitleFont, 26.0, Theme.Gold, outline: true);
+		var title = Theme.CenteredText("Card pool", Theme.TitleFont, 26.0, Theme.Gold, outline: true);
 		((FrameworkElement)title).HorizontalAlignment = HorizontalAlignment.Center;
 		var close = Theme.HexButton("", 24.0, delegate { });
-		close.ToolTip = "Close (or click Discoveries again)";
+		close.ToolTip = "Close (or click Card pool again)";
 		close.HorizontalAlignment = HorizontalAlignment.Right;
 		close.VerticalAlignment = VerticalAlignment.Center;
 		close.Margin = new Thickness(0, 0, 12.0, 0);
