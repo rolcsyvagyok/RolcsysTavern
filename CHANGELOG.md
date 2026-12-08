@@ -2,6 +2,11 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.47
+- The comps panel only follows your board in the shop. During a fight (also your Duos teammate's) the comp shown no longer jumps around.
+- Duos fight results on the stats page are right now: a fight where nobody took damage was often saved as a win (or a loss), because the hero on each side changes when the teammates' boards come in. Fights with no damage now count as ties.
+- Default comps list updated from HSReplay (8 December): Wintergrasp Ghoul is now a key minion in Undead Overflow; Nonchalant Napper a key minion and Gorloc Gardener a new add-on in Demon APM Shop Buff. Lists you haven't edited update by themselves.
+
 ## 2.6.46
 - Stats page and Session: the last fight's opponent was saved as Bartender Bob instead of their hero, in solo and Duos. It now saves the real hero (older games show "Opponent"). The opponent boards panel shows the right hero too.
 - Duos: your teammate's board is now saved from their own fights, so the stats page shows it without opening their board in the game. Before, their board could even be saved as yours when they fought last.

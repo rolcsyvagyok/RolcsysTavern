@@ -72,11 +72,11 @@ public class Tier7Module : Module
 
 	private bool combatKnown;
 
-	private int myPoolStart;
+	// Health + armor of each hero in this fight, by PLAYER_ID (first and last seen). In Duos the fighting hero changes
+	// when a teammate's board comes in: comparing one hero's health with another's recorded ties as wins.
+	private readonly Dictionary<int, (int Start, int Last)> myPools = new Dictionary<int, (int, int)>();
 
-	private int oppPoolStart;
-
-	private int oppPoolLast;
+	private readonly Dictionary<int, (int Start, int Last)> oppPools = new Dictionary<int, (int, int)>();
 
 	private Tier7Data.CombatOdds combatOdds;
 
@@ -232,6 +232,12 @@ public class Tier7Module : Module
 		{
 			myTrinkets = list3;
 		}
+		if (Tier7Data.InCombat())
+		{
+			// Your board (and so the comp shown) only changes in the shop: in a fight it fills with summons, loses
+			// the dead, and in Duos is sometimes your teammate's.
+			return;
+		}
 		List<BoardMinion> list4 = Tier7Data.ReadBoard();
 		if (list4.Count > 0)
 		{
@@ -289,18 +295,11 @@ public class Tier7Module : Module
 				this.combatOdds = null;
 				combatTrinkets = null;
 				combatTurn = game.GetTurnNumber();
-				myPoolStart = Tier7Data.MyHeroPool();
-				oppPoolStart = (oppPoolLast = -1);
+				myPools.Clear();
+				oppPools.Clear();
 			}
-			int num = Tier7Data.OpponentHeroPool();
-			if (num >= 0)
-			{
-				if (oppPoolStart < 0)
-				{
-					oppPoolStart = num;
-				}
-				oppPoolLast = num;
-			}
+			NotePool(myPools, Tier7Data.FightingHero(game.Player?.Id ?? 0));
+			NotePool(oppPools, Tier7Data.OpponentHero());
 			if ((DateTime.Now - combatStart).TotalSeconds >= 1.5)
 			{
 				Tier7Data.CombatOdds combatOdds = Tier7Data.ReadBobsBuddy();
@@ -353,18 +352,43 @@ public class Tier7Module : Module
 		wasCombat = flag;
 	}
 
-	private string CombatResult()
+	private static void NotePool(Dictionary<int, (int Start, int Last)> pools, Hearthstone_Deck_Tracker.Hearthstone.Entities.Entity hero)
 	{
-		int num = Tier7Data.MyHeroPool();
-		if (myPoolStart >= 0 && num >= 0 && num < myPoolStart)
+		if (hero == null)
+		{
+			return;
+		}
+		int pid = TileLabels.Tag(hero, "PLAYER_ID");
+		int pool = hero.Health + TileLabels.TagById(hero, 292);
+		if (pid <= 0)
+		{
+			return;
+		}
+		if (pools.TryGetValue(pid, out var p))
+		{
+			pools[pid] = (p.Start, pool);
+		}
+		else if (pool > 0)
+		{
+			// a copy read before its tags are set shows 0: start only from a living hero
+			pools[pid] = (pool, pool);
+		}
+	}
+
+	private string CombatResult() => CombatResult(myPools, oppPools);
+
+	/// <summary>loss = one of your side's heroes lost health, win = one of theirs did, tie = both sides seen and nobody did, null = not known.</summary>
+	internal static string CombatResult(Dictionary<int, (int Start, int Last)> mine, Dictionary<int, (int Start, int Last)> theirs)
+	{
+		if (mine.Values.Any(p => p.Last < p.Start))
 		{
 			return "loss";
 		}
-		if (oppPoolStart >= 0 && oppPoolLast >= 0 && oppPoolLast < oppPoolStart)
+		if (theirs.Values.Any(p => p.Last < p.Start))
 		{
 			return "win";
 		}
-		return null;
+		return (mine.Count > 0 && theirs.Count > 0) ? "tie" : null;
 	}
 
 	private string FightJson(string result = null)

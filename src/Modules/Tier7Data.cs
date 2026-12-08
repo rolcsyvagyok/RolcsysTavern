@@ -532,40 +532,6 @@ public static class Tier7Data
 		};
 	}
 
-	public static int MyHeroPool()
-	{
-		try
-		{
-			GameV2 game = Core.Game;
-			object obj;
-			if (game == null)
-			{
-				obj = null;
-			}
-			else
-			{
-				Player player = game.Player;
-				obj = ((player == null) ? null : player.Board?.FirstOrDefault((Func<Entity, bool>)((Entity e) => e.IsHero)));
-			}
-			Entity val = (Entity)obj;
-			return (val == null) ? (-1) : (val.Health + TileLabels.TagById(val, 292));
-		}
-		catch (InvalidOperationException)
-		{
-			return -1;
-		}
-	}
-
-	public static int OpponentHeroPool()
-	{
-		Entity val = OpponentHero();
-		if (val != null)
-		{
-			return val.Health + TileLabels.TagById(val, 292);
-		}
-		return -1;
-	}
-
 	public static int OpponentPlayerId()
 	{
 		Entity val = OpponentHero();
