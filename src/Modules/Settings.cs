@@ -88,7 +88,7 @@ public class Settings
 	/// <summary>The "Timewarp pool" panel: the Timewarped minions this lobby's Timewarp shop can offer.</summary>
 	public bool showTimewarpPool = true;
 
-	/// <summary>1: the Timewarp pool was switched on once for everyone (2.6.51; 2.6.50 had it off by default).</summary>
+	/// <summary>1: the Timewarp pool was switched on once for everyone (2.6.51; 2.6.50 had it off by default). 2: its spot reset once (2.6.52: under the minion tier buttons).</summary>
 	public int timewarpLayout;
 
 	/// <summary>The Timewarp pool tab: 0 = Minor (tier 3), 1 = Major (tier 5).</summary>
@@ -353,7 +353,7 @@ public class Settings
 		{
 			Log.Core.Info("No settings file yet, using defaults");
 			// Already on by default: the one-time switch-on below must not undo a new user's "off" later.
-			Instance.timewarpLayout = 1;
+			Instance.timewarpLayout = 2;
 			return;
 		}
 		try
@@ -378,6 +378,12 @@ public class Settings
 			{
 				_settings.timewarpLayout = 1;
 				_settings.showTimewarpPool = true;
+			}
+			// 2.6.52: the Timewarp pool's default spot moved under the minion tier buttons.
+			if (_settings.timewarpLayout < 2)
+			{
+				_settings.timewarpLayout = 2;
+				_settings.timewarpLeft = _settings.timewarpTop = -1.0;
 			}
 			if (_settings.scamLayout < 1)
 			{

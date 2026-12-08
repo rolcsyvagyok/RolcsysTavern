@@ -48,6 +48,12 @@ public class MinionTiersModule : Module
 
 	private Border tierPlate;
 
+	/// <summary>The tier buttons (the Timewarp pool sits under them by default).</summary>
+	internal static FrameworkElement Bar;
+
+	/// <summary>The whole panel (the Timewarp pool never fades it out).</summary>
+	internal static FrameworkElement Root;
+
 	private Image preview;
 
 	private Border previewBox;
@@ -194,7 +200,7 @@ public class MinionTiersModule : Module
 			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
 		};
 		stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left };
-		var barPlate = tierPlate = new Border
+		var barPlate = Bar = tierPlate = new Border
 		{
 			Child = bar,
 			Background = Theme.Body,
@@ -270,6 +276,7 @@ public class MinionTiersModule : Module
 			return listHost.TransformToAncestor(Core.OverlayCanvas).TransformBounds(new Rect(0, 0, listHost.ActualWidth, listHost.ActualHeight));
 		});
 		EditMode.Register(root, EditName);
+		Root = root;
 	}
 
 	protected override void OnStop()

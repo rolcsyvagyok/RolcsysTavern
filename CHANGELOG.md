@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.52
+- Timewarp pool: now sits on the right, just under the minion tier buttons (moved once back to this spot). While it is open, panels it covers step aside, like they do for the minion list.
+
 ## 2.6.51
 - The Timewarp pool panel is now on by default, and this update switches it on once for everyone. Turn it off with its ✕ or in the ⚙ menu.
 - Timewarp pool: starts folded to its title bar (click the title to open or fold it), slimmer rows in the minion list's look (hover one to see the card), and a search box that looks through Minor and Major together.

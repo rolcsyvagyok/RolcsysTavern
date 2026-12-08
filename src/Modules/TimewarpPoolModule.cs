@@ -112,6 +112,10 @@ public class TimewarpPoolModule : Module
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
 		Panel.SetZIndex(root, 1000);
 		EditMode.Register(root, OverlayName);
+		// While open, panels under the list fade out (not the minion tiers: their open list hides this one instead).
+		OverlayLayout.SetBlocker(root, () => body.Visibility == Visibility.Visible && body.IsVisible && body.ActualWidth > 0 && root.Opacity > 0.05
+			? body.TransformToAncestor(Core.OverlayCanvas).TransformBounds(new Rect(0, 0, body.ActualWidth, body.ActualHeight))
+			: Rect.Empty, el => el != MinionTiersModule.Root);
 		ShowOpen();
 	}
 
@@ -330,13 +334,18 @@ public class TimewarpPoolModule : Module
 		return row;
 	}
 
-	/// <summary>Its own spot: the left edge, a third of the way down, unless moved.</summary>
+	/// <summary>Its own spot unless moved: right under the minion tier buttons, lined up with their right end (top right if they are off).</summary>
 	private void Position()
 	{
 		var s = Settings.Instance;
 		double height = Core.OverlayWindow.ViewHeight;
-		Canvas.SetLeft(root, s.timewarpLeft >= 0.0 ? s.timewarpLeft : height * 0.03);
-		Canvas.SetTop(root, s.timewarpTop >= 0.0 ? s.timewarpTop : height * 0.3);
+		double width = Core.OverlayWindow.ViewWidth;
+		double w = root.ActualWidth > 0 ? root.ActualWidth : 212.0 * scale.ScaleX;
+		Rect bar = OverlayLayout.BoundsOf(MinionTiersModule.Bar);
+		double left = bar.IsEmpty ? width - w - height * 0.03 : bar.Right - w;
+		double top = bar.IsEmpty ? height * 0.08 : bar.Bottom + 6.0;
+		Canvas.SetLeft(root, s.timewarpLeft >= 0.0 ? s.timewarpLeft : Math.Max(0.0, Math.Min(width - w, left)));
+		Canvas.SetTop(root, s.timewarpTop >= 0.0 ? s.timewarpTop : top);
 	}
 
 	private void OnDown(object sender, MouseButtonEventArgs e)
