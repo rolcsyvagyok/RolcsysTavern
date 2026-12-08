@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.49
+- Reconnect: pressing it again while it is still blocking ended the block early, so pressing it a few times in a row skipped nothing. Extra presses are now ignored until the block is over. Press it once and wait about 10 seconds.
+
 ## 2.6.48
 - Reconnect works again. Hearthstone moved its game servers to a new port on 8 December, so Reconnect blocked nothing and the fight went on. It now blocks the game server itself, whatever port it uses. Battle.net stays connected.
 

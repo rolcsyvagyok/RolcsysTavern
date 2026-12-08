@@ -47,7 +47,7 @@ namespace RolcsysBGHelper.Game
 		}
 
 		/// <summary>The game server's IPv4 address from the newest GameNetLogger.log ("address= 5.42.176.208:1119"), or null.</summary>
-		private static string GameServerIp(string exe)
+		internal static string GameServerIp(string exe)
 		{
 			try
 			{

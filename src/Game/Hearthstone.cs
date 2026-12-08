@@ -140,8 +140,16 @@ namespace RolcsysBGHelper.Game
 		/// Cuts the game's connection so it rejoins and skips the fight (see <see cref="Game.Reconnect"/>). The work
 		/// runs in an elevated copy of this exe, so Windows asks for admin (UAC) on every press.
 		/// </summary>
+		private static DateTime blockUntil = DateTime.MinValue;
+
 		public static void Reconnect()
 		{
+			// each run deletes the shared firewall rule first, so a second press would end the first block early
+			if (DateTime.Now < blockUntil)
+			{
+				Log.Core.Info("Reconnect: still blocking from the last press, ignored");
+				return;
+			}
 			string exe = InstallFolder == null ? null : Path.Combine(InstallFolder, "Hearthstone.exe");
 			if (exe == null || !File.Exists(exe))
 			{
@@ -150,17 +158,20 @@ namespace RolcsysBGHelper.Game
 			}
 			MatchState.SaveForReconnect();
 			int min = (int)Settings.Instance.reconnectMinSeconds, max = (int)Settings.Instance.reconnectMaxSeconds;
+			string what = $"Reconnect: blocking Hearthstone's game server {Game.Reconnect.GameServerIp(exe) ?? "(not in GameNetLogger.log, port 3724)"} for {min}-{max} s";
 			if (RolcsysBGHelper.App.Program.IsAdmin)
 			{
+				blockUntil = DateTime.Now.AddSeconds(Math.Max(min, max) + 1);
 				System.Threading.Tasks.Task.Run(() => Game.Reconnect.Run(min, max, exe));
-				Log.Core.Info($"Reconnect: blocking Hearthstone for {min}-{max} s");
+				Log.Core.Info(what);
 				return;
 			}
 			string self = Process.GetCurrentProcess().MainModule.FileName;
 			try
 			{
 				Process.Start(new ProcessStartInfo(self, $"--reconnect {min} {max} \"{exe}\"") { Verb = "runas", UseShellExecute = true });
-				Log.Core.Info($"Reconnect: blocking Hearthstone for {min}-{max} s");
+				blockUntil = DateTime.Now.AddSeconds(Math.Max(min, max) + 1);
+				Log.Core.Info(what);
 			}
 			catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
 			{
