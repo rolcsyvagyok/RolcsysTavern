@@ -1209,13 +1209,6 @@ public static class Tier7Data
 			where l.TrimStart(Array.Empty<char>()).StartsWith("{")
 			select l.Trim().TrimEnd(new char[1] { ',' })).ToList() : new List<string>());
 		list.Add(json);
-		StringBuilder stringBuilder = new StringBuilder("[\n");
-		for (int num = 0; num < list.Count; num++)
-		{
-			stringBuilder.Append("  ").Append(list[num]).Append((num < list.Count - 1) ? ",\n" : "\n");
-		}
-		stringBuilder.Append("]\n");
-		// through a .tmp copy: a cut-off write would leave a broken line that every later save copies forward
-		Hearthstone_Deck_Tracker.SafeFile.WriteAllText(ExtrasPath, stringBuilder.ToString());
+		Json.WriteLines(ExtrasPath, list);
 	}
 }

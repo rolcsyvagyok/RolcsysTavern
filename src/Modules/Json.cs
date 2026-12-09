@@ -9,6 +9,21 @@ namespace BGCompanion;
 
 internal static class Json
 {
+	/// <summary>
+	/// Saves one JSON object per line as a JSON list (how MatchHistory.json and GameExtras.json are kept), through a
+	/// .tmp copy so a cut-off write never leaves a broken line behind.
+	/// </summary>
+	public static void WriteLines(string path, System.Collections.Generic.IList<string> items)
+	{
+		StringBuilder sb = new StringBuilder("[\n");
+		for (int i = 0; i < items.Count; i++)
+		{
+			sb.Append("  ").Append(items[i].Trim()).Append((i < items.Count - 1) ? ",\n" : "\n");
+		}
+		sb.Append("]\n");
+		Hearthstone_Deck_Tracker.SafeFile.WriteAllText(path, sb.ToString());
+	}
+
 	public static string Str(string s)
 	{
 		if (s == null)

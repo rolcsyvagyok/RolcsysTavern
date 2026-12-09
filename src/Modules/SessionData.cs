@@ -460,13 +460,7 @@ public class SessionData
 			{
 				Directory.CreateDirectory(Settings.Folder);
 				list2.AddRange(list.Select(ToJson));
-				StringBuilder stringBuilder = new StringBuilder("[\n");
-				for (int num = 0; num < list2.Count; num++)
-				{
-					stringBuilder.Append("  ").Append(list2[num].Trim()).Append((num < list2.Count - 1) ? ",\n" : "\n");
-				}
-				stringBuilder.Append("]\n");
-				SafeFile.WriteAllText(HistoryPath, stringBuilder.ToString());
+				Json.WriteLines(HistoryPath, list2);
 				Log.Session.Info($"match history: added {list.Count} game(s), new rating for {updated}, {list2.Count} in total ({HistoryPath})");
 				StatsPage.Write();
 			}
@@ -531,13 +525,7 @@ public class SessionData
 				}
 				list.Add(item.Trim().TrimEnd(new char[1] { ',' }));
 			}
-			StringBuilder stringBuilder = new StringBuilder("[\n");
-			for (int num2 = 0; num2 < list.Count; num2++)
-			{
-				stringBuilder.Append("  ").Append(list[num2]).Append((num2 < list.Count - 1) ? ",\n" : "\n");
-			}
-			stringBuilder.Append("]\n");
-			SafeFile.WriteAllText(HistoryPath, stringBuilder.ToString());
+			Json.WriteLines(HistoryPath, list);
 		}
 		removals++;
 		Log.Session.Info($"match history: removed {num} game(s) by hand");

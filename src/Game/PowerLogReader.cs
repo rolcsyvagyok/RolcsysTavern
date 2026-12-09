@@ -63,6 +63,8 @@ namespace RolcsysBGHelper.Game
 			string file = null;
 			long position = 0;
 			var partial = new StringBuilder();
+			// one decoder for the whole file: a letter split between two reads is kept for the next one
+			var decoder = Encoding.UTF8.GetDecoder();
 			DateTime lastLookup = DateTime.MinValue;
 			bool loggedMissing = false;
 			while (running)
@@ -83,6 +85,7 @@ namespace RolcsysBGHelper.Game
 							CurrentFile = current;
 							position = replayLastGame ? StartOfLastGame(current) : 0;
 							partial.Clear();
+							decoder.Reset();
 							Log.Core.Info($"reading {current} from byte {position:N0}");
 							loggedMissing = false;
 						}
@@ -98,6 +101,8 @@ namespace RolcsysBGHelper.Game
 						if (fs.Length < position)
 						{
 							position = 0;
+							partial.Clear();
+							decoder.Reset();
 						}
 						if (fs.Length > position)
 						{
@@ -105,7 +110,8 @@ namespace RolcsysBGHelper.Game
 							var buffer = new byte[Math.Min(fs.Length - position, 4 * 1024 * 1024)];
 							int read = fs.Read(buffer, 0, buffer.Length);
 							position += read;
-							partial.Append(Encoding.UTF8.GetString(buffer, 0, read));
+							var chars = new char[decoder.GetCharCount(buffer, 0, read)];
+							partial.Append(chars, 0, decoder.GetChars(buffer, 0, read, chars, 0));
 							string text = partial.ToString();
 							int last = text.LastIndexOf('\n');
 							if (last >= 0)
