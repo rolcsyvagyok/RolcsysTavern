@@ -76,8 +76,8 @@ public static class MinionView
 		}
 		if (m.Deathrattle)
 		{
-			// the Venomous vial / Poisonous drop takes the bottom middle
-			Layer(canvas, (m.Venomous || m.Poisonous) ? "Minion/deathrattle-side.png" : "Minion/deathrattle.png");
+			// the Venomous vial / Poisonous drop / Rally bolt takes the bottom middle
+			Layer(canvas, (m.Venomous || m.Poisonous || m.Rally) ? "Minion/deathrattle-side.png" : "Minion/deathrattle.png");
 		}
 		if (m.Rally)
 		{

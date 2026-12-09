@@ -761,7 +761,7 @@ function minionHtml(m){
   const layers=MINION?[
     m.taunt?img(g?"tauntGold":"taunt"):"", art, m.stealth?img("stealth"):"", img(g?"borderGold":"border"),
     m.reborn?img("reborn"):"", m.windfury?img("windfury"):"",
-    m.deathrattle?img(m.venomous||m.poisonous?"deathrattleSide":"deathrattle"):"", m.rally?img("rally"):"", m.resilient?img("resilient"):"",
+    m.deathrattle?img(m.venomous||m.poisonous||m.rally?"deathrattleSide":"deathrattle"):"", m.rally?img("rally"):"", m.resilient?img("resilient"):"",
     m.poisonous?img("poisonous"):"", m.venomous?img("venomous"):"", img(g?"statsGold":"stats"),
     m.divineShield?img("divine","ds"):""
   ].join(""):art;

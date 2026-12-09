@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -74,7 +75,7 @@ namespace RolcsysBGHelper.App
 				case "Minion/resilient.png":
 					return Render(300, 350, Resilient);
 				case "Minion/rally.png":
-					return Render(300, 350, dc => Badge(dc, new Point(196, 292), Color.FromRgb(170, 40, 36), "⚔"));
+					return Render(300, 350, Bolt);
 			}
 			if (file.StartsWith("tier-", StringComparison.Ordinal) && int.TryParse(file.Substring(5, 1), out int tier))
 			{
@@ -389,6 +390,25 @@ namespace RolcsysBGHelper.App
 			dc.DrawEllipse(Brushes.White, null, new Point(143, 280), 3, 7);
 			dc.Pop();
 			dc.Pop();
+		}
+
+		/// <summary>Rally: the game's golden lightning bolt at the bottom middle, between the stat gems.</summary>
+		private static void Bolt(DrawingContext dc)
+		{
+			var bolt = new StreamGeometry();
+			using (var g = bolt.Open())
+			{
+				Point[] p = { new Point(2, -30), new Point(20, -30), new Point(9, -8), new Point(20, -8), new Point(-13, 30), new Point(-4, 5), new Point(-16, 5) };
+				g.BeginFigure(new Point(152 + p[0].X * 1.55, 288 + p[0].Y * 1.55), true, true);
+				foreach (Point q in p.Skip(1))
+				{
+					g.LineTo(new Point(152 + q.X * 1.55, 288 + q.Y * 1.55), true, true);
+				}
+			}
+			bolt.Freeze();
+			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(190, 255, 210, 60), Color.FromArgb(0, 255, 210, 60)), null, new Point(152, 288), 40, 54);
+			dc.DrawGeometry(new LinearGradientBrush(Color.FromRgb(255, 248, 160), Color.FromRgb(255, 165, 25), 90), new Pen(new SolidColorBrush(Color.FromRgb(70, 35, 5)), 5) { LineJoin = PenLineJoin.Round }, bolt);
+			dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(170, 255, 255, 230)), 1.5) { LineJoin = PenLineJoin.Round }, bolt);
 		}
 
 		private static void Badge(DrawingContext dc, Point center, Color color, string glyph)
