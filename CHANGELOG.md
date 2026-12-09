@@ -3,7 +3,8 @@
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
 ## 2.6.57
-- Stats page and match history boards: Resilient minions show a bronze shield badge on the right of the frame (games played from now on).
+- Stats page and match history boards: Resilient minions show a purple shield badge on the right of the frame (games played from now on).
+- Reborn looks more like the game: a glowing cracked web over the portrait and a thin light rim, instead of a blue wash.
 
 ## 2.6.56
 - Pointing at Card pool or Reconnect no longer lights up the Tracking switch, and a click between the buttons no longer switches Tracking.

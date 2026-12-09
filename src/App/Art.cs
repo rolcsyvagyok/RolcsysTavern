@@ -247,18 +247,49 @@ namespace RolcsysBGHelper.App
 			}
 		}
 
-		/// <summary>Reborn: the game's ghostly blue glow, over the portrait and round the frame.</summary>
+		/// <summary>Reborn: as in the game, a glowing cracked web over the portrait and a thin glowing rim.</summary>
 		private static void Reborn(DrawingContext dc)
 		{
-			Color teal = Color.FromRgb(90, 230, 255);
-			dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection
+			Color glow = Color.FromRgb(170, 240, 255);
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Alpha(110, glow)), 9), Portrait, 92, 125);
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Alpha(230, Lighter(glow))), 2.5), Portrait, 92, 125);
+			// the web: jagged spokes from a point above the middle, joined by rings that sag towards it
+			var rnd = new Random(7); // fixed seed: the same cracks every time
+			var hub = new Point(Portrait.X + 6, Portrait.Y - 14);
+			const int spokes = 11;
+			var angle = new double[spokes];
+			for (int i = 0; i < spokes; i++)
 			{
-				new GradientStop(Alpha(0, teal), 0.76),
-				new GradientStop(Alpha(170, teal), 0.86),
-				new GradientStop(Alpha(0, teal), 1.0)
-			}), null, Portrait, 116, 150);
-			dc.DrawEllipse(new RadialGradientBrush(Alpha(35, teal), Alpha(120, teal)), null, Portrait, 87, 120);
-			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Alpha(230, Lighter(teal))), 3), Portrait, 96, 129);
+				angle[i] = 2 * Math.PI * i / spokes + (rnd.NextDouble() - 0.5) * 0.35;
+			}
+			Point At(double a, double f) => new Point(hub.X + 100 * f * Math.Cos(a), hub.Y + 140 * f * Math.Sin(a));
+			var web = new StreamGeometry();
+			using (var g = web.Open())
+			{
+				foreach (double a in angle)
+				{
+					g.BeginFigure(At(a, 0.06), false, false);
+					foreach (double f in new[] { 0.3, 0.55, 0.8, 1.1 })
+					{
+						g.LineTo(At(a + (rnd.NextDouble() - 0.5) * 0.12, f), true, true);
+					}
+				}
+				foreach (double f in new[] { 0.28, 0.52, 0.78 })
+				{
+					for (int i = 0; i < spokes; i++)
+					{
+						double a0 = angle[i], a1 = i + 1 < spokes ? angle[i + 1] : angle[0] + 2 * Math.PI;
+						g.BeginFigure(At(a0, f), false, false);
+						g.QuadraticBezierTo(At((a0 + a1) / 2, f * 0.86), At(a1, f), true, true);
+					}
+				}
+			}
+			web.Freeze();
+			dc.PushClip(new EllipseGeometry(Portrait, 87, 120));
+			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(110, 230, 252, 255), Color.FromArgb(0, 230, 252, 255)), null, hub, 22, 22);
+			dc.DrawGeometry(null, new Pen(new SolidColorBrush(Alpha(80, glow)), 6) { LineJoin = PenLineJoin.Round }, web);
+			dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(235, 235, 252, 255)), 1.6) { LineJoin = PenLineJoin.Round }, web);
+			dc.Pop();
 		}
 
 		/// <summary>Part of an ellipse round the portrait, from angle a0 to a1 (degrees, clockwise from the right).</summary>
@@ -299,11 +330,11 @@ namespace RolcsysBGHelper.App
 			}
 		}
 
-		/// <summary>Resilient: a bronze badge with a white shield on the frame's right edge (the Dark Gift gem is higher up).</summary>
+		/// <summary>Resilient: a purple badge with a white shield on the frame's right edge (the Dark Gift gem is higher up).</summary>
 		private static void Resilient(DrawingContext dc)
 		{
 			var c = new Point(242, 176);
-			Badge(dc, c, Color.FromRgb(160, 104, 40), "");
+			Badge(dc, c, Color.FromRgb(140, 70, 200), "");
 			var shield = new StreamGeometry();
 			using (var g = shield.Open())
 			{
@@ -313,7 +344,7 @@ namespace RolcsysBGHelper.App
 				g.BezierTo(new Point(c.X - 6, c.Y + 10), new Point(c.X - 11, c.Y + 3), new Point(c.X - 11, c.Y - 9), true, true);
 			}
 			shield.Freeze();
-			dc.DrawGeometry(Brushes.White, new Pen(new SolidColorBrush(Color.FromRgb(60, 36, 10)), 1.5), shield);
+			dc.DrawGeometry(Brushes.White, new Pen(new SolidColorBrush(Color.FromRgb(50, 20, 80)), 1.5), shield);
 		}
 
 		/// <summary>Poisonous: a green drop at the bottom of the portrait.</summary>
