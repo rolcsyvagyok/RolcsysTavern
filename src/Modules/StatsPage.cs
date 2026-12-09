@@ -47,6 +47,7 @@ public static class StatsPage
 			}
 			text2 = text2.Replace("</", "<\\/");
 			string text3 = text.Replace("/*BGC_DATA*/null", text2).Replace("/*BGC_EXTRAS*/null", FillHeroNames(ReadJson(Tier7Data.ExtrasPath, "[]"))).Replace("/*BGC_MINION*/null", MinionView.DataUrisJson())
+				.Replace("/*BGC_CARDTEXT*/null", CardTextJson())
 				.Replace("/*BGC_UPDATED*/null", "\"" + DateTime.Now.ToString("o") + "\"")
 				.Replace("/*BGC_FOCUS*/null", focusStart.HasValue ? ("{\"start\":" + Json.Str(focusStart.Value.ToString("o")) + ",\"mode\":" + Json.Str(focusDuos ? "duos" : "solo") + "}") : "null");
 			string text4 = PlayerName();
@@ -94,6 +95,32 @@ public static class StatsPage
 			string text = Tier7Data.HeroName(m.Groups[1].Value);
 			return (text != null) ? ("\"heroId\":\"" + m.Groups[1].Value + "\",\"hero\":" + Json.Str(text)) : m.Value;
 		});
+	}
+
+	/// <summary>The card text of every minion on the saved boards (golden ids too), for the hover card: {"id":"text"}.</summary>
+	private static string CardTextJson()
+	{
+		var texts = new System.Collections.Generic.SortedDictionary<string, object>(StringComparer.Ordinal);
+		foreach (GameExtra g in Tier7Data.LoadExtras())
+		{
+			foreach (var board in new[] { g.Board, g.PartnerBoard, g.LastFightBoard })
+			{
+				foreach (BoardMinion m in board ?? new System.Collections.Generic.List<BoardMinion>())
+				{
+					foreach (string id in new[] { m.CardId, m.NormalId })
+					{
+						string text = id == null || texts.ContainsKey(id) ? null : RolcsysBGHelper.Game.CardDb.ById(id)?.Text;
+						if (!string.IsNullOrWhiteSpace(text))
+						{
+							texts[id] = text;
+						}
+					}
+				}
+			}
+		}
+		var sb = new StringBuilder();
+		Json.Write(sb, texts, 2);
+		return sb.ToString(); // Json.Str writes < as <, so the card text's </b> cannot end the page's <script>
 	}
 
 	private static string ReadJson(string path, string fallback)

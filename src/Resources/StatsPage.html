@@ -151,6 +151,7 @@ button:focus-visible,textarea:focus-visible,label.file:focus-within{outline:2px 
 .minitip .mt-stat{font-size:15px;margin:2px 0}.minitip .mt-stat b{font:600 18px/1.1 var(--display);font-variant-numeric:tabular-nums}.minitip .mt-stat small{color:var(--muted);font-size:12px}
 .minitip .mt-stat b.up{color:#2ae02a}.minitip .mt-stat b.down{color:#f04040}
 .minitip .mt-kws{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.minitip .mt-kw{font-size:12px;padding:2px 7px;border:1px solid var(--line);border-radius:10px;background:#0003}
+.minitip .mt-text{font-size:13px;line-height:1.35;margin-top:8px;max-width:260px;white-space:normal}.minitip .mt-text b{color:var(--fg)}
 .minitip .mt-gift{font-size:12px;margin-top:8px;color:#d9b8ff;max-width:240px;white-space:normal}
 @media (max-width:520px){.minitip .mt-pic{--w:100px}}
 .mnn.plain .art{border:2px solid #b9b0a3;border-radius:50%;clip-path:none;width:68%;height:94%;left:16%;top:3%}
@@ -387,7 +388,7 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
   </details>
 </div>
 
-<script>window.BGC_DATA=/*BGC_DATA*/null;window.BGC_UPDATED=/*BGC_UPDATED*/null;window.BGC_EXTRAS=/*BGC_EXTRAS*/null;window.BGC_MINION=/*BGC_MINION*/null;window.BGC_PLAYER=/*BGC_PLAYER*/null;window.BGC_FOCUS=/*BGC_FOCUS*/null;</script>
+<script>window.BGC_DATA=/*BGC_DATA*/null;window.BGC_UPDATED=/*BGC_UPDATED*/null;window.BGC_EXTRAS=/*BGC_EXTRAS*/null;window.BGC_MINION=/*BGC_MINION*/null;window.BGC_CARDTEXT=/*BGC_CARDTEXT*/null;window.BGC_PLAYER=/*BGC_PLAYER*/null;window.BGC_FOCUS=/*BGC_FOCUS*/null;</script>
 <script>
 const HEROES={"BG20_HERO_202":"Master Nguyen","BG20_HERO_242":"Guff Runetotem","BG20_HERO_283":"Galewing","BG21_HERO_000":"Cariel Roame","BG21_HERO_030":"Sneed","BG24_HERO_100":"Sire Denathrius","BG24_HERO_204":"Enhance-o Mechano","BG26_HERO_102":"Inge, the Iron Hymn","BG28_HERO_400":"Snake Eyes","BG31_HERO_005":"Zerek, Master Cloner","BG32_HERO_001":"Forest Lord Cenarius","BG32_HERO_002":"Buttons","TB_BaconShop_HERO_103":"Blackthorn","TB_BaconShop_HERO_12":"The Rat King","TB_BaconShop_HERO_16":"A. F. Kay","TB_BaconShop_HERO_22":"The Lich King","TB_BaconShop_HERO_34":"Patchwerk","TB_BaconShop_HERO_41":"Reno Jackson","TB_BaconShop_HERO_43":"Dinotamer Brann","TB_BaconShop_HERO_58":"Malygos","TB_BaconShop_HERO_67":"Captain Hooktusk","TB_BaconShop_HERO_68":"Skycap'n Kragg"};
 // one colour per place: green for 1st, through yellow and orange, to red for last.
@@ -781,10 +782,19 @@ function minionTipHtml(m){
   const stat=(label,v,b)=>`<div class="mt-stat"><b class="${b>0&&v>b?"up":b>0&&v<b?"down":""}">${n(v)}</b> ${label}${b>0&&v!==b?` <small>base ${n(b)}</small>`:""}</div>`;
   const kws=KEYWORDS.filter(([k])=>m[k]).map(([,l])=>`<span class="mt-kw">${esc(l)}</span>`).join("");
   const gifts=(Array.isArray(m.gifts)?m.gifts:[]).map(g=>`<div class="mt-gift"><b>Dark Gift: ${esc(g.name||"?")}</b>${g.text?`<br>${esc(g.text)}`:""}</div>`).join("");
+  const text=cardText(m);
   const big=minionHtml(m).replace(/ data-mi="\d+"/,"");MINIONS.pop();
   return `<div class="mt-pic">${big}</div><div class="mt-info"><div class="mt-name">${m.golden?"<span class=\"mt-gold\">Golden</span> ":""}${esc(m.name||"?")}</div>`+
     `${m.tier>=1?`<div class="mt-tier">Tier ${m.tier}</div>`:""}${stat("Attack",m.attack,m.baseAttack)}${stat("Health",m.health,m.baseHealth)}`+
-    `${kws?`<div class="mt-kws">${kws}</div>`:""}${gifts}</div>`;
+    `${kws?`<div class="mt-kws">${kws}</div>`:""}${text?`<div class="mt-text">${text}</div>`:""}${gifts}</div>`;
+}
+// what the minion does, from the game's card text (the golden one's when it is golden): only <b>/<i> kept
+function cardText(m){
+  const all=window.BGC_CARDTEXT||{};
+  let t=all[m.id]||all[m.normalId]||"";
+  // keyword lines ("Stealth" / "Rally: ...") stay on their own line; other line breaks are only the card's layout
+  t=t.replace(/^\[x\]/i,"").split("@")[0].replace(/[$#](\d)/g,"$1").replace(/<\/b>\s*\n\s*<b>/g,"</b>\u0001<b>").replace(/\s*\n\s*/g," ").trim();
+  return esc(t).replace(/&lt;(\/?[bi])&gt;/g,"<$1>").replace(/\u0001/g,"<br>");
 }
 (function(){
   const tip=document.createElement("div");tip.className="minitip";tip.hidden=true;document.body.appendChild(tip);

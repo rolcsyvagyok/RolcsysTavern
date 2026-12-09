@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.58
+- Hovering a minion on the stats page now also shows what it does: its card text, Deathrattle included (the golden text for golden minions).
+
 ## 2.6.57
 - Saved game boards (GameExtras.json) and the card data are now saved safely: a crash or power cut while saving can no longer make all past boards disappear, or leave the overlay without card data until the next day.
 - The battle simulator's debug files no longer pile up: only the newest 40 fights are kept.
