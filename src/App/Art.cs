@@ -73,6 +73,8 @@ namespace RolcsysBGHelper.App
 					return Render(300, 350, Windfury);
 				case "Minion/stealth.png":
 					return Render(300, 350, Stealth);
+				case "Minion/resilient.png":
+					return Render(300, 350, Resilient);
 				case "Minion/rally.png":
 					return Render(300, 350, dc => Badge(dc, new Point(196, 292), Color.FromRgb(170, 40, 36), "⚔"));
 			}
@@ -295,6 +297,23 @@ namespace RolcsysBGHelper.App
 			{
 				dc.DrawEllipse(fog, null, new Point(x, y), rx, ry);
 			}
+		}
+
+		/// <summary>Resilient: a bronze badge with a white shield on the frame's right edge (the Dark Gift gem is higher up).</summary>
+		private static void Resilient(DrawingContext dc)
+		{
+			var c = new Point(242, 176);
+			Badge(dc, c, Color.FromRgb(160, 104, 40), "");
+			var shield = new StreamGeometry();
+			using (var g = shield.Open())
+			{
+				g.BeginFigure(new Point(c.X, c.Y - 13), true, true);
+				g.LineTo(new Point(c.X + 11, c.Y - 9), true, true);
+				g.BezierTo(new Point(c.X + 11, c.Y + 3), new Point(c.X + 6, c.Y + 10), new Point(c.X, c.Y + 14), true, true);
+				g.BezierTo(new Point(c.X - 6, c.Y + 10), new Point(c.X - 11, c.Y + 3), new Point(c.X - 11, c.Y - 9), true, true);
+			}
+			shield.Freeze();
+			dc.DrawGeometry(Brushes.White, new Pen(new SolidColorBrush(Color.FromRgb(60, 36, 10)), 1.5), shield);
 		}
 
 		/// <summary>Poisonous: a green drop at the bottom of the portrait.</summary>

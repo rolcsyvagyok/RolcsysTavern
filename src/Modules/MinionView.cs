@@ -83,6 +83,10 @@ public static class MinionView
 		{
 			Layer(canvas, "Minion/rally.png");
 		}
+		if (m.Resilient)
+		{
+			Layer(canvas, "Minion/resilient.png");
+		}
 		if (m.Poisonous)
 		{
 			Layer(canvas, "Minion/poisonous.png");
@@ -286,7 +290,8 @@ public static class MinionView
 			{ "venomous", "Minion/venomous.png" },
 			{ "rally", "Minion/rally.png" },
 			{ "windfury", "Minion/windfury.png" },
-			{ "stealth", "Minion/stealth.png" }
+			{ "stealth", "Minion/stealth.png" },
+			{ "resilient", "Minion/resilient.png" }
 		};
 		for (int i = 1; i <= 7; i++)
 		{

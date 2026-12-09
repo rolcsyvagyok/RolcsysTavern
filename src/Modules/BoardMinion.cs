@@ -42,6 +42,8 @@ public class BoardMinion
 
 	public bool Stealth;
 
+	public bool Resilient;
+
 	public int DivineShield;
 
 	public List<DarkGift> Gifts = new List<DarkGift>();
@@ -73,6 +75,8 @@ public class BoardMinion
 		Rally = tag(4204) > 0;
 		Windfury = tag(189) > 0 || tag(1207) > 0;
 		Stealth = tag(191) > 0;
+		// newer than our tag list: the tracker keeps it under its own id for the log name
+		Resilient = tag(RolcsysBGHelper.Game.GameTracker.TagId("KEYWORD_RESILIENT")) > 0;
 		if (tag(12) > 0)
 		{
 			Golden = true;

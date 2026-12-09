@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.57
+- Stats page and match history boards: Resilient minions show a bronze shield badge on the right of the frame (games played from now on).
+
 ## 2.6.56
 - Pointing at Card pool or Reconnect no longer lights up the Tracking switch, and a click between the buttons no longer switches Tracking.
 - Stats page and match history boards: keywords now look like they do in the game. Divine Shield is a golden bubble over the whole minion (pale blue when empowered), Taunt a stone shield with a metal rim, Reborn a ghostly blue glow, Venomous a little green vial and Poisonous a green drop at the bottom of the portrait (they used to be hidden under the attack gem). New games also show Windfury (wind swirling round the minion) and Stealth (a smoky, darkened portrait).
