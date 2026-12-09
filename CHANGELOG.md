@@ -5,6 +5,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 ## 2.6.57
 - Saved game boards (GameExtras.json) and the card data are now saved safely: a crash or power cut while saving can no longer make all past boards disappear, or leave the overlay without card data until the next day.
 - The battle simulator's debug files no longer pile up: only the newest 40 fights are kept.
+- Starting the app while Hearthstone has been open for hours no longer loads the whole game log (up to 80 MB) into memory.
 - Player names with non-Latin letters (e.g. Cyrillic) no longer get garbled when the app catches up on a long game log at start.
 - Stats page and match history boards: Resilient minions show a purple shield badge on the right of the frame (games played from now on).
 - Stats page boards: hover a minion to see it drawn big, with its exact Attack and Health (and base stats), tier, every keyword and its Dark Gifts.

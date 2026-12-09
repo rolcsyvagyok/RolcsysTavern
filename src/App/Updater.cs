@@ -37,7 +37,6 @@ namespace RolcsysBGHelper.App
 
 		public static bool Checking => busy;
 
-		/// <summary>The notes of one version from the CHANGELOG built into the app (only the important changes).</summary>
 		/// <summary>
 		/// The latest release without GitHub's API: the "latest release" page redirects to its tag, the download sits
 		/// at a fixed address, and the notes come from that version's CHANGELOG.md. Answers in the API's shape.
@@ -113,6 +112,7 @@ namespace RolcsysBGHelper.App
 			return lines.Count > 0 ? string.Join("\n", lines) : null;
 		}
 
+		/// <summary>The notes of one version from the CHANGELOG built into the app (only the important changes).</summary>
 		public static string NotesFor(Version version)
 		{
 			try
@@ -123,27 +123,7 @@ namespace RolcsysBGHelper.App
 					return null;
 				}
 				using var reader = new StreamReader(stream);
-				string wanted = $"## {version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
-				var lines = new System.Collections.Generic.List<string>();
-				bool inside = false;
-				string line;
-				while ((line = reader.ReadLine()) != null)
-				{
-					if (line.StartsWith("## ", StringComparison.Ordinal))
-					{
-						if (inside)
-						{
-							break;
-						}
-						inside = line.Trim() == wanted;
-						continue;
-					}
-					if (inside && line.Trim().Length > 0)
-					{
-						lines.Add(line.Trim());
-					}
-				}
-				return lines.Count == 0 ? null : string.Join("\n", lines);
+				return Section(reader.ReadToEnd(), version);
 			}
 			catch
 			{

@@ -149,50 +149,66 @@ namespace RolcsysBGHelper.Game
 			try
 			{
 				using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-				var bytes = new byte[fs.Length];
-				int total = 0;
-				while (total < bytes.Length)
-				{
-					int n = fs.Read(bytes, total, bytes.Length - total);
-					if (n <= 0)
-					{
-						break;
-					}
-					total += n;
-				}
 				byte[] needle = Encoding.ASCII.GetBytes("DebugPrintPower() - CREATE_GAME");
-				for (int i = total - needle.Length; i >= 0; i--)
+				// Backwards in 1 MB pieces (the log reaches 80 MB by evening): each piece also takes the first bytes
+				// of the one after it, so a match across the edge is found too.
+				const int Piece = 1 << 20;
+				long length = fs.Length;
+				var buffer = new byte[Piece + needle.Length];
+				for (long end = length; end > 0; end -= Piece)
 				{
-					if (bytes[i] != needle[0])
+					long start = Math.Max(0, end - Piece);
+					int count = Read(fs, start, buffer, (int)(Math.Min(length, end + needle.Length - 1) - start));
+					for (int i = count - needle.Length; i >= 0; i--)
 					{
-						continue;
-					}
-					bool match = true;
-					for (int j = 1; j < needle.Length; j++)
-					{
-						if (bytes[i + j] != needle[j])
+						int j = 0;
+						while (j < needle.Length && buffer[i + j] == needle[j])
 						{
-							match = false;
-							break;
+							j++;
 						}
-					}
-					if (match)
-					{
-						int lineStart = i;
-						while (lineStart > 0 && bytes[lineStart - 1] != '\n')
+						if (j == needle.Length)
 						{
-							lineStart--;
+							// A finished game is replayed too; the tracker notices it ended and goes back to the menu.
+							return LineStart(fs, start + i);
 						}
-						// A finished game is replayed too; the tracker notices it ended and goes back to the menu.
-						return lineStart;
 					}
 				}
-				return total;
+				return length;
 			}
 			catch
 			{
 				return 0;
 			}
+		}
+
+		/// <summary>Where the line holding byte <paramref name="at"/> starts (log lines are far shorter than 4 KB).</summary>
+		private static long LineStart(FileStream fs, long at)
+		{
+			int back = (int)Math.Min(at, 4096);
+			if (back == 0)
+			{
+				return 0;
+			}
+			var bytes = new byte[back];
+			int count = Read(fs, at - back, bytes, back);
+			int newline = Array.LastIndexOf(bytes, (byte)'\n', count - 1, count);
+			return newline >= 0 ? at - back + newline + 1 : at - back;
+		}
+
+		private static int Read(FileStream fs, long from, byte[] into, int count)
+		{
+			fs.Seek(from, SeekOrigin.Begin);
+			int total = 0;
+			while (total < count)
+			{
+				int n = fs.Read(into, total, count - total);
+				if (n <= 0)
+				{
+					break;
+				}
+				total += n;
+			}
+			return total;
 		}
 	}
 }
