@@ -7,7 +7,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 - Stats page boards: hover a minion to see it drawn big, with its exact Attack and Health (and base stats), tier, every keyword and its Dark Gifts.
 - Windfury shows bright pale green gusts across the middle of the portrait, as in the game; Stealth is a grey haze.
 - Every Divine Shield is now drawn as the same golden bubble: the pale blue "empowered" one is gone, as no card has a stronger shield.
-- Reborn looks more like the game: a glowing cracked web over the portrait and a thin light rim, instead of a blue wash.
+- Reborn looks more like the game: a cyan glow round the rim with crackling energy reaching in from the edge, the middle of the portrait left clear.
 
 ## 2.6.56
 - Pointing at Card pool or Reconnect no longer lights up the Tracking switch, and a click between the buttons no longer switches Tracking.

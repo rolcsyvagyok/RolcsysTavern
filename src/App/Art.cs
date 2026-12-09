@@ -241,48 +241,54 @@ namespace RolcsysBGHelper.App
 			dc.Pop();
 		}
 
-		/// <summary>Reborn: as in the game, a glowing cracked web over the portrait and a thin glowing rim.</summary>
+		/// <summary>Reborn: as in the game, a cyan glow round the rim and over the edge of the portrait, with crackling
+		/// energy reaching in from the rim; the middle of the portrait stays clear.</summary>
 		private static void Reborn(DrawingContext dc)
 		{
-			Color glow = Color.FromRgb(170, 240, 255);
-			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Alpha(110, glow)), 9), Portrait, 92, 125);
-			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Alpha(230, Lighter(glow))), 2.5), Portrait, 92, 125);
-			// the web: jagged spokes from a point above the middle, joined by rings that sag towards it
-			var rnd = new Random(7); // fixed seed: the same cracks every time
-			var hub = new Point(Portrait.X + 6, Portrait.Y - 14);
-			const int spokes = 11;
-			var angle = new double[spokes];
-			for (int i = 0; i < spokes; i++)
+			Color cyan = Color.FromRgb(110, 225, 255);
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Alpha(70, cyan)), 16), Portrait, 93, 126);
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Alpha(150, cyan)), 7), Portrait, 92, 125);
+			dc.DrawEllipse(null, new Pen(new SolidColorBrush(Alpha(240, Lighter(cyan))), 2.5), Portrait, 92, 125);
+			var rnd = new Random(11); // fixed seed: the same crackles every time
+			Point At(double a, double f) => new Point(Portrait.X + 87 * f * Math.Cos(a), Portrait.Y + 120 * f * Math.Sin(a));
+			var crackle = new StreamGeometry();
+			using (var g = crackle.Open())
 			{
-				angle[i] = 2 * Math.PI * i / spokes + (rnd.NextDouble() - 0.5) * 0.35;
-			}
-			Point At(double a, double f) => new Point(hub.X + 100 * f * Math.Cos(a), hub.Y + 140 * f * Math.Sin(a));
-			var web = new StreamGeometry();
-			using (var g = web.Open())
-			{
-				foreach (double a in angle)
+				// veins: from the rim inwards, bending as they go, some with a branch
+				for (int i = 0; i < 14; i++)
 				{
-					g.BeginFigure(At(a, 0.06), false, false);
-					foreach (double f in new[] { 0.3, 0.55, 0.8, 1.1 })
+					double a = 2 * Math.PI * i / 14 + (rnd.NextDouble() - 0.5) * 0.3, bend = (rnd.NextDouble() - 0.5) * 0.5;
+					double reach = 0.55 + rnd.NextDouble() * 0.2;
+					g.BeginFigure(At(a, 1.02), false, false);
+					g.QuadraticBezierTo(At(a + bend, (1 + reach) / 2), At(a + bend * 1.6, reach), true, true);
+					if (rnd.NextDouble() < 0.5)
 					{
-						g.LineTo(At(a + (rnd.NextDouble() - 0.5) * 0.12, f), true, true);
+						g.BeginFigure(At(a + bend * 0.7, 0.85), false, false);
+						g.LineTo(At(a + bend * 0.7 + (rnd.NextDouble() < 0.5 ? -0.2 : 0.2), 0.74), true, true);
 					}
 				}
-				foreach (double f in new[] { 0.28, 0.52, 0.78 })
+				// arcs running along the edge, as the energy swirls round
+				for (int i = 0; i < 5; i++)
 				{
-					for (int i = 0; i < spokes; i++)
-					{
-						double a0 = angle[i], a1 = i + 1 < spokes ? angle[i + 1] : angle[0] + 2 * Math.PI;
-						g.BeginFigure(At(a0, f), false, false);
-						g.QuadraticBezierTo(At((a0 + a1) / 2, f * 0.86), At(a1, f), true, true);
-					}
+					double a = 2 * Math.PI * i / 5 + rnd.NextDouble(), f = 0.84 + rnd.NextDouble() * 0.06;
+					g.BeginFigure(At(a, f), false, false);
+					g.ArcTo(At(a + 0.7, f), new Size(87 * f, 120 * f), 0, false, SweepDirection.Clockwise, true, true);
 				}
 			}
-			web.Freeze();
+			crackle.Freeze();
 			dc.PushClip(new EllipseGeometry(Portrait, 87, 120));
-			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(110, 230, 252, 255), Color.FromArgb(0, 230, 252, 255)), null, hub, 22, 22);
-			dc.DrawGeometry(null, new Pen(new SolidColorBrush(Alpha(80, glow)), 6) { LineJoin = PenLineJoin.Round }, web);
-			dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(235, 235, 252, 255)), 1.6) { LineJoin = PenLineJoin.Round }, web);
+			dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection
+			{
+				new GradientStop(Alpha(0, cyan), 0.45),
+				new GradientStop(Alpha(70, cyan), 0.8),
+				new GradientStop(Alpha(160, cyan), 1.0)
+			}), null, Portrait, 87, 120);
+			Pen Line(byte a, double w) => new Pen(new SolidColorBrush(a > 200 ? Color.FromArgb(a, 230, 252, 255) : Alpha(a, cyan)), w)
+			{
+				StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round
+			};
+			dc.DrawGeometry(null, Line(90, 7), crackle);
+			dc.DrawGeometry(null, Line(235, 1.8), crackle);
 			dc.Pop();
 		}
 
