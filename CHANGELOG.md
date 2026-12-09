@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.59
+- Rally is now shown like in the game: a golden lightning bolt between the Attack and Health gems.
+
 ## 2.6.58
 - Hovering a minion on the stats page now also shows what it does: its card text, Deathrattle included (the golden text for golden minions).
 
