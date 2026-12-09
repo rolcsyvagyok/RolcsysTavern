@@ -28,8 +28,16 @@ namespace Hearthstone_Deck_Tracker
 {
 	public static class Config
 	{
-		/// <summary>The app's own data folder (%AppData%\RolcsysTavern): settings, logs, match history, stats.</summary>
-		public static string AppDataPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RolcsysTavern");
+		// An explicit static constructor: the paths are worked out on first use, not earlier, so --selfcheck can set
+		// TAVERN_DATA first.
+		static Config()
+		{
+		}
+
+		/// <summary>The app's own data folder (%AppData%\RolcsysTavern): settings, logs, match history, stats.
+		/// TAVERN_DATA points it elsewhere (the --selfcheck run, so it never touches real data).</summary>
+		public static string AppDataPath { get; } = Environment.GetEnvironmentVariable("TAVERN_DATA")
+			?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RolcsysTavern");
 
 		/// <summary>Where the HDT plugin kept its data. Only read once, to bring old data over.</summary>
 		public static string OldPluginPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HearthstoneDeckTracker");

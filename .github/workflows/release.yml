@@ -38,6 +38,13 @@ jobs:
           dotnet build RolcsysTavern.csproj -c Release -o out -nologo `
             -p:Version=$v -p:AssemblyVersion=$v.0 -p:FileVersion=$v.0
 
+      - name: Self-check (saved games and boards load back)
+        shell: pwsh
+        run: |
+          $p = Start-Process out\RolcsysTavern.exe -ArgumentList '--selfcheck' -Wait -PassThru -NoNewWindow -RedirectStandardOutput selfcheck.txt
+          Get-Content selfcheck.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+
       - name: Package
         shell: pwsh
         run: |

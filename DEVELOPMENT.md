@@ -203,6 +203,11 @@ hand to `tools/checkbuild/stubs/LeaderBoardPanel.g.cs` when the XAML gets a new 
 the running app and installs over it. Any `.cs` file outside `src/` must be excluded in the csproj
 (`DefaultItemExcludes`): `tools/checkbuild` once broke the GitHub release builds of 2.6.24 and 2.6.25 unnoticed.
 
+Self-check: `<scratch folder>\RolcsysTavern.exe --selfcheck` (run with `Start-Process ... -Wait -PassThru
+-RedirectStandardOutput`) saves games and boards through the real save code into a temporary data folder
+(`TAVERN_DATA`) and reads them back; exit code 0 = OK. It never touches `%APPDATA%\RolcsysTavern`. The release
+workflow runs it and stops the release if it fails. A new keyword or saved field: add it to `src/App/SelfCheck.cs`.
+
 ## Release (only on "release")
 
 From a desktop app session on the owner's PC no bundle is needed: `git push origin main`, `git tag vX.Y.Z`,

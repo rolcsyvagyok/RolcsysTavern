@@ -59,6 +59,10 @@ namespace RolcsysBGHelper.App
 		[STAThread]
 		public static int Main(string[] args)
 		{
+			if (args.Length == 1 && args[0] == "--selfcheck")
+			{
+				return SelfCheck.Run();
+			}
 			if (args.Length == 4 && args[0] == "--reconnect")
 			{
 				// the elevated helper copy: no window, no single-instance check

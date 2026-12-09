@@ -430,7 +430,7 @@ public class SessionData
 		}
 	}
 
-	private static void SaveHistory(List<SessionGame> games)
+	internal static void SaveHistory(List<SessionGame> games)
 	{
 		try
 		{
