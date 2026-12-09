@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.60
+- Duos: the partner board saved for a game is again their board when their last fight started. Before, tokens summoned during the fight (with the dead minions gone) could replace it.
+
 ## 2.6.59
 - Rally is now shown like in the game: a golden lightning bolt between the Attack and Health gems.
 

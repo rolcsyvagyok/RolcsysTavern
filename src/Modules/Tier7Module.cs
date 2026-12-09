@@ -214,7 +214,9 @@ public class Tier7Module : Module
 		{
 			// Your side of the table holds your teammate's board now: it is theirs (seen without opening it), not yours.
 			List<BoardMinion> mate = Tier7Data.ReadBoard();
-			if (mate.Count > 0 && (partnerBoard == null || partnerBoardSeen < combatStart || mate.Count > partnerBoard.Count))
+			// A bigger board only in the fight's first seconds (minions still being placed): later it holds tokens
+			// summoned mid-fight, with the dead gone (seen: four Aberrant Tentacles replacing the real board).
+			if (mate.Count > 0 && (partnerBoard == null || partnerBoardSeen < combatStart || (mate.Count > partnerBoard.Count && (DateTime.Now - combatStart).TotalSeconds < 3.0)))
 			{
 				partnerBoard = mate;
 				partnerBoardSeen = DateTime.Now;
