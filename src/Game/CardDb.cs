@@ -50,10 +50,18 @@ namespace RolcsysBGHelper.Game
 				bool fresh = File.Exists(CachePath) && (DateTime.Now - File.GetLastWriteTime(CachePath)).TotalHours < 20;
 				if (File.Exists(CachePath))
 				{
-					Parse(File.ReadAllText(CachePath));
-					Log.Core.Info($"card data: {Count} cards from the cache");
+					try
+					{
+						Parse(File.ReadAllText(CachePath));
+						Log.Core.Info($"card data: {Count} cards from the cache");
+					}
+					catch (Exception ex)
+					{
+						Log.Core.Warn("card data cache unreadable, downloading again: " + ex.GetBaseException().Message);
+					}
 				}
-				if (!fresh)
+				// a cut-off or empty cache loads no cards: get a new copy even if the file is recent
+				if (!fresh || Count == 0)
 				{
 					Download();
 				}
@@ -75,7 +83,7 @@ namespace RolcsysBGHelper.Game
 				string json = client.GetStringAsync(Url).GetAwaiter().GetResult();
 				Parse(json);
 				Directory.CreateDirectory(Path.GetDirectoryName(CachePath));
-				File.WriteAllText(CachePath, json);
+				Hearthstone_Deck_Tracker.SafeFile.WriteAllText(CachePath, json);
 				Log.Core.Info($"card data: downloaded {Count} cards");
 			}
 			catch (Exception ex)

@@ -1215,6 +1215,7 @@ public static class Tier7Data
 			stringBuilder.Append("  ").Append(list[num]).Append((num < list.Count - 1) ? ",\n" : "\n");
 		}
 		stringBuilder.Append("]\n");
-		File.WriteAllText(ExtrasPath, stringBuilder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+		// through a .tmp copy: a cut-off write would leave a broken line that every later save copies forward
+		Hearthstone_Deck_Tracker.SafeFile.WriteAllText(ExtrasPath, stringBuilder.ToString());
 	}
 }

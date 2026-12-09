@@ -1027,9 +1027,13 @@ namespace RolcsysBGHelper.Game
 			{
 				string dir = Path.Combine(SimRuntime.Folder, "battles");
 				Directory.CreateDirectory(dir);
-				foreach (var old in new DirectoryInfo(dir).GetFiles("*.json").OrderByDescending(f => f.Name).Skip(40))
+				// each fight leaves a .json and an .entities.txt: keep the newest 40 of each
+				foreach (string pattern in new[] { "*.json", "*.entities.txt" })
 				{
-					old.Delete();
+					foreach (var old in new DirectoryInfo(dir).GetFiles(pattern).OrderByDescending(f => f.Name).Skip(40))
+					{
+						old.Delete();
+					}
 				}
 				File.WriteAllText(Path.Combine(dir, $"{DateTime.Now:yyyyMMdd-HHmmss}-turn{turn}.json"), json);
 				File.WriteAllText(Path.Combine(dir, $"{DateTime.Now:yyyyMMdd-HHmmss}-turn{turn}.entities.txt"), EntityReport());
