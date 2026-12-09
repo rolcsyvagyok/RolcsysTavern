@@ -55,9 +55,7 @@ namespace RolcsysBGHelper.App
 				case "Minion/taunt_premium.png":
 					return Render(300, 350, dc => Taunt(dc, gold));
 				case "Minion/divine-shield.png":
-					return Render(325, 311, dc => Divine(dc, false));
-				case "Minion/divine-shield-empowered.png":
-					return Render(325, 311, dc => Divine(dc, true));
+					return Render(325, 311, Divine);
 				case "Minion/reborn.png":
 					return Render(300, 350, Reborn);
 				case "Minion/deathrattle.png":
@@ -217,10 +215,10 @@ namespace RolcsysBGHelper.App
 		private static Color Alpha(byte a, Color c) => Color.FromArgb(a, c.R, c.G, c.B);
 
 		/// <summary>The game's Divine Shield: a golden bubble over the whole minion, clear in the middle, bright at its edge.</summary>
-		private static void Divine(DrawingContext dc, bool empowered)
+		private static void Divine(DrawingContext dc)
 		{
 			var c = new Point(164, 152);
-			Color tint = empowered ? Color.FromRgb(160, 220, 255) : Color.FromRgb(255, 210, 70);
+			Color tint = Color.FromRgb(255, 210, 70);
 			dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection
 			{
 				new GradientStop(Alpha(0, tint), 0.82),
@@ -241,10 +239,6 @@ namespace RolcsysBGHelper.App
 			dc.PushTransform(new RotateTransform(-32, 232, 238));
 			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(170, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)), null, new Point(232, 238), 20, 7);
 			dc.Pop();
-			if (empowered)
-			{
-				dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(210, 200, 240, 255)), 2.5), c, 122, 150);
-			}
 		}
 
 		/// <summary>Reborn: as in the game, a glowing cracked web over the portrait and a thin glowing rim.</summary>

@@ -762,7 +762,7 @@ function minionHtml(m){
     m.reborn?img("reborn"):"", m.windfury?img("windfury"):"",
     m.deathrattle?img(m.venomous||m.poisonous?"deathrattleSide":"deathrattle"):"", m.rally?img("rally"):"", m.resilient?img("resilient"):"",
     m.poisonous?img("poisonous"):"", m.venomous?img("venomous"):"", img(g?"statsGold":"stats"),
-    m.divineShield?img(m.divineShield>1?"divineEmpowered":"divine","ds"):""
+    m.divineShield?img("divine","ds"):""
   ].join(""):art;
   const tier=m.tier>=1&&m.tier<=7&&MINION?img("tier"+m.tier,"tierb"):"";
   // Dark Gifts on it: a violet gem, the gifts in the tooltip
@@ -773,13 +773,13 @@ function minionHtml(m){
   return `<div class="mnn${MINION?"":" plain"}${g?" gold":""}" data-mi="${mi}" aria-label="${esc((g?"Golden ":"")+m.name+" "+m.attack+"/"+m.health)}">${layers}${gem}${statSpan("atk",m.attack,cls(m.attack,m.baseAttack))}${statSpan("hp",m.health,cls(m.health,m.baseHealth))}${tier}</div>`;
 }
 // ---- hovering a board minion: the minion drawn big, its exact stats, keywords and Dark Gifts ----
-const KEYWORDS=[["taunt","Taunt"],["divineShield",m=>m.divineShield>1?"Empowered Divine Shield":"Divine Shield"],["reborn","Reborn"],
+const KEYWORDS=[["taunt","Taunt"],["divineShield","Divine Shield"],["reborn","Reborn"],
   ["deathrattle","Deathrattle"],["venomous","Venomous"],["poisonous","Poisonous"],["windfury","Windfury"],["stealth","Stealth"],
   ["rally","Rally"],["resilient","Resilient"]];
 function minionTipHtml(m){
   const n=v=>Number(v||0).toLocaleString();
   const stat=(label,v,b)=>`<div class="mt-stat"><b class="${b>0&&v>b?"up":b>0&&v<b?"down":""}">${n(v)}</b> ${label}${b>0&&v!==b?` <small>base ${n(b)}</small>`:""}</div>`;
-  const kws=KEYWORDS.filter(([k])=>m[k]).map(([k,l])=>`<span class="mt-kw">${esc(typeof l==="function"?l(m):l)}</span>`).join("");
+  const kws=KEYWORDS.filter(([k])=>m[k]).map(([,l])=>`<span class="mt-kw">${esc(l)}</span>`).join("");
   const gifts=(Array.isArray(m.gifts)?m.gifts:[]).map(g=>`<div class="mt-gift"><b>Dark Gift: ${esc(g.name||"?")}</b>${g.text?`<br>${esc(g.text)}`:""}</div>`).join("");
   const big=minionHtml(m).replace(/ data-mi="\d+"/,"");MINIONS.pop();
   return `<div class="mt-pic">${big}</div><div class="mt-info"><div class="mt-name">${m.golden?"<span class=\"mt-gold\">Golden</span> ":""}${esc(m.name||"?")}</div>`+

@@ -98,7 +98,8 @@ public static class MinionView
 		Layer(canvas, m.Golden ? "Minion/stats_premium.png" : "Minion/stats.png");
 		if (m.DivineShield > 0)
 		{
-			Layer(canvas, (m.DivineShield > 1) ? "Minion/divine-shield-empowered.png" : "Minion/divine-shield.png", -36.0, -24.0, 325.0, 311.0);
+			// a value above 1 (3 seen) has no card text of its own: the same shield
+			Layer(canvas, "Minion/divine-shield.png", -36.0, -24.0, 325.0, 311.0);
 		}
 		canvas.Children.Add(Stat(m.Attack, m.BaseAttack, 70.0, 212.0));
 		canvas.Children.Add(Stat(m.Health, m.BaseHealth, 182.0, 214.0));
@@ -282,7 +283,6 @@ public static class MinionView
 			{ "taunt", "Minion/taunt.png" },
 			{ "tauntGold", "Minion/taunt_premium.png" },
 			{ "divine", "Minion/divine-shield.png" },
-			{ "divineEmpowered", "Minion/divine-shield-empowered.png" },
 			{ "reborn", "Minion/reborn.png" },
 			{ "deathrattle", "Minion/deathrattle.png" },
 			{ "deathrattleSide", "Minion/deathrattle-side.png" },
