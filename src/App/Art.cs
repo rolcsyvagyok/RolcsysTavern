@@ -300,24 +300,39 @@ namespace RolcsysBGHelper.App
 			dc.DrawGeometry(null, pen, g);
 		}
 
-		/// <summary>Windfury: swirls of wind round both sides of the minion.</summary>
+		/// <summary>Windfury: as in the game, pale green gusts sweeping across the middle of the portrait, and round its sides.</summary>
 		private static void Windfury(DrawingContext dc)
 		{
-			Pen P(byte a, double w) => new Pen(new SolidColorBrush(Color.FromArgb(a, 225, 245, 255)), w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+			Pen P(byte a, double w) => new Pen(new SolidColorBrush(Color.FromArgb(a, 215, 255, 215)), w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
 			foreach (double mid in new[] { 180.0, 0.0 })
 			{
 				Arc(dc, P(90, 12), 104, 137, mid - 38, mid + 30);
 				Arc(dc, P(220, 5), 104, 137, mid - 34, mid + 26);
-				Arc(dc, P(170, 4), 113, 146, mid - 18, mid + 40);
-				Arc(dc, P(140, 3), 98, 131, mid + 40, mid + 62);
 			}
+			// the gusts: S-curves through the middle, a wide soft glow under a bright line
+			var gusts = new StreamGeometry();
+			using (var g = gusts.Open())
+			{
+				g.BeginFigure(new Point(78, 128), false, false);
+				g.BezierTo(new Point(120, 78), new Point(170, 150), new Point(226, 98), true, true);
+				g.BeginFigure(new Point(70, 182), false, false);
+				g.BezierTo(new Point(125, 228), new Point(180, 126), new Point(234, 166), true, true);
+				g.BeginFigure(new Point(96, 232), false, false);
+				g.BezierTo(new Point(140, 200), new Point(170, 262), new Point(212, 222), true, true);
+			}
+			gusts.Freeze();
+			dc.PushClip(new EllipseGeometry(Portrait, 87, 120));
+			dc.DrawGeometry(null, P(70, 16), gusts);
+			dc.DrawGeometry(null, P(130, 8), gusts);
+			dc.DrawGeometry(null, P(245, 3.5), gusts);
+			dc.Pop();
 		}
 
-		/// <summary>Stealth: the portrait darkened behind a smoky haze, as the game hides the minion.</summary>
+		/// <summary>Stealth: the portrait greyed out behind a smoky haze, as the game hides the minion.</summary>
 		private static void Stealth(DrawingContext dc)
 		{
-			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(70, 60, 70, 90), Color.FromArgb(170, 20, 24, 36)), null, Portrait, 87, 120);
-			var fog = new RadialGradientBrush(Color.FromArgb(90, 190, 200, 220), Color.FromArgb(0, 190, 200, 220));
+			dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(130, 150, 150, 150), Color.FromArgb(200, 70, 70, 70)), null, Portrait, 87, 120);
+			var fog = new RadialGradientBrush(Color.FromArgb(110, 215, 215, 215), Color.FromArgb(0, 215, 215, 215));
 			foreach (var (x, y, rx, ry) in new[] { (122.0, 110.0, 60.0, 22.0), (182.0, 176.0, 58.0, 20.0), (140.0, 236.0, 50.0, 16.0) })
 			{
 				dc.DrawEllipse(fog, null, new Point(x, y), rx, ry);
