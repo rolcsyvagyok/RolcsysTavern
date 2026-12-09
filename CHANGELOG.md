@@ -4,6 +4,7 @@ Only the changes you will notice. Each version's notes are shown in the app (Upd
 
 ## 2.6.57
 - Stats page and match history boards: Resilient minions show a purple shield badge on the right of the frame (games played from now on).
+- Stats page boards: hover a minion to see it drawn big, with its exact Attack and Health (and base stats), tier, every keyword and its Dark Gifts.
 - Reborn looks more like the game: a glowing cracked web over the portrait and a thin light rim, instead of a blue wash.
 
 ## 2.6.56

@@ -143,6 +143,16 @@ button:focus-visible,textarea:focus-visible,label.file:focus-within{outline:2px 
 .mnn .ms.s3{transform:scaleX(.8)}.mnn .ms.s4{transform:scaleX(.64)}  /* same height as 1–2 digits, just narrower */
 .mnn .gift{position:absolute;right:6%;top:18%;width:calc(var(--w)*.2);height:calc(var(--w)*.23);clip-path:var(--hex);background:radial-gradient(circle at 50% 35%,#f0d0ff,#a24ee6 55%,#4b1873);box-shadow:0 0 6px #b04cff;display:grid;place-items:center;font:700 calc(var(--w)*.12)/1 var(--display);color:#fff;z-index:3}
 .mnn .ms.up{color:#2ae02a}.mnn .ms.dn{color:#f04040}
+.minitip{position:fixed;z-index:50;pointer-events:none;display:flex;gap:14px;align-items:center;background:var(--panel-2);border:1px solid var(--gold);padding:10px 16px 10px 10px;box-shadow:0 8px 24px #000a;max-width:min(460px,calc(100vw - 16px))}
+.minitip[hidden]{display:none}
+.minitip .mt-pic{--w:150px;flex:none}
+.minitip .mt-pic .mnn{margin:calc(var(--w)*.17) calc(var(--w)*.1) calc(var(--w)*.2)}
+.minitip .mt-name{font:600 20px/1.15 var(--display)}.minitip .mt-gold{color:var(--gold)}.minitip .mt-tier{color:var(--muted);font-size:13px;margin:2px 0 6px}
+.minitip .mt-stat{font-size:15px;margin:2px 0}.minitip .mt-stat b{font:600 18px/1.1 var(--display);font-variant-numeric:tabular-nums}.minitip .mt-stat small{color:var(--muted);font-size:12px}
+.minitip .mt-stat b.up{color:#2ae02a}.minitip .mt-stat b.down{color:#f04040}
+.minitip .mt-kws{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.minitip .mt-kw{font-size:12px;padding:2px 7px;border:1px solid var(--line);border-radius:10px;background:#0003}
+.minitip .mt-gift{font-size:12px;margin-top:8px;color:#d9b8ff;max-width:240px;white-space:normal}
+@media (max-width:520px){.minitip .mt-pic{--w:100px}}
 .mnn.plain .art{border:2px solid #b9b0a3;border-radius:50%;clip-path:none;width:68%;height:94%;left:16%;top:3%}
 .mnn.plain.gold .art{border-color:var(--gold)}
 .mnn.plain .ms{background:#000a;border-radius:50%;width:24%;height:24%;top:72%}
@@ -742,6 +752,7 @@ function statText(n){
   return (n/1e6).toFixed(1).replace(/\.0$/,"")+"M";
 }
 function statSpan(cls,v,b){const t=statText(v);return `<span class="ms ${cls}${t.length>=4?" s4":t.length===3?" s3":""}${b}">${t}</span>`}
+const MINIONS=[];
 function minionHtml(m){
   const img=(k,c="ly")=>MINION&&MINION[k]?`<img class="${c}" alt="" src="${MINION[k]}">`:"";
   const g=m.golden, cls=(v,b)=>b>0&&v>b?" up":b>0&&v<b?" dn":"";
@@ -757,9 +768,40 @@ function minionHtml(m){
   // Dark Gifts on it: a violet gem, the gifts in the tooltip
   const gifts=Array.isArray(m.gifts)?m.gifts:[];
   const gem=gifts.length?`<span class="gift" aria-hidden="true">${gifts.length>1?gifts.length:""}</span>`:"";
-  const giftText=gifts.map(g=>"\nDark Gift: "+(g.name||"?")+(g.text?" ("+g.text+")":"")).join("");
-  return `<div class="mnn${MINION?"":" plain"}${g?" gold":""}" title="${esc((g?"Golden ":"")+m.name+"  "+m.attack+"/"+m.health+giftText)}">${layers}${gem}${statSpan("atk",m.attack,cls(m.attack,m.baseAttack))}${statSpan("hp",m.health,cls(m.health,m.baseHealth))}${tier}</div>`;
+  // hovering it opens the big card (minionTip); the index finds the minion again
+  const mi=MINIONS.push(m)-1;
+  return `<div class="mnn${MINION?"":" plain"}${g?" gold":""}" data-mi="${mi}" aria-label="${esc((g?"Golden ":"")+m.name+" "+m.attack+"/"+m.health)}">${layers}${gem}${statSpan("atk",m.attack,cls(m.attack,m.baseAttack))}${statSpan("hp",m.health,cls(m.health,m.baseHealth))}${tier}</div>`;
 }
+// ---- hovering a board minion: the minion drawn big, its exact stats, keywords and Dark Gifts ----
+const KEYWORDS=[["taunt","Taunt"],["divineShield",m=>m.divineShield>1?"Empowered Divine Shield":"Divine Shield"],["reborn","Reborn"],
+  ["deathrattle","Deathrattle"],["venomous","Venomous"],["poisonous","Poisonous"],["windfury","Windfury"],["stealth","Stealth"],
+  ["rally","Rally"],["resilient","Resilient"]];
+function minionTipHtml(m){
+  const n=v=>Number(v||0).toLocaleString();
+  const stat=(label,v,b)=>`<div class="mt-stat"><b class="${b>0&&v>b?"up":b>0&&v<b?"down":""}">${n(v)}</b> ${label}${b>0&&v!==b?` <small>base ${n(b)}</small>`:""}</div>`;
+  const kws=KEYWORDS.filter(([k])=>m[k]).map(([k,l])=>`<span class="mt-kw">${esc(typeof l==="function"?l(m):l)}</span>`).join("");
+  const gifts=(Array.isArray(m.gifts)?m.gifts:[]).map(g=>`<div class="mt-gift"><b>Dark Gift: ${esc(g.name||"?")}</b>${g.text?`<br>${esc(g.text)}`:""}</div>`).join("");
+  const big=minionHtml(m).replace(/ data-mi="\d+"/,"");MINIONS.pop();
+  return `<div class="mt-pic">${big}</div><div class="mt-info"><div class="mt-name">${m.golden?"<span class=\"mt-gold\">Golden</span> ":""}${esc(m.name||"?")}</div>`+
+    `${m.tier>=1?`<div class="mt-tier">Tier ${m.tier}</div>`:""}${stat("Attack",m.attack,m.baseAttack)}${stat("Health",m.health,m.baseHealth)}`+
+    `${kws?`<div class="mt-kws">${kws}</div>`:""}${gifts}</div>`;
+}
+(function(){
+  const tip=document.createElement("div");tip.className="minitip";tip.hidden=true;document.body.appendChild(tip);
+  let cur=null;
+  document.addEventListener("mouseover",e=>{
+    const el=e.target.closest&&e.target.closest(".mnn[data-mi]");
+    if(el===cur)return;
+    cur=el;
+    if(!el){tip.hidden=true;return}
+    tip.innerHTML=minionTipHtml(MINIONS[+el.dataset.mi]);tip.hidden=false;
+    const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,pad=8;
+    let x=r.right+12;if(x+w>innerWidth-pad)x=r.left-12-w;if(x<pad)x=Math.max(pad,innerWidth-w-pad);
+    const y=Math.min(Math.max(pad,r.top+r.height/2-h/2),innerHeight-h-pad);
+    tip.style.left=x+"px";tip.style.top=y+"px";
+  });
+  addEventListener("scroll",()=>{cur=null;tip.hidden=true},{passive:true});
+})();
 // ---- an opened game: a small replay card, one row per side (you, and your partner in Duos) ----
 const heroArt=id=>id?`https://art.hearthstonejson.com/v1/256x/${encodeURIComponent(baseId(id))}.jpg`:"";
 function portrait(id,name){
