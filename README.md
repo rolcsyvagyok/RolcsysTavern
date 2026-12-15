@@ -31,7 +31,7 @@ GitHub Actions (`.github/workflows/release.yml`) builds the app and publishes `B
 ## Build it yourself
 Double-click `build.bat`. It builds the app into `%LOCALAPPDATA%\RolcsysTavern` and starts it.
 The app lives in the tray (gold hexagon next to the clock): right-click it for settings, the stats page,
-"Fix minion dancing", "Start with Windows", the log folder and a status check.
+"Fix minion dancing", the log folder and a status check.
 
 The first time, restart Hearthstone once: the app turns on Hearthstone's game log (log.config) and the
 game only reads that file when it starts.

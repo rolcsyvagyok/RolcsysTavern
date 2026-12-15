@@ -678,8 +678,6 @@ namespace RolcsysBGHelper.App
 		{
 			var s = Settings.Instance;
 			var page = Page("General", null);
-			var app = Group(page, "App");
-			Toggle(app, "Start with Windows", "Starts quietly in the tray when you log in.", Autostart.Enabled, v => Autostart.Enabled = v);
 			var hs = Group(page, "Hearthstone");
 			var folder = new TextBlock { Foreground = Muted, TextWrapping = TextWrapping.Wrap };
 			ActionRow(hs, "", "Hearthstone folder", null, "Change...", () =>
