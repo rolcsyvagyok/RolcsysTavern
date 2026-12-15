@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.61
+- Default comps list updated from HSReplay (14 December): Elemental Living Azerite and Murloc APM lead the S tier; new A comps Undead APM, Elemental Deathrattle and Demon Self Damage. Lists you haven't edited update by themselves.
+- The "Start with Windows" option is gone. If you had it on, the app still starts with Windows; turn that off in Task Manager > Startup apps.
+
 ## 2.6.60
 - Duos: the partner board saved for a game is again their board when their last fight started. Before, tokens summoned during the fight (with the dead minions gone) could replace it.
 
