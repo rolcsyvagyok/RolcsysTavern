@@ -16,6 +16,22 @@ public static class ManualComps
 	private const string DefaultList =
 		"# Top compositions: tier | tribe | name | key minions | add-ons (English card names, comma separated)\r\n" +
 		"# Lines starting with # are ignored. The tracker re-reads this file when it changes.\r\n" +
+		"# Source: HSReplay.net Battlegrounds comps (https://hsreplay.net/battlegrounds/comps/), tiers and cards as of 14 December 2026.\r\n" +
+		"S | Elemental | Living Azerite | Leyline Surfacer, Balinda Stonehearth, Brann Bronzebeard, Living Azerite | Sky Admiral Rogers, Wildfire Elemental, Proud Privateer, Titus Rivendare\r\n" +
+		"S | Murloc | APM | Gorloc Gardener, Brann Bronzebeard, Young Murk-Eye, Ambitious Recruit, Choral Mrrrglr | Diremuck Forager, Costume Enthusiast, Bubble Gunner, Shamanic Tidecaller, Greymist Infiltrator, Drakkari Enchanter, Primitive Painter\r\n" +
+		"A | Demon | Self Damage | Ashen Corruptor, Tichondrius, Nonchalant Napper, Dream Inquisitor | Malchezaar, Prince of Dance, Wrath Weaver, Efficient Engineer, Drakkari Enchanter, Batty Terrorguard\r\n" +
+		"A | Undead | APM Undead | Handless Forsaken, Forsaken Weaver, Proud Privateer, Sky Admiral Rogers | Brann Bronzebeard, Gorloc Gardener\r\n" +
+		"A | Elemental | Deathrattle | Titus Rivendare, Effusive Dancer, Land Upheaver, Gentle Djinni, Monstrous Macaw | Crafty Cookfire, Desert Duelist\r\n" +
+		"A | Quilboar | Keywords | Sanguine Refiner, Earthsong Shaman, Temple Keeper, Voidtouched Geopriestess, Brutal Bristlethorn | Prickly Piper, Redtusk Thornraiser, Sanguine Champion, Efficient Engineer, Drakkari Enchanter\r\n" +
+		"A | Aberration | Ooze | Shambling Shadowfiend, Faceless Necromancer, Underrot Infestor, Titus Rivendare, Ominous Ooze | Merciless Warden, Tainted Tormentor, Sickly Ooze\r\n" +
+		"A | Demon | Shop Buff Demons | Nonchalant Napper, Balinda Stonehearth, Devilish Distractor, Batty Terrorguard | Twisted Wrathguard, Brann Bronzebeard, Tichondrius, Gorloc Gardener, Proud Privateer, Sky Admiral Rogers, Dream Inquisitor, Ashen Corruptor\r\n" +
+		"A | Undead | Overflow | Catacomb Crasher, Titus Rivendare, Scaretaker, Wintergrasp Ghoul, Monstrous Macaw | Thundering Abomination, Balinda Stonehearth\r\n" +
+		"A | Any | Menagerie | Brann Bronzebeard, Balinda Stonehearth, Gatekeeper Amalgam | Felfire Conjurer, Ribbiting Magician, Flying Monkey\r\n";
+
+	/// <summary>The default list of 2.6.47 to 2.6.60.</summary>
+	private const string DefaultList2647 =
+		"# Top compositions: tier | tribe | name | key minions | add-ons (English card names, comma separated)\r\n" +
+		"# Lines starting with # are ignored. The tracker re-reads this file when it changes.\r\n" +
 		"# Source: HSReplay.net Battlegrounds comps (https://hsreplay.net/battlegrounds/comps/), tiers and cards as of 8 December 2026.\r\n" +
 		"S | Undead | Overflow | Titus Rivendare, Catacomb Crasher, Scaretaker, Wintergrasp Ghoul | Thundering Abomination, Balinda Stonehearth, Monstrous Macaw\r\n" +
 		"S | Demon | APM Shop Buff | Batty Terrorguard, Ashen Corruptor, Dream Inquisitor, Sky Admiral Rogers, Proud Privateer, Nonchalant Napper | Twisted Wrathguard, Brann Bronzebeard, Tichondrius, Gorloc Gardener\r\n" +
@@ -484,7 +500,7 @@ public static class ManualComps
 	/// Lists earlier versions shipped as their default. A file that still is one of them (never edited) gets the
 	/// current default, so new comps reach everyone with the update. When the default changes, its old text goes here.
 	/// </summary>
-	private static readonly string[] PreviousDefaults = { OldDefaultList, DefaultList265, DefaultList267, DefaultList2618, DefaultList2637 };
+	private static readonly string[] PreviousDefaults = { OldDefaultList, DefaultList265, DefaultList267, DefaultList2618, DefaultList2637, DefaultList2647 };
 
 	private static string Normal(string text) => string.Join("\n", (text ?? "").Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0));
 
