@@ -36,6 +36,9 @@ namespace RolcsysBGHelper.App
 				Directory.CreateDirectory(dir);
 				CheckBoards(Check);
 				CheckHistory(Check);
+				// The default comps list (written to the empty folder) reads back with every comp's "how to play".
+				var comps = ManualComps.Load() ?? new List<CompGuideInfo>();
+				Check(comps.Count >= 10 && comps.All(c => !string.IsNullOrEmpty(c.HowToPlay) && c.HowToPlay.Contains("\nCommit when:")), "default comps: " + comps.Count + " read, how to play missing");
 			}
 			catch (Exception ex)
 			{

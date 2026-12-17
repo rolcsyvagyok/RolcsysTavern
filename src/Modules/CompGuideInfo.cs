@@ -30,4 +30,7 @@ public class CompGuideInfo
 	public HashSet<int> Mine = new HashSet<int>();
 
 	public List<GuideCard> MineCards = new List<GuideCard>();
+
+	/// <summary>How to play it (comps.txt lines starting with "&gt;" under the comp), or null.</summary>
+	public string HowToPlay;
 }

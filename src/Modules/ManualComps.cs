@@ -15,6 +15,42 @@ public static class ManualComps
 {
 	private const string DefaultList =
 		"# Top compositions: tier | tribe | name | key minions | add-ons (English card names, comma separated)\r\n" +
+		"# Lines starting with # are ignored. Lines starting with > under a comp are its \"how to play\". The tracker re-reads this file when it changes.\r\n" +
+		"# Source: HSReplay.net Battlegrounds comps (https://hsreplay.net/battlegrounds/comps/), tiers, cards and how to play as of 17 December 2026.\r\n" +
+		"S | Demon | Shop Buff Demons | Nonchalant Napper, Balinda Stonehearth, Devilish Distractor, Batty Terrorguard | Twisted Wrathguard, Brann Bronzebeard, Tichondrius, Gorloc Gardener, Proud Privateer, Sky Admiral Rogers, Dream Inquisitor, Ashen Corruptor\r\n" +
+		"> Make spells with a taunted Nonchalant Napper (or Sky Admiral Rogers + Proud Privateer). Buff the shop with Balinda Stonehearth + Devilish Distractor (or Dream Inquisitor + Ashen Corruptor), then let Batty Terrorguard eat it. Gorloc Gardener or Brann give more spells; Twisted Wrathguard or Tichondrius hold you until Terrorguard.\r\n" +
+		"> Commit when: early Napper, a shop buff and Batty Terrorguard.\r\n" +
+		"S | Murloc | APM | Gorloc Gardener, Brann Bronzebeard, Young Murk-Eye, Ambitious Recruit, Choral Mrrrglr | Diremuck Forager, Costume Enthusiast, Bubble Gunner, Shamanic Tidecaller, Greymist Infiltrator, Drakkari Enchanter, Primitive Painter\r\n" +
+		"> Brann Bronzebeard + Gorloc Gardener give endless gold; early on, get a Brann's Blessing for a fight from Greymist Infiltrator. Hold with Primitive Painter, then scale with Young Murk-Eye + Ambitious Recruit, keeping in hand only the murlocs you want (Flighty Scout, Costume Enthusiast).\r\n" +
+		"> Commit when: Brann + Gorloc Gardener.\r\n" +
+		"A | Demon | Self Damage | Ashen Corruptor, Tichondrius, Nonchalant Napper, Dream Inquisitor | Malchezaar, Prince of Dance, Wrath Weaver, Efficient Engineer, Drakkari Enchanter, Batty Terrorguard\r\n" +
+		"> Get Tichondrius early with a damage rewinder (Ashen Corruptor). Nonchalant Napper makes spells and Dream Inquisitor turns them into damage to your hero. Drakkari Enchanter and Efficient Engineer scale Tichondrius further; Malchezaar adds gold and damage.\r\n" +
+		"> Commit when: Tichondrius + a rewinder (Ashen Corruptor, Soul Rewinder) + a damage dealer (Dream Inquisitor).\r\n" +
+		"A | Undead | APM Undead | Handless Forsaken, Forsaken Weaver, Proud Privateer, Sky Admiral Rogers | Brann Bronzebeard, Gorloc Gardener\r\n" +
+		"> Sky Admiral Rogers + Proud Privateer give the gold; Gorloc Gardener and Brann help and can go once more undead are in. Cycle every free card (Tavern Tempest) to stay infinite, then scale undead attack with bounties and Forsaken Weaver. Play many golden reborn Handless Forsaken.\r\n" +
+		"> Commit when: Sky Admiral Rogers + Proud Privateer + Forsaken Weaver.\r\n" +
+		"A | Elemental | Deathrattle | Titus Rivendare, Effusive Dancer, Land Upheaver, Gentle Djinni, Monstrous Macaw | Crafty Cookfire, Desert Duelist\r\n" +
+		"> Gentle Djinni + Titus Rivendare make elementals (Monstrous Macaw triggers the Djinni too). Land Upheaver adds lots of stats; reborn it with Effusive Dancer's spell or by cycling Thunder Knight. Crafty Cookfire makes the core elementals golden.\r\n" +
+		"> Commit when: Land Upheaver + Gentle Djinni + Titus Rivendare.\r\n" +
+		"A | Quilboar | Keywords | Sanguine Refiner, Earthsong Shaman, Temple Keeper, Voidtouched Geopriestess, Brutal Bristlethorn | Prickly Piper, Redtusk Thornraiser, Sanguine Champion, Efficient Engineer, Drakkari Enchanter\r\n" +
+		"> Grow your Blood Gems with Prickly Piper, Sanguine Refiner, Sanguine Champion or by cycling Fearless Foodie. Voidtouched Geopriestess is very strong: any taunt spell gives the whole board 2 gems. Give Earthsong Shaman keywords: taunt is easy, divine shield from Hog Watcher, the rest from Temple Keeper. Drakkari Enchanter doubles end of turn; Efficient Engineer triggers the Shaman.\r\n" +
+		"> Commit when: gem scaling (Sanguine Refiner) + Voidtouched Geopriestess.\r\n" +
+		"A | Elemental | Living Azerite | Leyline Surfacer, Balinda Stonehearth, Brann Bronzebeard, Living Azerite | Sky Admiral Rogers, Wildfire Elemental, Proud Privateer, Titus Rivendare\r\n" +
+		"> Living Azerite buffs the shop; Sky Admiral Rogers + Proud Privateer help cast many spells. Cash in by making many Arcane Absorption (Leyline Surfacer's spell) with Brann and reborns, doubled by Balinda Stonehearth. Wildfire Elemental is the best one to buff.\r\n" +
+		"> Commit when: Brann + Living Azerite + good gold.\r\n" +
+		"A | Aberration | Ooze | Shambling Shadowfiend, Faceless Necromancer, Underrot Infestor, Titus Rivendare, Ominous Ooze | Merciless Warden, Tainted Tormentor, Sickly Ooze\r\n" +
+		"> Ominous Ooze + Titus Rivendare make many Growing Oozes; Faceless Necromancer reborns the Ominous Ooze. Discard the oozes with Shambling Shadowfiend. Underrot Infestor and Tainted Tormentor are the aberrations to buff.\r\n" +
+		"> Commit when: Ominous Ooze + Shambling Shadowfiend.\r\n" +
+		"A | Undead | Overflow | Catacomb Crasher, Titus Rivendare, Scaretaker, Wintergrasp Ghoul, Monstrous Macaw | Thundering Abomination, Balinda Stonehearth\r\n" +
+		"> Stack deathrattles on one undead with Scaretaker (Balinda doubles it), then trigger it with Monstrous Macaw. Catacomb Crasher and Thundering Abomination grow for each overflowed card; Titus doubles it. Advanced: with a midgame Wintergrasp Ghoul, put the deathrattles on the Ghoul for many Tomb Turning spells; Mummifier and Maw Caster reuse Scaretaker.\r\n" +
+		"> Commit when: Scaretaker + Catacomb Crasher, or Wintergrasp Ghoul + Titus Rivendare.\r\n" +
+		"A | Any | Menagerie | Brann Bronzebeard, Balinda Stonehearth, Gatekeeper Amalgam | Felfire Conjurer, Ribbiting Magician, Flying Monkey\r\n" +
+		"> Cast spells on Gatekeeper Amalgam to buff one minion of each type. Balinda Stonehearth doubles it; Brann gives more spells and gold. With Y'Shaarj as the Deity, a reborn Amalgam is strong.\r\n" +
+		"> Commit when: Gatekeeper Amalgam + Balinda or spell power (Felfire Conjurer).\r\n";
+
+	/// <summary>The default list of 2.6.61.</summary>
+	private const string DefaultList2661 =
+		"# Top compositions: tier | tribe | name | key minions | add-ons (English card names, comma separated)\r\n" +
 		"# Lines starting with # are ignored. The tracker re-reads this file when it changes.\r\n" +
 		"# Source: HSReplay.net Battlegrounds comps (https://hsreplay.net/battlegrounds/comps/), tiers and cards as of 14 December 2026.\r\n" +
 		"S | Elemental | Living Azerite | Leyline Surfacer, Balinda Stonehearth, Brann Bronzebeard, Living Azerite | Sky Admiral Rogers, Wildfire Elemental, Proud Privateer, Titus Rivendare\r\n" +
@@ -500,7 +536,7 @@ public static class ManualComps
 	/// Lists earlier versions shipped as their default. A file that still is one of them (never edited) gets the
 	/// current default, so new comps reach everyone with the update. When the default changes, its old text goes here.
 	/// </summary>
-	private static readonly string[] PreviousDefaults = { OldDefaultList, DefaultList265, DefaultList267, DefaultList2618, DefaultList2637, DefaultList2647 };
+	private static readonly string[] PreviousDefaults = { OldDefaultList, DefaultList265, DefaultList267, DefaultList2618, DefaultList2637, DefaultList2647, DefaultList2661 };
 
 	private static string Normal(string text) => string.Join("\n", (text ?? "").Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0));
 
@@ -528,6 +564,16 @@ public static class ManualComps
 			}
 			if (line.Length == 0 || line.StartsWith("#"))
 			{
+				continue;
+			}
+			// "> text" under a comp line: that comp's "how to play" (one line per paragraph).
+			if (line.StartsWith(">"))
+			{
+				var last = list.LastOrDefault();
+				if (last != null && line.Length > 1)
+				{
+					last.HowToPlay = (last.HowToPlay == null ? "" : last.HowToPlay + "\n") + line.Substring(1).Trim();
+				}
 				continue;
 			}
 			string[] parts = line.Split('|').Select(p => p.Trim()).ToArray();

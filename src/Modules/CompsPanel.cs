@@ -558,6 +558,27 @@ public class CompsPanel
 		Section("CORE", comp.CoreCards, false);
 		Section("ADD-ONS", comp.AddonCards, true);
 		Section("MY MINIONS", mine, true);
+		if (!string.IsNullOrEmpty(comp.HowToPlay))
+		{
+			box.Children.Add(new TextBlock
+			{
+				Text = "HOW TO PLAY",
+				FontFamily = new FontFamily("Segoe UI"),
+				FontWeight = FontWeights.Bold,
+				FontSize = 10.5,
+				Foreground = Muted,
+				Margin = new Thickness(2.0, 3.0, 0.0, 2.0)
+			});
+			box.Children.Add(new TextBlock
+			{
+				Text = comp.HowToPlay,
+				FontSize = 10.5,
+				Foreground = Theme.Text,
+				TextWrapping = TextWrapping.Wrap,
+				MaxWidth = 220.0,
+				Margin = new Thickness(2.0, 0.0, 0.0, 2.0)
+			});
+		}
 		if (comp.CoreCards.Count == 0 && comp.AddonCards.Count == 0 && mine.Count == 0)
 		{
 			box.Children.Add(new TextBlock
