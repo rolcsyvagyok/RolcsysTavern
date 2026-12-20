@@ -887,7 +887,7 @@ public class MinionTiersModule : Module
 
 	private FrameworkElement ListHeader(string heading, string type, string keyword)
 	{
-		var grid = new Grid { Background = new SolidColorBrush(Color.FromRgb(22, 24, 27)), Height = 30.0 };
+		var grid = new Grid { Background = Theme.SolidDark, Height = 30.0 };
 		var title = Theme.CenteredText(heading, Theme.TitleFont, 15.0, Brushes.White, outline: true);
 		((FrameworkElement)title).HorizontalAlignment = HorizontalAlignment.Left;
 		((FrameworkElement)title).Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
@@ -1035,7 +1035,7 @@ public class MinionTiersModule : Module
 	{
 		var b = new Border
 		{
-			Background = new SolidColorBrush(Color.FromRgb(22, 24, 27)),
+			Background = Theme.SolidDark,
 			Padding = new Thickness(0.0, 7.0, 0.0, 7.0)
 		};
 		b.Child = Theme.CenteredText(text, Theme.TitleFont, 15.0, Brushes.White, outline: true);
@@ -1153,7 +1153,7 @@ public class MinionTiersModule : Module
 		return b;
 	}
 
-	private static readonly Brush RowBack = Theme.Frozen(Color.FromRgb(24, 26, 29));
+	private static readonly Brush RowBack = Theme.SolidDark;
 
 	private static readonly Brush ArtMask = MakeArtMask();
 

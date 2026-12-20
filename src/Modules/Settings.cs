@@ -294,7 +294,7 @@ public class Settings
 
 	public string panelStyle = "solid";
 
-	/// <summary>Colours of the panels and the settings window: "classic" (gold), "grotto" (aqua), "midnight" (black and white).</summary>
+	/// <summary>Colours of the panels and the settings window: "classic" (gold), "grotto" (aqua), "midnight" (black and white), "crystal" (rose crystals in a dark cave).</summary>
 	public string panelTheme = "classic";
 
 	public bool autoUpdateInGame;

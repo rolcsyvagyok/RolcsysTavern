@@ -45,7 +45,7 @@ public class AnomalyModule : Module
 
 	private static readonly Brush Purple = Theme.Frozen(Color.FromRgb(190, 110, 255));
 
-	private static readonly Brush PanelBack = Theme.Frozen(Color.FromArgb(240, 20, 22, 28));
+	private static readonly Brush PanelBack = Theme.SolidDark;
 
 	public override string Name => "Anomaly";
 

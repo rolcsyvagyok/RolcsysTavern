@@ -2,6 +2,13 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.63
+- The app window has a new look: every theme is now a place with its own picture. Classic is the fireside in Bob's tavern, Grotto a sunken ship on a glowing reef, Midnight a keep in the mountains under a full moon, and the new Crystal theme a cave of rose crystals. Pick one under Look > Theme.
+- New Home page: your rating, your last 10 games and your latest results at a glance.
+- The panels in the game follow the theme too: battle odds, minion lists, small buttons and the gear now take its colours, and every panel has a small picture on its top edge.
+- The gain in the MMR panel no longer runs into the title.
+- "Start with Windows" is back: turn it on or off under General in the settings, or by right-clicking the tray icon. It also works if you had turned the app off in Task Manager > Startup apps.
+
 ## 2.6.62
 - Every comp now has a "How to play" (and when to go for it) under its cards in the comps panel, from HSReplay's comp guides of 17 December. Demon Shop Buff Demons moves up to S, Elemental Living Azerite down to A. Lists you haven't edited update by themselves; in your own comps.txt, lines starting with > under a comp are its how to play.
 

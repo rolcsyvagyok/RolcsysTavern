@@ -78,32 +78,12 @@ public class OverlayMenu
 			Points = Theme.Hex(width, num, 4.2),
 			Fill = Theme.Frozen(Color.FromRgb(30, 26, 24))
 		});
-		RadialGradientBrush radialGradientBrush = new RadialGradientBrush
-		{
-			GradientOrigin = new Point(0.5, 0.25),
-			Center = new Point(0.5, 0.4),
-			RadiusX = 0.75,
-			RadiusY = 0.75
-		};
-		radialGradientBrush.GradientStops.Add(new GradientStop(Color.FromRgb(106, 95, 88), 0.0));
-		radialGradientBrush.GradientStops.Add(new GradientStop(Color.FromRgb(62, 54, 49), 0.55));
-		radialGradientBrush.GradientStops.Add(new GradientStop(Color.FromRgb(36, 31, 28), 1.0));
-		radialGradientBrush.Freeze();
 		obj.Children.Add(new Polygon
 		{
 			Points = Theme.Hex(width, num, 5.6),
-			Fill = radialGradientBrush
+			Fill = Theme.SolidLit
 		});
-		LinearGradientBrush linearGradientBrush2 = new LinearGradientBrush
-		{
-			StartPoint = new Point(0.5, 0.0),
-			EndPoint = new Point(0.5, 1.0)
-		};
-		linearGradientBrush2.GradientStops.Add(new GradientStop(Color.FromRgb(byte.MaxValue, byte.MaxValue, byte.MaxValue), 0.0));
-		linearGradientBrush2.GradientStops.Add(new GradientStop(Color.FromRgb(216, 212, 204), 0.5));
-		linearGradientBrush2.GradientStops.Add(new GradientStop(Color.FromRgb(156, 150, 140), 1.0));
-		linearGradientBrush2.Freeze();
-		FrameworkElement frameworkElement = Theme.CenteredText("\ue713", Theme.GlyphFont, width * 0.66, linearGradientBrush2, outline: true, null, 2.4);
+		FrameworkElement frameworkElement = Theme.CenteredText("\ue713", Theme.GlyphFont, width * 0.66, Theme.Gold, outline: true, null, 2.4);
 		frameworkElement.Effect = new DropShadowEffect
 		{
 			Color = Colors.Black,

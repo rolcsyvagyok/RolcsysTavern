@@ -41,8 +41,24 @@ namespace RolcsysBGHelper.App
 		private readonly Dictionary<string, Border> navItems = new Dictionary<string, Border>();
 		private readonly ContentControl content = new ContentControl();
 		private readonly DispatcherTimer refresh = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+		private readonly Grid scenery = new Grid { IsHitTestVisible = false };
 		private string current;
 		private Action refreshPage;
+
+		/// <summary>A slim see-through scroll bar that fits every theme (fixed colours: theme brushes can't go in a style).</summary>
+		private const string ScrollBarStyle = @"<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>
+  <Setter Property='Width' Value='12'/><Setter Property='MinWidth' Value='12'/>
+  <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ScrollBar'>
+    <Grid Background='Transparent'><Track x:Name='PART_Track' IsDirectionReversed='True'>
+      <Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageUpCommand' Opacity='0' Focusable='False'/></Track.DecreaseRepeatButton>
+      <Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageDownCommand' Opacity='0' Focusable='False'/></Track.IncreaseRepeatButton>
+      <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'>
+        <Border x:Name='bar' Background='#55FFFFFF' CornerRadius='3' Margin='3,2'/>
+        <ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='bar' Property='Background' Value='#99FFFFFF'/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+    </Track></Grid>
+  </ControlTemplate></Setter.Value></Setter>
+</Style>";
 
 		public static void ShowWindow(string page = null)
 		{
@@ -113,6 +129,9 @@ namespace RolcsysBGHelper.App
 			var sideBg = new Border { Background = Side, BorderBrush = CardLine, BorderThickness = new Thickness(0, 0, 1, 0) };
 			Grid.SetRowSpan(sideBg, 2);
 			root.Children.Add(sideBg);
+			Grid.SetRowSpan(scenery, 2);
+			Grid.SetColumnSpan(scenery, 2);
+			root.Children.Add(scenery);
 
 			// Title bar: logo + name on the left, window buttons on the right
 			var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -145,6 +164,7 @@ namespace RolcsysBGHelper.App
 			root.Children.Add(navHost);
 
 			var scroll = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(28, 4, 28, 24) };
+			scroll.Resources.Add(typeof(ScrollBar), System.Windows.Markup.XamlReader.Parse(ScrollBarStyle));
 			Grid.SetRow(scroll, 1);
 			Grid.SetColumn(scroll, 1);
 			root.Children.Add(scroll);
@@ -152,8 +172,35 @@ namespace RolcsysBGHelper.App
 			Content = root;
 			refresh.Tick += delegate { refreshPage?.Invoke(); };
 			refresh.Start();
-			Closed += delegate { refresh.Stop(); };
+			ShowScenery();
+			void NewTheme()
+			{
+				ShowScenery();
+				Navigate(current);
+			}
+			Theme.ThemeChanged += NewTheme;
+			Closed += delegate
+			{
+				refresh.Stop();
+				Theme.ThemeChanged -= NewTheme;
+			};
 			Navigate("Home");
+		}
+
+		/// <summary>The theme's picture behind the page and its strip beside the menu.</summary>
+		private void ShowScenery()
+		{
+			scenery.Children.Clear();
+			var picture = Scenery.Backdrop();
+			picture.Margin = new Thickness(210, 0, 0, 0);
+			var veil = Scenery.Veil();
+			veil.Margin = picture.Margin;
+			var seam = Scenery.Seam();
+			seam.HorizontalAlignment = HorizontalAlignment.Left;
+			seam.Margin = new Thickness(190, 0, 0, 0);
+			scenery.Children.Add(picture);
+			scenery.Children.Add(veil);
+			scenery.Children.Add(seam);
 		}
 
 		private void Navigate(string page)
@@ -167,8 +214,8 @@ namespace RolcsysBGHelper.App
 			foreach (var item in navItems)
 			{
 				bool on = item.Key == page;
-				item.Value.Background = on ? GoldSoft : Brushes.Transparent;
-				((item.Value.Child as StackPanel)?.Children[0] as TextBlock).Foreground = on ? Gold : Muted;
+				item.Value.Background = on ? Scenery.NavOn : Brushes.Transparent;
+				((item.Value.Child as StackPanel)?.Children[0] as TextBlock).Foreground = on ? Text : Muted;
 				((item.Value.Child as StackPanel)?.Children[1] as TextBlock).Foreground = on ? Text : Muted;
 			}
 			var view = pages[page]();
@@ -181,7 +228,28 @@ namespace RolcsysBGHelper.App
 
 		private FrameworkElement HomePage()
 		{
-			var page = Page("Home", "What the app sees right now.");
+			void MoveOverlays()
+			{
+				Settings.Instance.editOverlays = true;
+				Settings.Save();
+				Notify("Move & resize is on: it shows in Battlegrounds. Press Done there when you are finished.");
+			}
+			var games = new List<SessionData.SavedGame>();
+			try
+			{
+				games = SessionData.LoadSavedGames();
+			}
+			catch (Exception ex)
+			{
+				Log.Core.Warn("home page: could not read the saved games: " + ex.Message);
+			}
+			var page = new StackPanel { MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
+			page.Children.Add(Banner(games));
+			var tiles = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 8, -6, 2) };
+			tiles.Children.Add(Tile("Stats page", "Charts, heroes, placements", StatsPage.Open));
+			tiles.Children.Add(Tile("Move & resize", "Put the overlays your way", MoveOverlays));
+			tiles.Children.Add(Tile("Data folder", "Settings, logs, history", () => OpenFolder(Settings.Folder)));
+			page.Children.Add(tiles);
 			var grid = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 0) };
 			var hs = StatusCard("", "Hearthstone");
 			var you = StatusCard("", "You");
@@ -193,17 +261,7 @@ namespace RolcsysBGHelper.App
 			grid.Children.Add(update.Card);
 			page.Children.Add(grid);
 
-			page.Children.Add(Section("Quick actions"));
-			var actions = new WrapPanel();
-			actions.Children.Add(PrimaryButton("", "Open stats page", StatsPage.Open));
-			actions.Children.Add(SecondaryButton("", "Move & resize overlays", () =>
-			{
-				Settings.Instance.editOverlays = true;
-				Settings.Save();
-				Notify("Move & resize is on: it shows in Battlegrounds. Press Done there when you are finished.");
-			}));
-			actions.Children.Add(SecondaryButton("", "Open data folder", () => OpenFolder(Settings.Folder)));
-			page.Children.Add(actions);
+			RecentGames(page, games);
 
 			refreshPage = () =>
 			{
@@ -230,6 +288,88 @@ namespace RolcsysBGHelper.App
 			};
 			refreshPage();
 			return page;
+		}
+
+		/// <summary>Home's banner: the theme's picture, with the rating and how the last 10 games went.</summary>
+		private static FrameworkElement Banner(List<SessionData.SavedGame> games)
+		{
+			// Solo and Duos places and ratings don't mix: the mode of the latest game.
+			var last = games.Where(g => g.Duos == games[0].Duos && g.Placement > 0).Take(10).ToList();
+			var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
+			panel.Children.Add(new TextBlock { Text = "Home", FontFamily = Fonts.Title, FontSize = 30 });
+			panel.Children.Add(new TextBlock { Text = games.Count == 0 ? "Play a game and your results show here." : games[0].Duos ? "Battlegrounds Duos" : "Battlegrounds Solo", Foreground = Text, Margin = new Thickness(0, 4, 0, 16) });
+			if (last.Count > 0)
+			{
+				var figures = new WrapPanel();
+				int? rating = last.Select(g => g.RatingAfter).FirstOrDefault(r => r.HasValue);
+				int change = last.Sum(g => g.Delta ?? 0);
+				string lastGames = last.Count == 1 ? "last game" : "last " + last.Count + " games";
+				figures.Children.Add(Figure(rating?.ToString("N0") ?? "-", "Rating", Text));
+				figures.Children.Add(Figure(change.ToString("+#,0;-#,0;0"), "MMR, " + lastGames, change < 0 ? Red : Green));
+				figures.Children.Add(Figure(last.Average(g => g.Placement).ToString("0.0"), "Average place, " + lastGames, Text));
+				panel.Children.Add(figures);
+			}
+			return new Border { Background = Scenery.Banner(), BorderBrush = Gold, BorderThickness = new Thickness(1.5), CornerRadius = CardCorners, Margin = new Thickness(0, 8, 0, 0), MinHeight = 190, Child = panel };
+		}
+
+		private static Border Figure(string value, string label, Brush color)
+		{
+			var panel = new StackPanel();
+			panel.Children.Add(new TextBlock { Text = value, FontFamily = Fonts.Title, FontSize = 24, Foreground = color, HorizontalAlignment = HorizontalAlignment.Center });
+			panel.Children.Add(new TextBlock { Text = label, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) });
+			return new Border { Child = panel, Background = CardBg, BorderBrush = CardLine, BorderThickness = new Thickness(1), CornerRadius = CardCorners, Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 8, 0), MinWidth = 96 };
+		}
+
+		private static Button Tile(string title, string hint, Action click)
+		{
+			var b = MakeButton(null, "", click, CardBg, Text, Hover);
+			var text = new StackPanel();
+			text.Children.Add(new TextBlock { Text = title, FontFamily = Fonts.Title, FontSize = 15 });
+			text.Children.Add(new TextBlock { Text = hint, Foreground = Muted, FontSize = 12, Margin = new Thickness(0, 3, 0, 0), TextWrapping = TextWrapping.Wrap });
+			var arrow = new TextBlock { Text = "\uE76C", FontFamily = Icons, FontSize = 11, Foreground = Gold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+			DockPanel.SetDock(arrow, Dock.Right);
+			var row = new DockPanel();
+			row.Children.Add(arrow);
+			row.Children.Add(text);
+			b.Content = row;
+			b.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+			b.BorderBrush = CardLine;
+			b.BorderThickness = new Thickness(1);
+			b.Margin = new Thickness(6);
+			return b;
+		}
+
+		private static void RecentGames(StackPanel page, List<SessionData.SavedGame> games)
+		{
+			if (games.Count == 0)
+			{
+				return;
+			}
+			var list = Group(page, "Recent games");
+			foreach (var g in games.Take(5))
+			{
+				if (list.Children.Count > 0)
+				{
+					Divider(list);
+				}
+				var row = new Grid { Margin = new Thickness(16, 9, 16, 9) };
+				row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
+				row.ColumnDefinitions.Add(new ColumnDefinition());
+				row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+				row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+				void Cell(int column, string text, Brush color, bool right)
+				{
+					var t = new TextBlock { Text = text, Foreground = color, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = right ? TextAlignment.Right : TextAlignment.Left };
+					Grid.SetColumn(t, column);
+					row.Children.Add(t);
+				}
+				bool top = g.Placement > 0 && g.Placement <= (g.Duos ? 2 : 4);
+				Cell(0, g.Placement > 0 ? "#" + g.Placement : "-", top ? Gold : Muted, false);
+				Cell(1, g.Hero, Text, false);
+				Cell(2, g.Delta?.ToString("+0;-0;0") ?? "", g.Delta < 0 ? Red : Green, true);
+				Cell(3, g.Start.ToString("d MMM HH:mm", System.Globalization.CultureInfo.InvariantCulture), Muted, true);
+				list.Children.Add(row);
+			}
 		}
 
 		private FrameworkElement OverlaysPage()
@@ -297,9 +437,9 @@ namespace RolcsysBGHelper.App
 			var themeRow = new Grid { Margin = new Thickness(16, 12, 16, 4) };
 			themeRow.ColumnDefinitions.Add(new ColumnDefinition());
 			themeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-			var themeText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+			var themeText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
 			themeText.Children.Add(new TextBlock { Text = "Theme" });
-			themeText.Children.Add(new TextBlock { Text = "Classic: dark with gold. Grotto: cave stone and turquoise. Midnight: graphite grey.", Foreground = Muted, FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
+			themeText.Children.Add(new TextBlock { Text = "Classic: gold, by the fire in Bob's tavern. Grotto: turquoise, a wreck on a reef. Midnight: silver-grey, a keep under the moon. Crystal: rose, a crystal cave.", Foreground = Muted, FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
 			themeRow.Children.Add(themeText);
 			var themeSegments = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 			var themeButtons = new System.Collections.Generic.List<(Border Button, string Value)>();
@@ -312,7 +452,7 @@ namespace RolcsysBGHelper.App
 					((TextBlock)b.Child).Foreground = on ? Theme.OnAccent : Text;
 				}
 			}
-			foreach (var (label, value, corners) in new[] { ("Classic", "classic", new CornerRadius(8, 0, 0, 8)), ("Grotto", "grotto", new CornerRadius(0)), ("Midnight", "midnight", new CornerRadius(0, 8, 8, 0)) })
+			foreach (var (label, value, corners) in new[] { ("Classic", "classic", new CornerRadius(8, 0, 0, 8)), ("Grotto", "grotto", new CornerRadius(0)), ("Midnight", "midnight", new CornerRadius(0)), ("Crystal", "crystal", new CornerRadius(0, 8, 8, 0)) })
 			{
 				var b = new Border
 				{
@@ -678,6 +818,8 @@ namespace RolcsysBGHelper.App
 		{
 			var s = Settings.Instance;
 			var page = Page("General", null);
+			var app = Group(page, "App");
+			Toggle(app, "Start with Windows", "Starts quietly in the tray when you log in.", Autostart.Enabled, v => Autostart.Enabled = v);
 			var hs = Group(page, "Hearthstone");
 			var folder = new TextBlock { Foreground = Muted, TextWrapping = TextWrapping.Wrap };
 			ActionRow(hs, "", "Hearthstone folder", null, "Change...", () =>
@@ -782,13 +924,16 @@ namespace RolcsysBGHelper.App
 		private static StackPanel Page(string title, string subtitle)
 		{
 			var page = new StackPanel { MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
-			page.Children.Add(new TextBlock { Text = title, FontSize = 26, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 2) });
+			page.Children.Add(new TextBlock { Text = title, FontFamily = Fonts.Title, FontSize = 26, Margin = new Thickness(0, 8, 0, 2) });
 			page.Children.Add(new TextBlock { Text = subtitle ?? "", Foreground = Muted, Margin = new Thickness(0, 0, 0, 18), Visibility = subtitle == null ? Visibility.Collapsed : Visibility.Visible });
 			return page;
 		}
 
 		private static TextBlock Section(string text) =>
 			new TextBlock { Text = text.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Muted, Margin = new Thickness(2, 20, 0, 8) };
+
+		/// <summary>Every card is cut like a gem: two sharp corners, two round ones.</summary>
+		private static CornerRadius CardCorners => new CornerRadius(3, 14, 3, 14);
 
 		private static StackPanel Group(StackPanel page, string title)
 		{
@@ -797,7 +942,7 @@ namespace RolcsysBGHelper.App
 				page.Children.Add(Section(title));
 			}
 			var list = new StackPanel();
-			page.Children.Add(new Border { Background = CardBg, BorderBrush = CardLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Child = list, Margin = new Thickness(0, 0, 0, 4) });
+			page.Children.Add(new Border { Background = CardBg, BorderBrush = CardLine, BorderThickness = new Thickness(1), CornerRadius = CardCorners, Child = list, Margin = new Thickness(0, 0, 0, 4) });
 			return list;
 		}
 
@@ -929,7 +1074,7 @@ namespace RolcsysBGHelper.App
 				panel.Children.Add(b);
 			}
 			panel.Children.Add(new TextBlock { Text = text, Foreground = Muted, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
-			return new Border { Child = panel, Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 10, 0, 0), CornerRadius = new CornerRadius(10), BorderBrush = CardLine, BorderThickness = new Thickness(1) };
+			return new Border { Child = panel, Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 10, 0, 0), CornerRadius = CardCorners, BorderBrush = CardLine, BorderThickness = new Thickness(1), Background = CardBg };
 		}
 
 		private class Status
@@ -958,13 +1103,13 @@ namespace RolcsysBGHelper.App
 			s.Detail = new TextBlock { Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap };
 			panel.Children.Add(s.Value);
 			panel.Children.Add(s.Detail);
-			s.Card = new Border { Background = CardBg, BorderBrush = CardLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 14, 16, 16), Margin = new Thickness(6), MinHeight = 118, Child = panel };
+			s.Card = new Border { Background = CardBg, BorderBrush = CardLine, BorderThickness = new Thickness(1), CornerRadius = CardCorners, Padding = new Thickness(16, 14, 16, 16), Margin = new Thickness(6), MinHeight = 118, Child = panel };
 			return s;
 		}
 
-		private static Button PrimaryButton(string icon, string text, Action click) => MakeButton(icon, text, click, Gold, Br("#FF1A1408"), Br("#FFFFC75A"));
+		private static Button PrimaryButton(string icon, string text, Action click) => MakeButton(icon, text, click, Gold, Theme.OnAccent, Theme.AccentHover);
 
-		private static Button SecondaryButton(string icon, string text, Action click) => MakeButton(icon, text, click, Br("#FF2C3035"), Text, Hover);
+		private static Button SecondaryButton(string icon, string text, Action click) => MakeButton(icon, text, click, Theme.WinButton, Text, Hover);
 
 		private static Button MakeButton(string icon, string text, Action click, Brush bg, Brush fg, Brush hover)
 		{
@@ -979,16 +1124,18 @@ namespace RolcsysBGHelper.App
 			// The colours are set on the button (not in the template): a brush put into a template gets locked,
 			// and the theme's brushes must stay changeable.
 			border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+			border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
+			border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
 			border.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
 			border.SetValue(Border.PaddingProperty, new Thickness(14, 8, 14, 8));
 			var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
-			presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+			presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, new TemplateBindingExtension(Control.HorizontalContentAlignmentProperty));
 			border.AppendChild(presenter);
 			var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
 			var disabled = new Trigger { Property = IsEnabledProperty, Value = false };
 			disabled.Setters.Add(new Setter(OpacityProperty, 0.5));
 			template.Triggers.Add(disabled);
-			var button = new Button { Content = label, Template = template, Background = bg, Foreground = fg, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 8, 8), FontFamily = Ui, FontSize = 13 };
+			var button = new Button { Content = label, Template = template, Background = bg, Foreground = fg, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 8, 8), FontFamily = Ui, FontSize = 13 };
 			button.MouseEnter += delegate { button.Background = hover; };
 			button.MouseLeave += delegate { button.Background = bg; };
 			button.Click += delegate { click?.Invoke(); };
@@ -1043,7 +1190,7 @@ namespace RolcsysBGHelper.App
 
 		private static Button CaptionButton(string glyph, Action click, bool close)
 		{
-			var b = MakeButton(null, "", click, Brushes.Transparent, Muted, close ? Br("#FFC42B1C") : Hover);
+			var b = MakeButton(null, "", click, Brushes.Transparent, Text, close ? Br("#FFC42B1C") : Hover);
 			b.Content = new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 10 };
 			b.Width = 46;
 			b.Height = 34;
@@ -1160,7 +1307,7 @@ namespace RolcsysBGHelper.App
 		private void Paint(bool animate)
 		{
 			Background = isOn ? On : Off;
-			knob.Background = isOn ? new SolidColorBrush(Color.FromRgb(26, 20, 8)) : Brushes.White;
+			knob.Background = isOn ? BGCompanion.Theme.OnAccent : Brushes.White;
 			double to = isOn ? 22 : 0;
 			if (animate)
 			{

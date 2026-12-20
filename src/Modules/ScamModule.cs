@@ -273,7 +273,7 @@ public class ScamModule : Module
 			label.Text = on ? onText : offText;
 			icon.Text = on ? "" : "";
 			icon.Foreground = label.Foreground = on ? ink : hover ? gold : Theme.Text;
-			button.Background = on ? gold : Theme.Frozen(Color.FromArgb(208, 28, 32, 34));
+			button.Background = on ? gold : Theme.SolidButton;
 			button.BorderBrush = on || hover ? gold : Theme.Line;
 			button.ToolTip = on ? "These minions are in your tracked minions (My minions in the comps, gold star in Bob's shop). Click to take them out." : "Add these minions to your tracked minions: My minions in the comps, and a gold star in Bob's shop";
 		}

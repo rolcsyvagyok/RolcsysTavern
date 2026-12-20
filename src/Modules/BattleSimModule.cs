@@ -188,11 +188,11 @@ public class BattleSimModule : Module
 	}
 
 	// HDT's Bob's Buddy layout: AVG DMG | LETHAL WIN TIE LOSS LETHAL | AVG DMG, the status bar under the odds.
-	private static readonly Brush CellBg = Theme.Frozen(Color.FromRgb(30, 33, 36));
+	private static readonly Brush CellBg = Theme.Solid;
 
-	private static readonly Brush CellBest = Theme.Frozen(Color.FromRgb(50, 54, 59));
+	private static readonly Brush CellBest = Theme.SolidLit;
 
-	private static readonly Brush LethalBg = Theme.Frozen(Color.FromRgb(22, 24, 27));
+	private static readonly Brush LethalBg = Theme.SolidDark;
 
 	private void Build()
 	{
@@ -201,12 +201,12 @@ public class BattleSimModule : Module
 		{
 			table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w) });
 		}
-		var tableBox = new Border { Child = table, BorderBrush = Brushes.Black, BorderThickness = new Thickness(1, 1, 1, 0), CornerRadius = new CornerRadius(3, 3, 0, 0), ClipToBounds = true };
+		var tableBox = new Border { Child = table, BorderBrush = Theme.Outline, BorderThickness = new Thickness(1, 1, 1, 0), CornerRadius = new CornerRadius(3, 3, 0, 0), ClipToBounds = true };
 		status = new TextBlock { Foreground = Brushes.White, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
 		bar = new Border
 		{
-			Background = Theme.Frozen(Color.FromRgb(30, 33, 36)),
-			BorderBrush = Brushes.Black,
+			Background = CellBg,
+			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1),
 			CornerRadius = new CornerRadius(0, 0, 3, 3),
 			Padding = new Thickness(12, 6, 12, 6),
@@ -216,8 +216,8 @@ public class BattleSimModule : Module
 		notes = new TextBlock { Foreground = Theme.Text, FontSize = 13, TextWrapping = TextWrapping.Wrap };
 		notesBox = new Border
 		{
-			Background = Theme.Frozen(Color.FromRgb(30, 33, 36)),
-			BorderBrush = Brushes.Black,
+			Background = CellBg,
+			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1),
 			CornerRadius = new CornerRadius(3),
 			Padding = new Thickness(12, 8, 12, 9),
@@ -267,7 +267,7 @@ public class BattleSimModule : Module
 		return new Border
 		{
 			Background = LethalBg,
-			BorderBrush = Brushes.Black,
+			BorderBrush = Theme.Outline,
 			BorderThickness = new Thickness(1),
 			CornerRadius = new CornerRadius(3),
 			Padding = new Thickness(0, 7, 0, 8),
@@ -398,7 +398,7 @@ public class BattleSimModule : Module
 		var number = new TextBlock { Text = value, FontFamily = RolcsysBGHelper.App.Fonts.Belwe, FontSize = lethal ? 18 : 26, Foreground = !lethal ? Brushes.White : lit ? Theme.Text : Theme.Muted, Opacity = lethal && !lit ? 0.6 : 1.0, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
 		p.Children.Add(number);
 		CountUp(number, value);
-		var cell = new Border { Background = background, Padding = new Thickness(0, 7, 0, 8), Child = p, BorderBrush = Brushes.Black, BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0) };
+		var cell = new Border { Background = background, Padding = new Thickness(0, 7, 0, 8), Child = p, BorderBrush = Theme.Line, BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0) };
 		Grid.SetColumn(cell, col);
 		table.Children.Add(cell);
 	}

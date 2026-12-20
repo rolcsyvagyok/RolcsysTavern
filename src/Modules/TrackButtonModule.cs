@@ -118,7 +118,7 @@ public class TrackButtonModule : Module
 			CornerRadius = new CornerRadius(19.0),
 			BorderThickness = new Thickness(1.5),
 			Padding = new Thickness(5.0, 5.0, 8.0, 5.0),
-			Background = Theme.Frozen(Color.FromArgb(235, 22, 24, 27))
+			Background = Theme.SolidDark
 		};
 		var glow = new System.Windows.Media.Effects.DropShadowEffect { Color = ShopTagsModule.TagColor, BlurRadius = 14.0, ShadowDepth = 0.0, Opacity = 0.0 };
 		pill.Effect = glow;
@@ -204,7 +204,7 @@ public class TrackButtonModule : Module
 			BorderThickness = new Thickness(1.5),
 			Padding = new Thickness(5.0, 5.0, 8.0, 5.0),
 			Margin = new Thickness(6.0, 0.0, 0.0, 0.0),
-			Background = Theme.Frozen(Color.FromArgb(235, 22, 24, 27)),
+			Background = Theme.SolidDark,
 			LayoutTransform = new ScaleTransform(PillScale, PillScale),
 			Effect = glow,
 			ToolTip = tip

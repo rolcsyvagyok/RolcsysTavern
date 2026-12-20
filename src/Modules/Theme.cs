@@ -46,9 +46,31 @@ public static class Theme
 
 	public static readonly SolidColorBrush WinHover = new SolidColorBrush(Color.FromRgb(0x2A, 0x2E, 0x33));
 
+	public static readonly SolidColorBrush WinButton = new SolidColorBrush(Color.FromRgb(0x2C, 0x30, 0x35));
+
+	/// <summary>The accent a little lighter: the main button under the mouse.</summary>
+	public static readonly SolidColorBrush AccentHover = new SolidColorBrush(Color.FromRgb(255, 201, 83));
+
+	// The overlay's plain surfaces (battle odds, minion list, pills): the panel colours, always fully opaque.
+	public static readonly SolidColorBrush Solid = new SolidColorBrush(Color.FromRgb(27, 30, 33));
+
+	public static readonly SolidColorBrush SolidLit = new SolidColorBrush(Color.FromRgb(50, 54, 58));
+
+	public static readonly SolidColorBrush SolidDark = new SolidColorBrush(Color.FromRgb(21, 23, 26));
+
+	/// <summary>Small buttons on a panel.</summary>
+	public static readonly SolidColorBrush SolidButton = new SolidColorBrush(Color.FromArgb(208, 27, 30, 33));
+
+	/// <summary>The theme in use. It also picks the settings window's pictures (Scenery).</summary>
+	public static string Current { get; private set; } = "classic";
+
+	/// <summary>Another theme was picked (not raised for opacity or solid/glass).</summary>
+	public static event Action ThemeChanged;
+
 	private struct Palette
 	{
 		public Color Accent, OnAccent, Text, Muted, Line, BodyTop, BodyBottom, Head, Outline, Bg, Side, Card, CardLine, Hover;
+		public Color Button;
 	}
 
 	private static Palette PaletteFor(string theme)
@@ -56,27 +78,40 @@ public static class Theme
 		switch (theme)
 		{
 		case "grotto":
-			// Deep blue-green cave stone with one turquoise light: darker sidebar, raised cards, softer glow.
+			// A wreck on a glowing reef: deep blue-green with one turquoise light.
 			return new Palette
 			{
 				Accent = Color.FromRgb(72, 201, 176), OnAccent = Color.FromRgb(4, 33, 28), Text = Color.FromRgb(227, 238, 240), Muted = Color.FromRgb(138, 163, 168), Line = Color.FromRgb(36, 54, 63),
 				BodyTop = Color.FromRgb(22, 38, 46), BodyBottom = Color.FromRgb(13, 24, 30), Head = Color.FromRgb(10, 19, 24), Outline = Color.FromArgb(120, 72, 201, 176),
-				Bg = Color.FromRgb(0x10, 0x1B, 0x21), Side = Color.FromRgb(0x0A, 0x13, 0x18), Card = Color.FromRgb(0x16, 0x25, 0x2C), CardLine = Color.FromRgb(0x24, 0x37, 0x40), Hover = Color.FromRgb(0x1C, 0x2E, 0x36)
+				Bg = Color.FromRgb(0x10, 0x1B, 0x21), Side = Color.FromRgb(0x0A, 0x13, 0x18), Card = Color.FromArgb(0xF2, 0x10, 0x25, 0x2D), CardLine = Color.FromRgb(0x24, 0x46, 0x50), Hover = Color.FromRgb(0x1C, 0x3A, 0x44),
+				Button = Color.FromRgb(0x1B, 0x3C, 0x46)
 			};
 		case "midnight":
-			// Graphite: neutral greys, a light grey accent, nothing pure black or pure white.
+			// A moonlit keep in the mountains: neutral greys, a light grey accent, nothing pure black or pure white.
 			return new Palette
 			{
 				Accent = Color.FromRgb(205, 208, 214), OnAccent = Color.FromRgb(26, 27, 30), Text = Color.FromRgb(232, 233, 236), Muted = Color.FromRgb(148, 151, 158), Line = Color.FromRgb(66, 68, 74),
 				BodyTop = Color.FromRgb(46, 47, 51), BodyBottom = Color.FromRgb(34, 35, 38), Head = Color.FromRgb(28, 29, 32), Outline = Color.FromArgb(200, 92, 94, 101),
-				Bg = Color.FromRgb(0x23, 0x24, 0x27), Side = Color.FromRgb(0x1C, 0x1D, 0x20), Card = Color.FromRgb(0x2C, 0x2D, 0x31), CardLine = Color.FromRgb(0x3A, 0x3C, 0x41), Hover = Color.FromRgb(0x35, 0x37, 0x3B)
+				Bg = Color.FromRgb(0x23, 0x24, 0x27), Side = Color.FromRgb(0x1C, 0x1D, 0x20), Card = Color.FromArgb(0xF2, 0x2A, 0x2B, 0x30), CardLine = Color.FromRgb(0x45, 0x47, 0x4F), Hover = Color.FromRgb(0x3B, 0x3D, 0x44),
+				Button = Color.FromRgb(0x3E, 0x40, 0x48)
+			};
+		case "crystal":
+			// A dark cave with rose crystals.
+			return new Palette
+			{
+				Accent = Color.FromRgb(255, 125, 161), OnAccent = Color.FromRgb(42, 7, 22), Text = Color.FromRgb(246, 238, 243), Muted = Color.FromRgb(172, 166, 194), Line = Color.FromRgb(64, 58, 92),
+				BodyTop = Color.FromRgb(30, 33, 60), BodyBottom = Color.FromRgb(15, 18, 36), Head = Color.FromRgb(11, 13, 27), Outline = Color.FromArgb(150, 255, 125, 161),
+				Bg = Color.FromRgb(0x0D, 0x12, 0x22), Side = Color.FromRgb(0x09, 0x0C, 0x18), Card = Color.FromArgb(0xF2, 0x15, 0x1A, 0x30), CardLine = Color.FromRgb(0x3A, 0x33, 0x55), Hover = Color.FromRgb(0x2A, 0x28, 0x4A),
+				Button = Color.FromRgb(0x2B, 0x2A, 0x4C)
 			};
 		default:
+			// By the fire in Bob's tavern: gold, with warm wood in the settings window.
 			return new Palette
 			{
 				Accent = Color.FromRgb(242, 179, 61), OnAccent = Color.FromRgb(20, 16, 8), Text = Color.FromRgb(237, 239, 244), Muted = Color.FromRgb(154, 163, 167), Line = Color.FromRgb(74, 82, 86),
 				BodyTop = Color.FromRgb(40, 44, 48), BodyBottom = Color.FromRgb(27, 30, 33), Head = Color.FromRgb(21, 23, 26), Outline = Color.FromArgb(170, 242, 179, 61),
-				Bg = Color.FromRgb(0x14, 0x16, 0x18), Side = Color.FromRgb(0x1A, 0x1D, 0x20), Card = Color.FromRgb(0x20, 0x23, 0x27), CardLine = Color.FromRgb(0x2E, 0x32, 0x37), Hover = Color.FromRgb(0x2A, 0x2E, 0x33)
+				Bg = Color.FromRgb(0x16, 0x10, 0x0A), Side = Color.FromRgb(0x12, 0x0C, 0x08), Card = Color.FromArgb(0xF2, 0x22, 0x19, 0x11), CardLine = Color.FromRgb(0x4A, 0x37, 0x20), Hover = Color.FromRgb(0x3A, 0x2A, 0x19),
+				Button = Color.FromRgb(0x3D, 0x2D, 0x1B)
 			};
 		}
 	}
@@ -129,8 +164,14 @@ public static class Theme
 		Set(WinCard, "WinCard", p.Card);
 		Set(WinCardLine, "WinCardLine", p.CardLine);
 		Set(WinHover, "WinHover", p.Hover);
+		Set(WinButton, "WinButton", p.Button);
 		byte a = (byte)Math.Round(255 * opacity);
 		Color Lift(Color c, int by) => Color.FromRgb((byte)Math.Min(255, c.R + by), (byte)Math.Min(255, c.G + by), (byte)Math.Min(255, c.B + by));
+		Set(AccentHover, "AccentHover", Lift(p.Accent, 22));
+		Set(Solid, "Solid", p.BodyBottom);
+		Set(SolidLit, "SolidLit", Lift(p.BodyTop, 10));
+		Set(SolidDark, "SolidDark", p.Head);
+		Set(SolidButton, "SolidButton", Color.FromArgb(208, p.BodyBottom.R, p.BodyBottom.G, p.BodyBottom.B));
 		if (glass)
 		{
 			// Glass: the theme's colours a little lighter and see-through, with a pale rim.
@@ -148,6 +189,11 @@ public static class Theme
 			if (!Body.IsFrozen) Body.GradientStops[1].Color = Color.FromArgb(a, p.BodyBottom.R, p.BodyBottom.G, p.BodyBottom.B);
 			Set(Header, "Header", Color.FromArgb((byte)Math.Min(255, a + 5), p.Head.R, p.Head.G, p.Head.B));
 			Set(Outline, "Outline", p.Outline);
+		}
+		if (Current != (theme ?? "classic"))
+		{
+			Current = theme ?? "classic";
+			ThemeChanged?.Invoke();
 		}
 	}
 
@@ -319,8 +365,7 @@ public static class Theme
 
 	public static Grid HexButton(string glyph, double width, Action click, bool iconFont = true)
 	{
-		Brush fill = Frozen(Color.FromArgb(208, 28, 32, 34));
-		Grid grid = HexBadge(glyph, fill, width, Line, glow: false, width * 0.42, Text, !iconFont);
+		Grid grid = HexBadge(glyph, SolidButton, width, Line, glow: false, width * 0.42, Text, !iconFont);
 		grid.Cursor = Cursors.Hand;
 		Polygon outline = (Polygon)grid.Children[1];
 		grid.MouseEnter += delegate
@@ -373,7 +418,7 @@ public static class Theme
 		Border button = new Border
 		{
 			Child = stackPanel,
-			Background = Frozen(Color.FromArgb(208, 28, 32, 34)),
+			Background = SolidButton,
 			BorderBrush = Line,
 			BorderThickness = new Thickness(1.0),
 			CornerRadius = new CornerRadius(2.0),
@@ -540,7 +585,7 @@ public static class Theme
 			BorderThickness = new Thickness(0.0, 0.0, 0.0, 1.0),
 			Cursor = Cursors.SizeAll
 		});
-		return Shell(new StackPanel
+		Grid shell = Shell(new StackPanel
 		{
 			Children = 
 			{
@@ -548,9 +593,12 @@ public static class Theme
 				body
 			}
 		}, width);
+		// The theme's little picture stands on the panel's top edge, outside it, so it is never behind text.
+		shell.Children.Add(RolcsysBGHelper.App.Scenery.Ornament());
+		return shell;
 	}
 
-	public static FrameworkElement Shell(UIElement content, double width = double.NaN, Brush background = null)
+	public static Grid Shell(UIElement content, double width = double.NaN, Brush background = null)
 	{
 		Border holder = new Border
 		{
@@ -611,7 +659,7 @@ public static class Theme
 				Stroke = Gold,
 				StrokeThickness = 1.5,
 				StrokeLineJoin = PenLineJoin.Round,
-				Fill = Frozen(Color.FromArgb(64, 242, 179, 61))
+				Fill = AccentMid
 			} }
 		};
 		double num2 = width * 0.42;

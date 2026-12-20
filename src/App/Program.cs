@@ -328,6 +328,9 @@ namespace RolcsysBGHelper.App
 				BGCompanion.Settings.Save();
 			};
 			menu.Items.Add(hover);
+			var autostart = new Forms.ToolStripMenuItem("Start with Windows") { CheckOnClick = true, Checked = Autostart.Enabled };
+			autostart.Click += delegate { Autostart.Enabled = autostart.Checked; };
+			menu.Items.Add(autostart);
 			var autoUpdate = new Forms.ToolStripMenuItem("Update automatically") { CheckOnClick = true, Checked = BGCompanion.Settings.Instance.autoUpdate };
 			autoUpdate.Click += delegate
 			{
@@ -423,6 +426,42 @@ namespace RolcsysBGHelper.App
 				g.FillPolygon(gold, pts);
 			}
 			return Icon.FromHandle(bmp.GetHicon());
+		}
+	}
+
+	/// <summary>Start with Windows via the current user's Run key.</summary>
+	public static class Autostart
+	{
+		private const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+		/// <summary>Where Task Manager > Startup apps keeps its on/off; an odd first byte means turned off there.</summary>
+		private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+
+		private const string Name = "RolcsysTavern";
+
+		public static bool Enabled
+		{
+			get
+			{
+				using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key);
+				using var approved = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(ApprovedKey);
+				bool turnedOff = approved?.GetValue(Name) is byte[] b && b.Length > 0 && (b[0] & 1) == 1;
+				return k?.GetValue(Name) != null && !turnedOff;
+			}
+			set
+			{
+				using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key);
+				if (value)
+				{
+					k.SetValue(Name, "\"" + Process.GetCurrentProcess().MainModule.FileName + "\" --tray");
+					using var approved = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(ApprovedKey, true);
+					approved?.DeleteValue(Name, false);
+				}
+				else
+				{
+					k.DeleteValue(Name, false);
+				}
+			}
 		}
 	}
 }

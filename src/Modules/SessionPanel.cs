@@ -532,7 +532,7 @@ public class SessionPanel
 		int num = data.RatingKnown || (data.RatingStart > 0 && data.RatingCurrent > 0) ? (data.RatingCurrent - data.RatingStart) : 0;
 		if (titleText != null)
 		{
-			((OutlinedTextBlock)titleText).Text = (data.Duos ? "MMR DUOS" : "MMR SOLO");
+			((OutlinedTextBlock)titleText).Text = (data.Duos ? "DUOS" : "SOLO");
 		}
 		((OutlinedTextBlock)deltaText).Text = ((num == 0) ? "±0" : string.Format("{0}{1:N0}", (num > 0) ? "+" : "", num));
 		((OutlinedTextBlock)deltaText).Fill = ((num > 0) ? DeltaUp : ((num < 0) ? Loss : White));
