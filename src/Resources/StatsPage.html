@@ -402,6 +402,23 @@ let games=[], state={mode:"duos",range:"all",from:"",to:"",heroes:[],sort:"games
 try{const s=JSON.parse(localStorage.getItem("bgc-view")||"{}");if(s.mode)state.mode=s.mode,userPickedMode=true;if(s.range)state.range=s.range;if(s.from)state.from=s.from;if(s.to)state.to=s.to;if(Array.isArray(s.heroes))state.heroes=s.heroes;if(s.sort)state.sort=s.sort;if(s.rev)state.rev=true;if(s.min)state.min=+s.min||1}catch(e){}
 
 const baseId=id=>String(id||"").replace(/_SKIN_.*$/,"");
+// card art saved on this PC by the app (ArtCache), next to this page: the picture site refuses pages opened from a file
+const art=id=>`cache/art/art-${encodeURIComponent(id||"")}.jpg`;
+// not saved yet (the app is downloading it): show the initials, look again for a minute, then put the picture in
+document.addEventListener("error",e=>{
+  const img=e.target;
+  if(img.tagName!=="IMG"||!img.getAttribute("src").startsWith("cache/art/"))return;
+  const box=img.parentNode,src=img.getAttribute("src").split("?")[0],text=box.dataset.i;
+  if(!img.classList.contains("art"))img.remove();
+  if(text)box.textContent=text;
+  let n=0;
+  const timer=setInterval(()=>{
+    if(++n>20||!box.isConnected){clearInterval(timer);return}
+    const probe=new Image();
+    probe.onload=()=>{clearInterval(timer);if(text)box.textContent="";img.src=probe.src;if(!img.parentNode)box.prepend(img)};
+    probe.src=src+"?"+n;
+  },3000);
+},true);
 const isCode=s=>/^(TB_|BG\d)/.test(s||"");
 function heroName(g){const b=baseId(g.heroId);return HEROES[b]||(!isCode(g.heroName)&&g.heroName)||(!isCode(g.hero)&&g.hero)||b||"Unknown"}
 function docId(g){return (g.mode||"x")+"@"+String(g.start).replace(/[^A-Za-z0-9_\-.~:@+]/g,"")}
@@ -729,7 +746,7 @@ function renderHeroes(v,slots){
   const shownInRow={avg:1,net:1,firsts:1};
   $("heroes").innerHTML=rows.map((r,i)=>{
     const c=r.counts;
-    return `<button type="button" class="hero" data-hero="${esc(r.name)}" aria-pressed="${sel.has(r.name)}"><div class="hero-top"><div class="badge"><div class="in" style="background:hsl(${hue(r.name)} 38% 34%)" data-i="${esc(initials(r.name))}"><img alt="" loading="lazy" src="https://art.hearthstonejson.com/v1/256x/${esc(baseId(r.gs[0].heroId))}.jpg" onerror="this.parentNode.textContent=this.parentNode.dataset.i"></div></div>
+    return `<button type="button" class="hero" data-hero="${esc(r.name)}" aria-pressed="${sel.has(r.name)}"><div class="hero-top"><div class="badge"><div class="in" style="background:hsl(${hue(r.name)} 38% 34%)" data-i="${esc(initials(r.name))}"><img alt="" loading="lazy" src="${heroArt(r.gs[0].heroId)}"></div></div>
       <div style="min-width:0"><div class="hero-name">${esc(r.name)}</div><div class="hero-meta">${r.games} game${r.games>1?"s":""} · pick rate ${Math.round(r.games/v.length*100)}%</div></div></div>
       <div class="pbar" title="${c.map((n,i)=>ord(i+1)+": "+n).join(", ")}">${c.map((n,i)=>n?`<span style="flex:${n};background:${pcol(i+1)}"></span>`:"").join("")}</div>
       ${shownInRow[state.sort]||state.sort==="games"?"":`<div class="metric"><span>${S.label}</span><b>${S.fmt(r[state.sort])}</b></div>`}
@@ -738,7 +755,6 @@ function renderHeroes(v,slots){
       <div class="${state.sort==="firsts"?"hl":""}"><div class="num">${c[0]}</div><div class="lbl">Firsts</div></div></div></button>`}).join("");
 }
 
-const tileUrl=id=>id?`https://art.hearthstonejson.com/v1/tiles/${encodeURIComponent(id)}.png`:"";
 const MINION=window.BGC_MINION&&window.BGC_MINION.border?window.BGC_MINION:null;
 // The Hearthstone-style title font (ChunkFive, SIL OFL), embedded by the app like the minion frames
 if(window.BGC_PLAYER){$("who").textContent=window.BGC_PLAYER;document.title=window.BGC_PLAYER+" · Battlegrounds stats"}
@@ -757,14 +773,14 @@ const MINIONS=[];
 function minionHtml(m){
   const img=(k,c="ly")=>MINION&&MINION[k]?`<img class="${c}" alt="" src="${MINION[k]}">`:"";
   const g=m.golden, cls=(v,b)=>b>0&&v>b?" up":b>0&&v<b?" dn":"";
-  const art=`<img class="art" alt="" loading="lazy" src="https://art.hearthstonejson.com/v1/256x/${encodeURIComponent(m.normalId||m.id)}.jpg">`;
+  const pic=`<img class="art" alt="" loading="lazy" src="${art(m.normalId||m.id)}">`;
   const layers=MINION?[
-    m.taunt?img(g?"tauntGold":"taunt"):"", art, m.stealth?img("stealth"):"", img(g?"borderGold":"border"),
+    m.taunt?img(g?"tauntGold":"taunt"):"", pic, m.stealth?img("stealth"):"", img(g?"borderGold":"border"),
     m.reborn?img("reborn"):"", m.windfury?img("windfury"):"",
     m.deathrattle?img(m.venomous||m.poisonous||m.rally?"deathrattleSide":"deathrattle"):"", m.rally?img("rally"):"", m.resilient?img("resilient"):"",
     m.poisonous?img("poisonous"):"", m.venomous?img("venomous"):"", img(g?"statsGold":"stats"),
     m.divineShield?img("divine","ds"):""
-  ].join(""):art;
+  ].join(""):pic;
   const tier=m.tier>=1&&m.tier<=7&&MINION?img("tier"+m.tier,"tierb"):"";
   // Dark Gifts on it: a violet gem, the gifts in the tooltip
   const gifts=Array.isArray(m.gifts)?m.gifts:[];
@@ -813,15 +829,15 @@ function cardText(m){
   addEventListener("scroll",()=>{cur=null;tip.hidden=true},{passive:true});
 })();
 // ---- an opened game: a small replay card, one row per side (you, and your partner in Duos) ----
-const heroArt=id=>id?`https://art.hearthstonejson.com/v1/256x/${encodeURIComponent(baseId(id))}.jpg`:"";
+const heroArt=id=>id?art(baseId(id)):"";
 function portrait(id,name){
-  return `<div class="badge big"><div class="in" style="background:hsl(${hue(name||"?")} 38% 34%)" data-i="${esc(initials(name||"?"))}">${id?`<img alt="" src="${heroArt(id)}" onerror="this.parentNode.textContent=this.parentNode.dataset.i">`:esc(initials(name||"?"))}</div></div>`;
+  return `<div class="badge big"><div class="in" style="background:hsl(${hue(name||"?")} 38% 34%)" data-i="${esc(initials(name||"?"))}">${id?`<img alt="" src="${heroArt(id)}">`:esc(initials(name||"?"))}</div></div>`;
 }
 // a player's trinkets: round art, gold rim for the greater one, name and text on hover
 function trinketsHtml(list){
   if(!Array.isArray(list)||!list.length)return "";
   const kind=s=>s===1?"Lesser trinket":s===2?"Greater trinket":s===3?"Hero power trinket":"Trinket";
-  return `<div class="trk">${list.map(t=>`<span class="tr${t.slot===2?" greater":""}" title="${esc(kind(t.slot)+": "+(t.name||"?")+(t.text?"\n"+t.text:""))}"><img alt="" loading="lazy" src="https://art.hearthstonejson.com/v1/256x/${encodeURIComponent(t.id||"")}.jpg" onerror="this.remove()"><i>${esc((t.name||"?").slice(0,1))}</i></span>`).join("")}</div>`;
+  return `<div class="trk">${list.map(t=>`<span class="tr${t.slot===2?" greater":""}" title="${esc(kind(t.slot)+": "+(t.name||"?")+(t.text?"\n"+t.text:""))}"><img alt="" loading="lazy" src="${art(t.id)}"><i>${esc((t.name||"?").slice(0,1))}</i></span>`).join("")}</div>`;
 }
 function sideHtml(label,heroId,heroName,sub,board,empty,cls="",trinkets=null){
   const felt=board&&board.length?board.map(minionHtml).join(""):`<div class="note">${empty}</div>`;

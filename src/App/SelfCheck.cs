@@ -36,6 +36,9 @@ namespace RolcsysBGHelper.App
 				Directory.CreateDirectory(dir);
 				CheckBoards(Check);
 				CheckHistory(Check);
+				// The stats page fetches the right pictures: no skins, no golden ids, trinkets too.
+				string art = string.Join(",", StatsPage.ArtIds("{\"heroId\":\"HERO_1_SKIN_A\",\"board\":[{\"id\":\"M1_G\",\"normalId\":\"M1\"},{\"id\":\"M2\",\"normalId\":null}],\"trinkets\":[{\"slot\":1,\"dbf\":5,\"id\":\"T1\"}],\"partner\":{\"heroId\":\"HERO_1\"}}"));
+				Check(art == "HERO_1,M1,M2,T1", "stats page pictures: " + art);
 				// The default comps list (written to the empty folder) reads back with every comp's "how to play".
 				var comps = ManualComps.Load() ?? new List<CompGuideInfo>();
 				Check(comps.Count >= 10 && comps.All(c => !string.IsNullOrEmpty(c.HowToPlay) && c.HowToPlay.Contains("\nCommit when:")), "default comps: " + comps.Count + " read, how to play missing");

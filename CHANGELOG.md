@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.64
+- The pictures on the stats page are back: hero, minion and trinket pictures now come from your own PC, because the picture site stopped sending them to the page. The first time you open it, missing pictures fill in within a minute.
+- Default comps list updated from HSReplay (22 December): Quilboar Keywords moves up to S, and Earthsong Shaman is now an add-on there. Lists you haven't edited update by themselves.
+
 ## 2.6.63
 - The app window has a new look: every theme is now a place with its own picture. Classic is the fireside in Bob's tavern, Grotto a sunken ship on a glowing reef, Midnight a keep in the mountains under a full moon, and the new Crystal theme a cave of rose crystals. Pick one under Look > Theme.
 - New Home page: your rating, your last 10 games and your latest results at a glance.

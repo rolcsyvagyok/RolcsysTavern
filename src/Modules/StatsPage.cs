@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -46,7 +48,9 @@ public static class StatsPage
 				}
 			}
 			text2 = text2.Replace("</", "<\\/");
-			string text3 = text.Replace("/*BGC_DATA*/null", text2).Replace("/*BGC_EXTRAS*/null", FillHeroNames(ReadJson(Tier7Data.ExtrasPath, "[]"))).Replace("/*BGC_MINION*/null", MinionView.DataUrisJson())
+			string extras = ReadJson(Tier7Data.ExtrasPath, "[]");
+			ArtCache.PrefetchArt(ArtIds(text2 + extras));
+			string text3 = text.Replace("/*BGC_DATA*/null", text2).Replace("/*BGC_EXTRAS*/null", FillHeroNames(extras)).Replace("/*BGC_MINION*/null", MinionView.DataUrisJson())
 				.Replace("/*BGC_CARDTEXT*/null", CardTextJson())
 				.Replace("/*BGC_UPDATED*/null", "\"" + DateTime.Now.ToString("o") + "\"")
 				.Replace("/*BGC_FOCUS*/null", focusStart.HasValue ? ("{\"start\":" + Json.Str(focusStart.Value.ToString("o")) + ",\"mode\":" + Json.Str(focusDuos ? "duos" : "solo") + "}") : "null");
@@ -68,6 +72,13 @@ public static class StatsPage
 			Log.Session.Error("could not write Stats.html", ex);
 			return false;
 		}
+	}
+
+	/// <summary>The cards whose art the page shows: heroes (without their skin), minions (never golden ids) and trinkets.</summary>
+	internal static List<string> ArtIds(string json)
+	{
+		return Regex.Matches(json, "\"(?:heroId|normalId)\":\\s*\"(?<id>\\w+)\"|\"id\":\\s*\"(?<id>\\w+)\",\\s*\"normalId\":\\s*null|\"dbf\":\\s*-?\\d+,\\s*\"id\":\\s*\"(?<id>\\w+)\"")
+			.Cast<Match>().Select(m => Regex.Replace(m.Groups["id"].Value, "_SKIN_.*$", "")).Distinct().ToList();
 	}
 
 	private static string PlayerName()

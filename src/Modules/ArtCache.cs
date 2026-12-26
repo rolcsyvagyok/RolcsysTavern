@@ -89,6 +89,15 @@ public static class ArtCache
 		}
 	}
 
+	/// <summary>Only the art of these cards (the stats page's pictures).</summary>
+	public static void PrefetchArt(IEnumerable<string> cardIds)
+	{
+		foreach (string id in cardIds)
+		{
+			Queue("art-" + id + ".jpg", ArtUrl(id));
+		}
+	}
+
 	private static void Queue(string file, string url)
 	{
 		string path = Path.Combine(Folder, file);
