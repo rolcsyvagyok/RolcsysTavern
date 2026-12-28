@@ -423,28 +423,11 @@ namespace RolcsysBGHelper.App
 
 		private static void Tier(DrawingContext dc, int tier)
 		{
-			var hex = new StreamGeometry();
-			using (var g = hex.Open())
-			{
-				for (int i = 0; i < 6; i++)
-				{
-					double a = Math.PI / 3 * i - Math.PI / 2;
-					var p = new Point(40.5 + 33 * Math.Cos(a), 40.5 + 36 * Math.Sin(a));
-					if (i == 0)
-					{
-						g.BeginFigure(p, true, true);
-					}
-					else
-					{
-						g.LineTo(p, true, true);
-					}
-				}
-			}
-			hex.Freeze();
-			dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)), null, hex);
+			var centre = new Point(40.5, 40.5);
+			dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)), null, centre, 34, 34);
 			dc.PushTransform(new TranslateTransform(0, -1.5));
 			var fill = new LinearGradientBrush(Color.FromRgb(70, 112, 170), Color.FromRgb(24, 40, 70), 90);
-			dc.DrawGeometry(fill, new Pen(Metal(true), 4), hex);
+			dc.DrawEllipse(fill, new Pen(Metal(true), 4), centre, 34, 34);
 			var text = new FormattedText(tier.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
 				new Typeface(Fonts.Title, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 40, Brushes.White, 1.0);
 			var geometry = text.BuildGeometry(new Point(40.5 - text.Width / 2, 40.5 - text.Height / 2));

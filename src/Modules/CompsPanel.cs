@@ -417,7 +417,7 @@ public class CompsPanel
 			Width = GridLength.Auto
 		});
 		bool pinned = ManualComps.IsPinned(comp);
-		Grid grid2 = Theme.HexBadge(comp.Letter ?? ((comp.Tier >= 1 && comp.Tier <= 5) ? "SABCD"[comp.Tier - 1].ToString() : "–"), Theme.TierFill(comp.Tier), 25.0, match ? Gold : null, match, 13.5);
+		Grid grid2 = Theme.RoundBadge(comp.Letter ?? ((comp.Tier >= 1 && comp.Tier <= 5) ? "SABCD"[comp.Tier - 1].ToString() : "–"), Theme.TierFill(comp.Tier), 25.0, match ? Gold : null, match, 13.5);
 		grid2.VerticalAlignment = VerticalAlignment.Center;
 		grid2.HorizontalAlignment = HorizontalAlignment.Left;
 		Grid.SetColumn(grid2, 0);
@@ -465,7 +465,7 @@ public class CompsPanel
 			};
 			for (int num3 = 0; num3 < comp.Core.Count && num3 < 8; num3++)
 			{
-				FrameworkElement frameworkElement = ((num3 >= comp.Core.Count - num2) ? MissingPip(7.0) : Theme.HexPip(num3 < num, 7.0));
+				FrameworkElement frameworkElement = ((num3 >= comp.Core.Count - num2) ? MissingPip(7.0) : Theme.Pip(num3 < num, 7.0));
 				frameworkElement.Margin = new Thickness(0.0, 0.0, 2.0, 0.0);
 				stackPanel2.Children.Add(frameworkElement);
 			}
@@ -1074,17 +1074,15 @@ public class CompsPanel
 
 	private static FrameworkElement MissingPip(double width)
 	{
-		double num = Theme.HexHeight(width);
 		return new Grid
 		{
 			Width = width,
-			Height = num,
+			Height = width,
 			ToolTip = "Its tribe isn't in this game",
 			Children = 
 			{
-				(UIElement)new Polygon
+				(UIElement)new Ellipse
 				{
-					Points = Theme.Hex(width, num, 0.5),
 					Stroke = LossText,
 					StrokeThickness = 0.8,
 					Fill = Frozen(Color.FromArgb(64, 236, 105, 105))
@@ -1092,7 +1090,7 @@ public class CompsPanel
 				(UIElement)new Line
 				{
 					X1 = 1.0,
-					Y1 = num - 1.0,
+					Y1 = width - 1.0,
 					X2 = width - 1.0,
 					Y2 = 1.0,
 					Stroke = LossText,
@@ -1323,7 +1321,7 @@ public class CompsPanel
 		double length2 = ((instance.compsTop >= 0.0) ? instance.compsTop : (height * 0.08));
 		// (Docked in the left column, the shared layout moves it afterwards: use where it was last placed.)
 		double placed = Canvas.GetTop(root);
-		Canvas.SetLeft(root, length);
+		Canvas.SetLeft(root, OverlayLayout.KeepIn(root, length));
 		Canvas.SetTop(root, length2);
 		Panel.SetZIndex(root, 1000);
 		FitHeight(instance.dockColumn && !instance.editOverlays && !double.IsNaN(placed) ? Math.Max(placed, length2) : length2);

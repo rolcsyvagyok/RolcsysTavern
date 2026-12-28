@@ -20,12 +20,12 @@
           <Setter.Value>
             <ControlTemplate TargetType="{x:Type Button}">
               <Grid>
-                <Polygon Name="Hex" Points="9,0.6 17.4,5.3 17.4,14.7 9,19.4 0.6,14.7 0.6,5.3" Fill="#D01C2022" StrokeThickness="1.2" StrokeLineJoin="Round" Stroke="{DynamicResource Line}" />
+                <Ellipse Name="Ring" Width="18" Height="18" Fill="#D01C2022" StrokeThickness="1.2" Stroke="{DynamicResource Line}" />
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="UIElement.IsMouseOver" Value="True">
-                  <Setter TargetName="Hex" Property="Shape.Stroke" Value="{StaticResource Accent}" />
+                  <Setter TargetName="Ring" Property="Shape.Stroke" Value="{StaticResource Accent}" />
                   <Setter Property="Foreground" Value="{StaticResource TextMain}" />
                 </Trigger>
               </ControlTemplate.Triggers>
@@ -39,7 +39,7 @@
     <FrameworkElement.LayoutTransform>
       <ScaleTransform x:Name="GridTransform" ScaleX="1" ScaleY="1" />
     </FrameworkElement.LayoutTransform>
-    <Border Name="Card" Width="260" Background="{StaticResource CardBg}" CornerRadius="2" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0" TextElement.FontFamily="Segoe UI" PreviewMouseWheel="Card_MouseWheel">
+    <Border Name="Card" Width="260" Background="{StaticResource CardBg}" CornerRadius="7" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0" TextElement.FontFamily="Segoe UI" PreviewMouseWheel="Card_MouseWheel">
       <Grid>
         <StackPanel>
           <Border Name="Header" Background="{StaticResource HeaderBg}" BorderBrush="{StaticResource GoldLine}" BorderThickness="0,0,0,1" Padding="7,4,5,4" Cursor="SizeAll" MouseLeftButtonDown="Header_MouseLeftButtonDown" MouseLeftButtonUp="Header_MouseLeftButtonUp" MouseMove="Header_MouseMove">
@@ -53,8 +53,8 @@
                   <UIElement.Effect>
                     <DropShadowEffect Color="#F2B33D" BlurRadius="6" ShadowDepth="0" Opacity="0.6" />
                   </UIElement.Effect>
-                  <Polygon x:Name="TitleHex" Points="7,0.7 13.3,4.3 13.3,11.7 7,15.3 0.7,11.7 0.7,4.3" Stroke="{StaticResource Accent}" StrokeThickness="1.4" StrokeLineJoin="Round" Fill="#40F2B33D" />
-                  <Polygon Points="7,4.6 10,6.3 10,9.7 7,11.4 4,9.7 4,6.3" Fill="{StaticResource Accent}" />
+                  <Ellipse x:Name="TitleRing" Width="14" Height="14" Stroke="{StaticResource Accent}" StrokeThickness="1.4" Fill="#40F2B33D" />
+                  <Ellipse Width="6" Height="6" Fill="{StaticResource Accent}" />
                 </Grid>
                 <TextBlock Name="TitleText" Text="MMR" Foreground="{StaticResource TextMain}" FontSize="13" FontFamily="/RolcsysTavern;component/Fonts/#ChunkFive" VerticalAlignment="Center">
                   <UIElement.Effect>
@@ -81,7 +81,7 @@
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Polygon Grid.Column="0" Points="5,0.5 9.6,3.2 9.6,8.6 5,11.3 0.4,8.6 0.4,3.2" VerticalAlignment="Center" Fill="{Binding TierBrush}" />
+                    <Ellipse Grid.Column="0" Width="10" Height="10" VerticalAlignment="Center" Fill="{Binding TierBrush}" />
                     <TextBlock Grid.Column="1" FontSize="12" Margin="5,0,6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" Foreground="{Binding NameBrush}" ToolTip="{Binding Name}" />
                     <TextBlock Grid.Column="2" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Right" MinWidth="40" Text="{Binding MmrText}" Foreground="{Binding TierBrush}" />
                   </Grid>

@@ -34,6 +34,8 @@ public class DeityIcon
 
 	public const string YShaarjCardId = "BGFYM_011";
 
+	public const string NZothCardId = "BGFYM_009";
+
 	private const bool DrawIcon = false;
 
 	private static readonly Dictionary<string, ImageBrush> artBrushes = new Dictionary<string, ImageBrush>();
@@ -160,6 +162,9 @@ public class DeityIcon
 		case "yshaarj":
 		case "y'shaarj":
 			return "BGFYM_011";
+		case "nzoth":
+		case "n'zoth":
+			return NZothCardId;
 		case "cthun":
 		case "c'thun":
 			return "BGFYM_000";
@@ -168,7 +173,7 @@ public class DeityIcon
 
 	private static void Remember(string cardId)
 	{
-		string text = ((cardId == "BGFYM_000") ? "CTHUN" : ((cardId == "BGFYM_011") ? "YSHAARJ" : null));
+		string text = ((cardId == "BGFYM_000") ? "CTHUN" : ((cardId == "BGFYM_011") ? "YSHAARJ" : ((cardId == NZothCardId) ? "NZOTH" : null)));
 		if (text != null && !(text == LobbyDeity))
 		{
 			LobbyDeity = text;
@@ -193,6 +198,10 @@ public class DeityIcon
 		case "yshaarj":
 		case "y'shaarj":
 			text = "BGFYM_011";
+			break;
+		case "nzoth":
+		case "n'zoth":
+			text = NZothCardId;
 			break;
 		default:
 			if (val != null)
@@ -286,7 +295,7 @@ public class DeityIcon
 		{
 			if (!(cardId == "BGFYM_011"))
 			{
-				return cardId;
+				return (cardId == NZothCardId) ? "N'Zoth" : cardId;
 			}
 			return "Y'Shaarj";
 		}

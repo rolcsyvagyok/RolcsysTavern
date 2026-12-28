@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Hearthstone_Deck_Tracker;
 
 namespace BGCompanion;
@@ -324,6 +325,56 @@ public class Settings
 
 	public double minionTiersScale = 1.0;
 
+	/// <summary>Version of <see cref="favouriteTribes"/> (1: with N'Zoth aberrations).</summary>
+	public int favouriteLayout;
+
+	/// <summary>The overlay size the saved panel positions (xLeft/xTop) belong to (0: not known yet).</summary>
+	public double positionsWidth;
+
+	public double positionsHeight;
+
+	/// <summary>Whether the saved positions can be from an overlay this wide (a panel is some 250 wide; 200 leaves room for small ones).</summary>
+	public bool PositionsFit(double width)
+	{
+		return new[] { trackButtonLeft, scamLeft, countersLeft, positionLeft, partnerGiftsLeft, compsLeft, tribesLeft, sessionOverlayLeft }.Max() + 200.0 <= width;
+	}
+
+	/// <summary>
+	/// Panel positions are saved in overlay units, so on a screen of another shape or size (the game moved to another
+	/// monitor) they would be off: moves them along in proportion. True when they moved, by <paramref name="kx"/>, <paramref name="ky"/>.
+	/// </summary>
+	public bool FitPositions(double width, double height, out double kx, out double ky)
+	{
+		kx = ky = 1.0;
+		if (!(width > 0.0) || !(height > 0.0) || (Math.Abs(width - positionsWidth) < 0.01 && Math.Abs(height - positionsHeight) < 0.01))
+		{
+			return false;
+		}
+		bool known = positionsWidth > 0.0 && positionsHeight > 0.0;
+		if (known)
+		{
+			kx = width / positionsWidth;
+			ky = height / positionsHeight;
+			// (-1 = the default spot, which follows the screen by itself.)
+			void Fit(ref double left, ref double top, double x, double y)
+			{
+				left = left >= 0.0 ? left * x : left;
+				top = top >= 0.0 ? top * y : top;
+			}
+			Fit(ref trackButtonLeft, ref trackButtonTop, kx, ky);
+			Fit(ref scamLeft, ref scamTop, kx, ky);
+			Fit(ref countersLeft, ref countersTop, kx, ky);
+			Fit(ref positionLeft, ref positionTop, kx, ky);
+			Fit(ref partnerGiftsLeft, ref partnerGiftsTop, kx, ky);
+			Fit(ref compsLeft, ref compsTop, kx, ky);
+			Fit(ref tribesLeft, ref tribesTop, kx, ky);
+			Fit(ref sessionOverlayLeft, ref sessionOverlayTop, kx, ky);
+		}
+		positionsWidth = width;
+		positionsHeight = height;
+		return known;
+	}
+
 	private static Settings _settings;
 
 	public static Settings Instance => _settings ?? (_settings = new Settings());
@@ -337,6 +388,7 @@ public class Settings
 		if (!File.Exists(FilePath))
 		{
 			Log.Core.Info("No settings file yet, using defaults");
+			Instance.favouriteLayout = 1;
 			return;
 		}
 		try
@@ -379,6 +431,16 @@ public class Settings
 				if (Math.Abs(_settings.shopTagStep - 0.12) < 0.0005)
 				{
 					_settings.shopTagStep = 0.13;
+				}
+			}
+			// 2.6.65: N'Zoth aberrations are a kind of their own; whoever had both other kinds as favourites keeps them all.
+			if (_settings.favouriteLayout < 1)
+			{
+				_settings.favouriteLayout = 1;
+				string favourites = _settings.favouriteTribes ?? "";
+				if (favourites.Contains(TribesStrip.CThunAberration) && favourites.Contains(TribesStrip.YShaarjAberration) && !favourites.Contains(TribesStrip.NZothAberration))
+				{
+					_settings.favouriteTribes = favourites + "," + TribesStrip.NZothAberration;
 				}
 			}
 			if (_settings.battleSimLayout < 1)

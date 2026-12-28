@@ -71,6 +71,10 @@ public class TribesStrip
 		{
 			"ABERRATION_YSHAARJ",
 			("Y'Shaarj Aberration", "aberration")
+		},
+		{
+			"ABERRATION_NZOTH",
+			("N'Zoth Aberration", "aberration")
 		}
 	};
 
@@ -78,11 +82,17 @@ public class TribesStrip
 
 	public const string YShaarjAberration = "ABERRATION_YSHAARJ";
 
-	private const double StripPadding = 6.0;
+	public const string NZothAberration = "ABERRATION_NZOTH";
+
+	/// <summary>Aberrations by the lobby's Old God, with the card whose art is the logo.</summary>
+	private static readonly Dictionary<string, string> GodCards = new Dictionary<string, string>
+	{
+		{ CThunAberration, DeityIcon.CThunCardId },
+		{ YShaarjAberration, DeityIcon.YShaarjCardId },
+		{ NZothAberration, DeityIcon.NZothCardId }
+	};
 
 	private const double TileSize = 46.0;
-
-	private static readonly double TileHeight = 92.0 / Math.Sqrt(3.0);
 
 	private const double Gap = 4.0;
 
@@ -98,6 +108,8 @@ public class TribesStrip
 	private static readonly Brush PlainRim = Theme.Text;
 
 	private static readonly Brush Shade = Frozen(Color.FromArgb(112, 0, 0, 0));
+
+	private static readonly Brush RingEdge = Frozen(Color.FromRgb(32, 24, 22));
 
 	private static readonly Brush BannedRed = Frozen(Color.FromArgb(208, 236, 105, 105));
 
@@ -118,7 +130,8 @@ public class TribesStrip
 
 	private string shownKey;
 
-	private DateTime lastRead = DateTime.MinValue;
+	/// <summary>The app's tribe list when <see cref="lobby"/> was read from it.</summary>
+	private string readTribes;
 
 	private bool loggedLobby;
 
@@ -152,17 +165,13 @@ public class TribesStrip
 
 	private static bool IsAberration(string race)
 	{
-		if (!(race == "ABERRATION") && !(race == "ABERRATION_CTHUN"))
-		{
-			return race == "ABERRATION_YSHAARJ";
-		}
-		return true;
+		return race == "ABERRATION" || GodCards.ContainsKey(race);
 	}
 
 	private static List<string> Displayed(List<string> races)
 	{
 		string lobbyDeity = DeityIcon.LobbyDeity;
-		string kind = ((lobbyDeity == "CTHUN") ? "ABERRATION_CTHUN" : ((lobbyDeity == "YSHAARJ") ? "ABERRATION_YSHAARJ" : null));
+		string kind = (lobbyDeity == null) ? null : "ABERRATION_" + lobbyDeity;
 		return races.Select((string r) => (!(r == "ABERRATION") || kind == null) ? r : kind).ToList();
 	}
 
@@ -330,10 +339,12 @@ public class TribesStrip
 			Hide();
 			return;
 		}
-		// Tribes are found one by one during the game: keep reading until all 5 are known.
-		if ((lobby == null || !RolcsysBGHelper.Game.LobbyTribes.Complete) && (DateTime.Now - lastRead).TotalSeconds >= 1.0)
+		// Tribes are found one by one during the game: follow the list whenever it changes. (Stopping once it was
+		// complete kept a short list all game when the last tribes came in between two reads.)
+		string seen = string.Join(",", RolcsysBGHelper.Game.LobbyTribes.Seen);
+		if (lobby == null || seen != readTribes)
 		{
-			lastRead = DateTime.Now;
+			readTribes = seen;
 			lobby = ReadLobbyTribes();
 		}
 		if (lobby == null || lobby.Count == 0)
@@ -360,7 +371,7 @@ public class TribesStrip
 		string text = string.Join(",", list) + "|" + string.Join(",", hashSet.OrderBy((string f) => f)) + "|" + Theme.GoldColor;
 		if (text != shownKey)
 		{
-			if (list.Any((string r) => r == "ABERRATION_CTHUN" || r == "ABERRATION_YSHAARJ") && shownKey != null && !shownKey.Contains("ABERRATION_"))
+			if (list.Any(GodCards.ContainsKey) && shownKey != null && !shownKey.Contains("ABERRATION_"))
 			{
 				Log.Tribes.Info("aberrations in this lobby are " + Label(list.First((string r) => r.StartsWith("ABERRATION_"))) + "s");
 			}
@@ -397,89 +408,39 @@ public class TribesStrip
 		root.Visibility = Visibility.Visible;
 	}
 
+	/// <summary>One row of medallions (favourites first), the banned tribes small below it.</summary>
 	private void Draw(HashSet<string> favourites, List<string> lobby)
 	{
 		board.Children.Clear();
 		caption.Opacity = 0.0;
-		List<string> list = lobby.Where(favourites.Contains).OrderBy(Label).ToList();
-		List<string> list2 = lobby.Where((string r) => !favourites.Contains(r)).OrderBy(Label).ToList();
-		int num = Math.Max(list.Count, (lobby.Count + 1) / 2);
-		List<string> list3 = list.Concat(list2).Take(num).ToList();
-		List<string> list4 = list2.Skip(num - list.Count).ToList();
-		double step = 50.0;
-		double num2 = TileHeight * 0.75 + 3.48;
-		double topWidth = (double)list3.Count * step - 4.0;
-		double bottomWidth = (double)list4.Count * step - 4.0;
-		bool flag = list4.Count > 0 && (list3.Count - list4.Count) % 2 == 0;
-		double num3 = Math.Max(topWidth, bottomWidth) + ((flag && list4.Count == list3.Count) ? (step / 2.0) : 0.0);
-		bool dim = list.Count > 0;
-		PlaceRow(list3, 0.0, topWidth, 0.0);
-		if (list4.Count > 0)
-		{
-			PlaceRow(list4, num2, bottomWidth, flag ? (step / 2.0) : 0.0);
-		}
-		double num4 = ((list4.Count > 0) ? (num2 + TileHeight) : TileHeight);
+		bool dim = lobby.Any(favourites.Contains);
 		// Which tribes are out of the lobby is only known once all of its tribes are found.
 		bool complete = RolcsysBGHelper.Game.LobbyTribes.Complete || shownKey == null || shownKey.StartsWith("sample", StringComparison.Ordinal);
-		List<string> list5 = (from r in (complete ? BannedCandidates(lobby) : Enumerable.Empty<string>())
-			orderby (!favourites.Contains(r)) ? 1 : 0
-			select r).ThenBy(Label).ToList();
-		if (list5.Count > 0)
-		{
-			double num5 = (double)list5.Count * 28.0 - 3.0;
-			num3 = Math.Max(num3, num5);
-			double num6 = (num3 - num5) / 2.0;
-			double num7 = num4 + 8.0;
-			foreach (string item in list5)
-			{
-				FrameworkElement element = MakeBannedTile(item, favourites.Contains(item));
-				Canvas.SetLeft(element, num6);
-				Canvas.SetTop(element, num7);
-				board.Children.Add(element);
-				num6 += 28.0;
-			}
-			num4 = num7 + 25.0;
-			double num8 = (num3 - Math.Max(topWidth, bottomWidth) - ((flag && list4.Count == list3.Count) ? (step / 2.0) : 0.0)) / 2.0;
-			if (num8 > 0.0)
-			{
-				foreach (UIElement child in board.Children)
-				{
-					if (child is FrameworkElement { Width: 46.0 } frameworkElement)
-					{
-						Canvas.SetLeft(frameworkElement, Canvas.GetLeft(frameworkElement) + num8);
-					}
-				}
-			}
-		}
-		board.Width = num3;
-		board.Height = num4;
-		stack.Width = Math.Max(num3, 248.0);
+		List<FrameworkElement> tiles = Sorted(lobby).Select(r => MakeTile(r, favourites.Contains(r), dim)).ToList();
+		List<FrameworkElement> banned = Sorted(complete ? BannedCandidates(lobby) : Enumerable.Empty<string>()).Select(r => MakeBannedTile(r, favourites.Contains(r))).ToList();
+		double width = Math.Max(RowWidth(tiles.Count, TileSize, Gap), RowWidth(banned.Count, BannedSize, BannedGap));
+		PlaceRow(tiles, 0.0, TileSize, Gap);
+		PlaceRow(banned, TileSize + 8.0, BannedSize, BannedGap);
+		board.Width = width;
+		board.Height = banned.Count > 0 ? TileSize + 8.0 + BannedSize : TileSize;
+		stack.Width = Math.Max(width, 248.0);
 		board.HorizontalAlignment = HorizontalAlignment.Center;
-		void PlaceRow(List<string> races, double y, double rowWidth, double shift)
+
+		IEnumerable<string> Sorted(IEnumerable<string> races) => races.OrderBy(r => favourites.Contains(r) ? 0 : 1).ThenBy(Label);
+
+		double RowWidth(int count, double size, double gap) => Math.Max(0.0, count * (size + gap) - gap);
+
+		void PlaceRow(List<FrameworkElement> row, double y, double size, double gap)
 		{
-			double num9 = (Math.Max(topWidth, bottomWidth) - rowWidth) / 2.0 + shift;
-			foreach (string race in races)
+			double x = (width - RowWidth(row.Count, size, gap)) / 2.0;
+			foreach (FrameworkElement tile in row)
 			{
-				FrameworkElement element2 = MakeTile(race, favourites.Contains(race), dim);
-				Canvas.SetLeft(element2, num9);
-				Canvas.SetTop(element2, y);
-				board.Children.Add(element2);
-				num9 += step;
+				Canvas.SetLeft(tile, x);
+				Canvas.SetTop(tile, y);
+				board.Children.Add(tile);
+				x += size + gap;
 			}
 		}
-	}
-
-	private static PointCollection HexPoints(double w, double h, double inset)
-	{
-		return new PointCollection
-		{
-			new Point(w / 2.0, inset),
-			new Point(w - inset, h / 4.0 + inset / 2.0),
-			new Point(w - inset, h * 3.0 / 4.0 - inset / 2.0),
-			new Point(w / 2.0, h - inset),
-			new Point(inset, h * 3.0 / 4.0 - inset / 2.0),
-			new Point(inset, h / 4.0 + inset / 2.0)
-		};
 	}
 
 	private FrameworkElement MakeBannedTile(string race, bool favourite)
@@ -535,41 +496,37 @@ public class TribesStrip
 		};
 	}
 
+	/// <summary>A round medallion like the game's own type buttons: the logo in a metal ring; a favourite's ring is in the accent and glows.</summary>
 	private FrameworkElement MakeTile(string race, bool favourite, bool dim)
 	{
 		Grid grid = new Grid
 		{
-			Width = 46.0,
-			Height = TileHeight,
+			Width = TileSize,
+			Height = TileSize,
 			Tag = race
 		};
 		HoverCaption(grid, Label(race));
-		grid.Children.Add(new Polygon
+		grid.Children.Add(new Ellipse
 		{
-			Points = HexPoints(46.0, TileHeight, 0.0),
-			Fill = Shade
-		});
-		grid.Children.Add(new Polygon
-		{
-			Points = HexPoints(46.0, TileHeight, 2.5),
-			Fill = IconBrush(race)
-		});
-		Polygon element = new Polygon
-		{
-			Points = HexPoints(46.0, TileHeight, 1.2),
-			Stroke = (favourite ? Gold : PlainRim),
-			StrokeThickness = (favourite ? 2.4 : 1.6),
-			StrokeLineJoin = PenLineJoin.Round,
+			Fill = favourite ? Gold : Theme.Metal,
+			Stroke = RingEdge,
+			StrokeThickness = 1.0,
 			Effect = new DropShadowEffect
 			{
-				Color = GoldColor,
-				BlurRadius = (favourite ? 14 : 8),
+				Color = favourite ? GoldColor : Colors.Black,
+				BlurRadius = (favourite ? 14 : 6),
 				ShadowDepth = 0.0,
-				Opacity = (favourite ? 1.0 : 0.35)
+				Opacity = (favourite ? 1.0 : 0.7)
 			}
-		};
-		grid.Children.Add(element);
-		grid.Opacity = ((favourite || !dim) ? 1.0 : 0.72);
+		});
+		grid.Children.Add(new Ellipse
+		{
+			Fill = IconBrush(race),
+			Margin = new Thickness(4.0),
+			Stroke = RingEdge,
+			StrokeThickness = 1.2
+		});
+		grid.Opacity = ((favourite || !dim) ? 1.0 : 0.8);
 		return grid;
 	}
 
@@ -579,16 +536,16 @@ public class TribesStrip
 		{
 			return value;
 		}
-		if (race == "ABERRATION_CTHUN" || race == "ABERRATION_YSHAARJ")
+		if (GodCards.TryGetValue(race, out string godCard))
 		{
-			ImageBrush imageBrush = DeityIcon.ArtBrush((race == "ABERRATION_CTHUN") ? "BGFYM_000" : "BGFYM_011");
+			ImageBrush imageBrush = DeityIcon.ArtBrush(godCard);
 			if (imageBrush != null)
 			{
 				brushes[race] = imageBrush;
 				return imageBrush;
 			}
 		}
-		string text = Label(race).ToLowerInvariant();
+		string text = IsAberration(race) ? "aberration" : Label(race).ToLowerInvariant();
 		ImageBrush imageBrush2 = null;
 		try
 		{
@@ -632,7 +589,7 @@ public class TribesStrip
 		{
 			Log.Tribes.Warn(text + ": icon could not be loaded, using card art: " + ex.Message);
 		}
-		// No bundled icon for this tribe (Mech, Aberration...): use the art of one of its tier 1 minions.
+		// No bundled icon for this tribe (one added by a new patch): use the art of one of its tier 1 minions.
 		try
 		{
 			string tribe = race.StartsWith("ABERRATION", StringComparison.Ordinal) ? "ABERRATION" : race;
@@ -661,7 +618,7 @@ public class TribesStrip
 		double width = Core.OverlayWindow.ViewWidth;
 		double length = ((instance.tribesLeft >= 0.0) ? instance.tribesLeft : (width / 2.0 - height * 0.55));
 		double length2 = ((instance.tribesTop >= 0.0) ? instance.tribesTop : (height * 0.02));
-		Canvas.SetLeft(root, length);
+		Canvas.SetLeft(root, OverlayLayout.KeepIn(root, length));
 		Canvas.SetTop(root, length2);
 		Panel.SetZIndex(root, 1000);
 	}
@@ -790,10 +747,9 @@ public class TribesStrip
 			select Normalize(t.Trim().ToUpperInvariant())).Where(Tribes.ContainsKey));
 		if (hashSet.Contains("ABERRATION"))
 		{
-			hashSet.Add("ABERRATION_CTHUN");
-			hashSet.Add("ABERRATION_YSHAARJ");
+			hashSet.UnionWith(GodCards.Keys);
 		}
-		if (hashSet.Contains("ABERRATION_CTHUN") || hashSet.Contains("ABERRATION_YSHAARJ"))
+		if (hashSet.Overlaps(GodCards.Keys))
 		{
 			hashSet.Add("ABERRATION");
 		}
@@ -818,7 +774,7 @@ public class TribesStrip
 	public static void SetFavourite(string race, bool favourite)
 	{
 		HashSet<string> hashSet = Favourites();
-		string[] array = ((!(race == "ABERRATION")) ? new string[1] { race } : new string[2] { "ABERRATION_CTHUN", "ABERRATION_YSHAARJ" });
+		string[] array = ((!(race == "ABERRATION")) ? new string[1] { race } : GodCards.Keys.ToArray());
 		foreach (string item in array)
 		{
 			if (favourite)
@@ -847,8 +803,7 @@ public class TribesStrip
 
 	private static List<string> ReadLobbyTribes()
 	{
-		// Our own list (memory, else minions seen), the same one the stop condition in Update waits on:
-		// HDT's GetAvailableRaces could still be partial when ours completed, and the strip then stopped reading.
+		// Our own list (memory, else minions seen), the same one Update watches for changes.
 		try
 		{
 			List<string> source2 = RolcsysBGHelper.Game.LobbyTribes.Seen.ToList();

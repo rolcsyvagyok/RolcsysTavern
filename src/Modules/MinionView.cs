@@ -118,9 +118,10 @@ public static class MinionView
 		}
 		if (m.Gifts != null && m.Gifts.Count > 0)
 		{
-			Polygon element = new Polygon
+			Ellipse element = new Ellipse
 			{
-				Points = Theme.Hex(52.0, Theme.HexHeight(52.0), 1.0),
+				Width = 52.0,
+				Height = 52.0,
 				Fill = new RadialGradientBrush(Color.FromRgb(240, 208, byte.MaxValue), Color.FromRgb(138, 60, 200)),
 				Stroke = Brushes.White,
 				StrokeThickness = 3.0,

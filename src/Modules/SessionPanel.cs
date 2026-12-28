@@ -198,7 +198,7 @@ public class SessionPanel
 		border.ToolTip = "Open the stats page (match history, heroes, lobbies)";
 		border.Margin = new Thickness(6.0, 0.0, 5.0, 0.0);
 		stackPanel2.Children.Add(border);
-		Grid modeSwitch = Theme.HexButton("\ue8ab", 20.0, delegate
+		Grid modeSwitch = Theme.RoundButton("\ue8ab", 20.0, delegate
 		{
 			SessionData.ManualDuos = !SessionData.CurrentDuos;
 			Log.Session.Info("panel switched to " + (SessionData.ManualDuos == true ? "Duos" : "Solo"));
@@ -651,7 +651,7 @@ public class SessionPanel
 			Orientation = Orientation.Horizontal,
 			Margin = new Thickness(9.0, 4.0, 0.0, 2.0)
 		};
-		FrameworkElement frameworkElement = Theme.HexPip(on: true, 8.0);
+		FrameworkElement frameworkElement = Theme.Pip(on: true, 8.0);
 		frameworkElement.VerticalAlignment = VerticalAlignment.Center;
 		frameworkElement.Margin = new Thickness(0.0, 0.0, 6.0, 0.0);
 		stackPanel.Children.Add(frameworkElement);
@@ -881,7 +881,7 @@ public class SessionPanel
 		Grid.SetColumn((UIElement)(object)element, 0);
 		grid.Children.Add((UIElement)(object)element);
 		Brush fill = PlaceAccent(g);
-		Grid grid2 = Theme.HexBadge(Ordinal(g.Placement), fill, 29.0, (g.Placement == 1) ? Gold : null, g.Placement == 1, 10.5);
+		Grid grid2 = Theme.RoundBadge(Ordinal(g.Placement), fill, 29.0, (g.Placement == 1) ? Gold : null, g.Placement == 1, 10.5);
 		grid2.HorizontalAlignment = HorizontalAlignment.Center;
 		grid2.VerticalAlignment = VerticalAlignment.Center;
 		Grid.SetColumn(grid2, 1);

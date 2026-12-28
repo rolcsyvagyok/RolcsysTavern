@@ -86,6 +86,14 @@ public static class OverlayLayout
 		}
 	}
 
+	/// <summary>The left position, moved in if the panel would stick out of the screen's right edge.</summary>
+	public static double KeepIn(FrameworkElement el, double left)
+	{
+		// DesiredSize includes the panel's own scale; the overall size comes on top.
+		double width = el.DesiredSize.Width * Math.Max(0.6, Math.Min(1.6, Settings.Instance.overlayScale));
+		return Math.Max(0.0, Math.Min(left, Core.OverlayWindow.ViewWidth - width));
+	}
+
 	private static string appliedStyle;
 
 	/// <param name="column">Place in the left column (0 = top), or -1 when the panel keeps its own position.</param>

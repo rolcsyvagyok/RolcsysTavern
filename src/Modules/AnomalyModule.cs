@@ -14,7 +14,7 @@ using HearthDb.Enums;
 namespace BGCompanion;
 
 /// <summary>
-/// The lobby's anomaly: a small purple-edged hexagon at the end of the tribe strip, the full card on hover,
+/// The lobby's anomaly: a small purple-ringed medallion at the end of the tribe strip, the full card on hover,
 /// and a short banner at the start of the game saying what it does (it fades on its own and lets clicks through).
 /// </summary>
 public class AnomalyModule : Module
@@ -23,7 +23,7 @@ public class AnomalyModule : Module
 
 	private Border icon;
 
-	private Path hex;
+	private Ellipse medallion;
 
 	private Border popup;
 
@@ -57,15 +57,14 @@ public class AnomalyModule : Module
 	{
 		host = new Canvas { Visibility = Visibility.Collapsed };
 		const double size = 44.0;
-		hex = new Path
+		medallion = new Ellipse
 		{
-			Data = Hexagon(size),
 			Stroke = Purple,
 			StrokeThickness = 2.5,
 			Fill = Theme.Frozen(Color.FromRgb(40, 30, 50)),
 			Effect = new DropShadowEffect { Color = Color.FromRgb(150, 70, 230), BlurRadius = 10, ShadowDepth = 0, Opacity = 0.8 }
 		};
-		icon = new Border { Background = Brushes.Transparent, Child = hex, Width = size, Height = size * 1.1547, ToolTip = null };
+		icon = new Border { Background = Brushes.Transparent, Child = medallion, Width = size, Height = size, ToolTip = null };
 		popupName = new TextBlock { FontFamily = Theme.TitleFont, FontSize = 15.0, Foreground = Purple, TextWrapping = TextWrapping.Wrap };
 		popupText = new TextBlock { FontSize = 12.5, Foreground = Theme.Text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
 		popupCard = new Image { Width = 190.0, Margin = new Thickness(0, 0, 0, 6), HorizontalAlignment = HorizontalAlignment.Center };
@@ -101,7 +100,7 @@ public class AnomalyModule : Module
 		};
 		host.Children.Add(icon);
 		host.Children.Add(popup);
-		Canvas.SetTop(popup, size * 1.1547 + 6.0);
+		Canvas.SetTop(popup, size + 6.0);
 		Core.OverlayCanvas.Children.Add(host);
 		OverlayLayout.Register(host, OverlayScene.Game);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)icon, true);
@@ -170,7 +169,7 @@ public class AnomalyModule : Module
 			var art = ArtCache.Art(card.Id);
 			if (art != null)
 			{
-				hex.Fill = new ImageBrush(art) { Stretch = Stretch.UniformToFill };
+				medallion.Fill = new ImageBrush(art) { Stretch = Stretch.UniformToFill };
 			}
 			popupCard.Source = ArtCache.Card(card.Id);
 			popupName.Text = "Anomaly: " + card.Name;
@@ -250,14 +249,5 @@ public class AnomalyModule : Module
 		text = Regex.Replace(text, "[$#](\\d)", "$1");
 		text = Regex.Replace(text, "\\s+", " ");
 		return text.Trim();
-	}
-
-	private static Geometry Hexagon(double w)
-	{
-		double h = w * 1.1547;
-		var g = Geometry.Parse(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-			"M {0},0 L {1},{2} L {1},{3} L {0},{4} L 0,{3} L 0,{2} Z", w / 2, w, h * 0.25, h * 0.75, h));
-		g.Freeze();
-		return g;
 	}
 }

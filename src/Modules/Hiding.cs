@@ -129,10 +129,10 @@ public static class Hiding
 	/// </summary>
 	public static System.Windows.Controls.Grid HeaderButton(string overlay, Action hideNow)
 	{
-		var button = Theme.HexButton("", 20.0, delegate { });
+		var button = Theme.RoundButton("", 20.0, delegate { });
 		button.ToolTip = "Hide (bring it back from the ⚙ menu)";
 		button.VerticalAlignment = System.Windows.VerticalAlignment.Center;
-		// HexButton marks mouse-down handled (so the title bar doesn't start a drag): listen with handledEventsToo.
+		// RoundButton marks mouse-down handled (so the title bar doesn't start a drag): listen with handledEventsToo.
 		button.AddHandler(System.Windows.UIElement.MouseLeftButtonDownEvent, new System.Windows.Input.MouseButtonEventHandler(delegate(object s, System.Windows.Input.MouseButtonEventArgs e)
 		{
 			e.Handled = true;

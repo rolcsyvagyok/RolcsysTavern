@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
@@ -193,7 +194,57 @@ namespace Hearthstone_Deck_Tracker.Windows
 				Canvas.Height = Height / fit;
 				Canvas.LayoutTransform = fit >= 0.999 ? Transform.Identity : new ScaleTransform(fit, fit);
 			}
+			FitPositions();
 			UpdateClickThrough();
+		}
+
+		/// <summary>Keeps moved panels in their place when the overlay's size changes (every tick: settings can be reset).</summary>
+		private void FitPositions()
+		{
+			var s = BGCompanion.Settings.Instance;
+			bool first = s.positionsWidth <= 0.0;
+			if (first && !s.PositionsFit(ViewWidth))
+			{
+				GuessPositionsScreen(s);
+			}
+			if (s.FitPositions(ViewWidth, ViewHeight, out double kx, out double ky))
+			{
+				foreach (var panel in Canvas.Children.OfType<BGCompanion.LeaderBoardPanel>())
+				{
+					panel.MoveBy(kx, ky);
+				}
+			}
+			if (first)
+			{
+				BGCompanion.Settings.Save();
+			}
+		}
+
+		/// <summary>
+		/// Positions saved before 2.6.65 don't say which screen they are from. When they can't be from this one, take
+		/// the first other screen (main one first) they fit on, with the game's window as it is here (title bar, taskbar).
+		/// </summary>
+		private void GuessPositionsScreen(BGCompanion.Settings s)
+		{
+			double dpi = lastWidth / Width;
+			int bars = ScreenHeight(lastLeft, lastTop, lastWidth, lastHeight) - lastHeight;
+			foreach (var screen in System.Windows.Forms.Screen.AllScreens.OrderByDescending(x => x.Primary))
+			{
+				int height = screen.Bounds.Height - bars;
+				double fit = lastFitSetting ? FitOf(height, screen.Bounds.Height) : 1.0;
+				double width = screen.Bounds.Width / dpi / fit;
+				if (height > 0 && s.PositionsFit(width))
+				{
+					s.positionsWidth = width;
+					s.positionsHeight = height / dpi / fit;
+					return;
+				}
+			}
+		}
+
+		private static int ScreenHeight(int left, int top, int width, int height)
+		{
+			return System.Windows.Forms.Screen.FromRectangle(new System.Drawing.Rectangle(left, top, Math.Max(1, width), Math.Max(1, height))).Bounds.Height;
 		}
 
 		/// <summary>The game's height against its screen's height (a window smaller than the screen gives below 1).</summary>
@@ -201,24 +252,23 @@ namespace Hearthstone_Deck_Tracker.Windows
 		{
 			try
 			{
-				var screen = System.Windows.Forms.Screen.FromRectangle(new System.Drawing.Rectangle(left, top, Math.Max(1, width), Math.Max(1, height)));
-				int sh = screen.Bounds.Height;
-				if (sh <= 0 || height <= 0)
-				{
-					return 1.0;
-				}
-				// Panels are placed by the game's height, so its height against the screen's decides.
-				double fit = (double)height / sh;
-				if (fit >= 0.97)
-				{
-					return 1.0;
-				}
-				return Math.Max(0.35, fit);
+				return FitOf(height, ScreenHeight(left, top, width, height));
 			}
 			catch
 			{
 				return 1.0;
 			}
+		}
+
+		private static double FitOf(int height, int screenHeight)
+		{
+			if (screenHeight <= 0 || height <= 0)
+			{
+				return 1.0;
+			}
+			// Panels are placed by the game's height, so its height against the screen's decides.
+			double fit = (double)height / screenHeight;
+			return fit >= 0.97 ? 1.0 : Math.Max(0.35, fit);
 		}
 
 		private bool OurAppOrGameInFront()

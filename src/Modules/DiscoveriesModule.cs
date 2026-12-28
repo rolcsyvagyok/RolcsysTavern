@@ -159,12 +159,12 @@ public class DiscoveriesModule : Module
 	{
 		var title = Theme.CenteredText("Card pool", Theme.TitleFont, 26.0, Theme.Gold, outline: true);
 		((FrameworkElement)title).HorizontalAlignment = HorizontalAlignment.Center;
-		var close = Theme.HexButton("", 24.0, delegate { });
+		var close = Theme.RoundButton("", 24.0, delegate { });
 		close.ToolTip = "Close (or click Card pool again)";
 		close.HorizontalAlignment = HorizontalAlignment.Right;
 		close.VerticalAlignment = VerticalAlignment.Center;
 		close.Margin = new Thickness(0, 0, 12.0, 0);
-		// HexButton marks mouse-down handled: listen with handledEventsToo (as Hiding.HeaderButton does).
+		// RoundButton marks mouse-down handled: listen with handledEventsToo (as Hiding.HeaderButton does).
 		close.AddHandler(UIElement.MouseLeftButtonDownEvent, new MouseButtonEventHandler((s, e) => { e.Handled = true; Open = false; }), handledEventsToo: true);
 		var titleBar = new Grid { Height = 46.0, Background = Theme.Header };
 		titleBar.Children.Add(title);

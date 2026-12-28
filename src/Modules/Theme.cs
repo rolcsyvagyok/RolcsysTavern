@@ -226,76 +226,36 @@ public static class Theme
 
 	public static readonly FontFamily GlyphFont = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol, Segoe UI");
 
-	public static PointCollection Hex(double w, double h, double inset = 0.0)
+	/// <summary>The metal of the medallions' rings (tribes, badges, the gear), like the game's own type buttons.</summary>
+	public static readonly Brush Metal = FrozenGradient(Color.FromRgb(190, 180, 172), Color.FromRgb(104, 94, 90));
+
+	public static Geometry RoundedCorners(double w, double h, double radius = 9.0)
 	{
-		return new PointCollection
-		{
-			new Point(w / 2.0, inset),
-			new Point(w - inset, h / 4.0 + inset / 2.0),
-			new Point(w - inset, h * 3.0 / 4.0 - inset / 2.0),
-			new Point(w / 2.0, h - inset),
-			new Point(inset, h * 3.0 / 4.0 - inset / 2.0),
-			new Point(inset, h / 4.0 + inset / 2.0)
-		};
+		var geometry = new RectangleGeometry(new Rect(0.0, 0.0, w, h), radius, radius);
+		geometry.Freeze();
+		return geometry;
 	}
 
-	public static double HexHeight(double width)
+	public static Grid RoundBadge(string text, Brush fill, double width, Brush rim = null, bool glow = false, double fontSize = 0.0, Brush textBrush = null, bool hearthstoneFont = true)
 	{
-		return width * 2.0 / Math.Sqrt(3.0);
-	}
-
-	public static Geometry Chamfer(double w, double h, double cut = 9.0)
-	{
-		cut = Math.Min(cut, Math.Min(w, h) / 2.0);
-		PathFigure pathFigure = new PathFigure
-		{
-			StartPoint = new Point(cut, 0.0),
-			IsClosed = true,
-			IsFilled = true
-		};
-		Point[] array = new Point[7]
-		{
-			new Point(w - cut, 0.0),
-			new Point(w, cut),
-			new Point(w, h - cut),
-			new Point(w - cut, h),
-			new Point(cut, h),
-			new Point(0.0, h - cut),
-			new Point(0.0, cut)
-		};
-		foreach (Point point in array)
-		{
-			pathFigure.Segments.Add(new LineSegment(point, isStroked: true));
-		}
-		PathGeometry pathGeometry = new PathGeometry();
-		pathGeometry.Figures.Add(pathFigure);
-		pathGeometry.Freeze();
-		return pathGeometry;
-	}
-
-	public static Grid HexBadge(string text, Brush fill, double width, Brush rim = null, bool glow = false, double fontSize = 0.0, Brush textBrush = null, bool hearthstoneFont = true)
-	{
-		double num = HexHeight(width);
 		Grid grid = new Grid
 		{
 			Width = width,
-			Height = num
+			Height = width
 		};
-		grid.Children.Add(new Polygon
+		grid.Children.Add(new Ellipse
 		{
-			Points = Hex(width, num, 0.8),
+			Margin = new Thickness(0.8),
 			Fill = fill
 		});
-		Polygon polygon = new Polygon
+		Ellipse ring = new Ellipse
 		{
-			Points = Hex(width, num, 0.8),
-			Stroke = (rim ?? Frozen(Color.FromArgb(192, 230, 220, 228))),
-			StrokeThickness = 1.3,
-			StrokeLineJoin = PenLineJoin.Round
+			Stroke = rim ?? Metal,
+			StrokeThickness = Math.Max(1.3, width * 0.075)
 		};
 		if (glow)
 		{
-			polygon.Effect = new DropShadowEffect
+			ring.Effect = new DropShadowEffect
 			{
 				Color = GoldColor,
 				BlurRadius = 9.0,
@@ -303,7 +263,7 @@ public static class Theme
 				Opacity = 0.9
 			};
 		}
-		grid.Children.Add(polygon);
+		grid.Children.Add(ring);
 		if (!string.IsNullOrEmpty(text))
 		{
 			double size = ((fontSize > 0.0) ? fontSize : (width * 0.5));
@@ -363,11 +323,11 @@ public static class Theme
 		}
 	}
 
-	public static Grid HexButton(string glyph, double width, Action click, bool iconFont = true)
+	public static Grid RoundButton(string glyph, double width, Action click, bool iconFont = true)
 	{
-		Grid grid = HexBadge(glyph, SolidButton, width, Line, glow: false, width * 0.42, Text, !iconFont);
+		Grid grid = RoundBadge(glyph, SolidButton, width, Line, glow: false, width * 0.42, Text, !iconFont);
 		grid.Cursor = Cursors.Hand;
-		Polygon outline = (Polygon)grid.Children[1];
+		Ellipse outline = (Ellipse)grid.Children[1];
 		grid.MouseEnter += delegate
 		{
 			outline.Stroke = Gold;
@@ -637,8 +597,8 @@ public static class Theme
 			double actualHeight = grid.ActualHeight;
 			if (!(actualWidth <= 0.0) && !(actualHeight <= 0.0))
 			{
-				holder.Clip = Chamfer(actualWidth, actualHeight);
-				outline.Data = Chamfer(actualWidth - 1.0, actualHeight - 1.0);
+				holder.Clip = RoundedCorners(actualWidth, actualHeight);
+				outline.Data = RoundedCorners(actualWidth - 1.0, actualHeight - 1.0);
 				Canvas.SetLeft(outline, 0.5);
 				Canvas.SetTop(outline, 0.5);
 			}
@@ -648,28 +608,22 @@ public static class Theme
 
 	public static FrameworkElement Emblem(double width)
 	{
-		double num = HexHeight(width);
 		Grid obj = new Grid
 		{
 			Width = width,
-			Height = num,
-			Children = { (UIElement)new Polygon
+			Height = width,
+			Children = { (UIElement)new Ellipse
 			{
-				Points = Hex(width, num, 0.8),
 				Stroke = Gold,
 				StrokeThickness = 1.5,
-				StrokeLineJoin = PenLineJoin.Round,
 				Fill = AccentMid
 			} }
 		};
-		double num2 = width * 0.42;
-		double num3 = HexHeight(num2);
-		obj.Children.Add(new Polygon
+		obj.Children.Add(new Ellipse
 		{
-			Points = Hex(num2, num3),
 			Fill = Gold,
-			Width = num2,
-			Height = num3,
+			Width = width * 0.42,
+			Height = width * 0.42,
 			HorizontalAlignment = HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center
 		});
@@ -683,21 +637,19 @@ public static class Theme
 		return obj;
 	}
 
-	public static FrameworkElement HexPip(bool on, double width)
+	public static FrameworkElement Pip(bool on, double width)
 	{
-		double num = HexHeight(width);
-		Polygon polygon = new Polygon
+		Ellipse pip = new Ellipse
 		{
-			Points = Hex(width, num, 0.5),
 			Fill = (on ? Gold : Frozen(Color.FromArgb(64, byte.MaxValue, byte.MaxValue, byte.MaxValue))),
 			Stroke = (on ? Frozen(Color.FromRgb(byte.MaxValue, 226, 154)) : Frozen(Color.FromArgb(128, byte.MaxValue, byte.MaxValue, byte.MaxValue))),
 			StrokeThickness = 0.8,
 			Width = width,
-			Height = num
+			Height = width
 		};
 		if (on)
 		{
-			polygon.Effect = new DropShadowEffect
+			pip.Effect = new DropShadowEffect
 			{
 				Color = GoldColor,
 				BlurRadius = 5.0,
@@ -705,7 +657,7 @@ public static class Theme
 				Opacity = 0.8
 			};
 		}
-		return polygon;
+		return pip;
 	}
 
 	public static TextBlock Label(string text, double size = 12.0, Brush brush = null, bool bold = false)

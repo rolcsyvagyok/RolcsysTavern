@@ -490,6 +490,8 @@ public class MinionTiersModule : Module
 		// so that the buttons stay exactly where they were put. (Re-centring it made the buttons jump away
 		// from under the mouse, so the next click hit the wrong tier.)
 		double barLeft = Settings.Instance.minionTiersX < 0.0 ? (width - barWidth) / 2.0 : Settings.Instance.minionTiersX * width;
+		// (The buttons don't shrink with a narrower screen: keep them all on it.)
+		barLeft = Math.Max(0.0, Math.Min(barLeft, width - barWidth));
 		// Near the right edge there is no room for the list, filters and card picture to the right of the
 		// buttons: open them to the left instead (mirrored), so nothing is cut off by the screen edge.
 		// Decided by which half of the screen the buttons are on, not by the list's width, so it does not
@@ -1044,10 +1046,7 @@ public class MinionTiersModule : Module
 
 	private FrameworkElement TypeButton(string type)
 	{
-		Brush fill = type == "ALL" ? TypeArt(type) ?? Theme.Frozen(Color.FromRgb(120, 80, 150))
-			: type == "NEUTRAL" ? TypeArt(type) ?? Theme.Frozen(Color.FromRgb(110, 100, 90))
-			: type == "SPELL" ? TypeArt(type) ?? Theme.Frozen(Color.FromRgb(200, 150, 40))
-			: (Brush)TribesStrip.IconBrush(type) ?? Theme.Muted;
+		Brush fill = (Brush)TribesStrip.IconBrush(type) ?? Theme.Muted;
 		string caption = type == "ALL" ? "ALL" : type == "NEUTRAL" ? "NEUTRAL" : type == "SPELL" ? "SPELL" : TribeLabel(type).ToUpperInvariant();
 		bool on = typeFilter == type;
 		var circle = new Ellipse
@@ -1076,29 +1075,6 @@ public class MinionTiersModule : Module
 			e.Handled = true;
 		};
 		return host;
-	}
-
-	private static readonly Dictionary<string, Brush> typeArt = new Dictionary<string, Brush>();
-
-	/// <summary>
-	/// A picture for the ALL / NEUTRAL / SPELL buttons, which have no tribe icon: the art of the lowest-tier card of
-	/// that kind, as tribes without a bundled icon get. Null (plain colour) until the card data is in.
-	/// </summary>
-	private static Brush TypeArt(string type)
-	{
-		if (typeArt.TryGetValue(type, out var brush))
-		{
-			return brush;
-		}
-		var card = CardDb.All.Where(c => c.TechLevel > 0 && (type == "SPELL" ? c.IsBaconPoolSpell
-				: c.IsBaconPoolMinion && (type == "ALL" ? c.Races.Contains("ALL") : c.Races.Length == 0 && c.AssociatedRaces.Length == 0)))
-			.OrderBy(c => c.TechLevel).ThenBy(c => c.DbfId).FirstOrDefault();
-		brush = card == null ? null : DeityIcon.ArtBrush(card.Id);
-		if (brush != null)
-		{
-			typeArt[type] = brush;
-		}
-		return brush;
 	}
 
 	private FrameworkElement KeywordButton(string keyword)

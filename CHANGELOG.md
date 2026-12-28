@@ -2,6 +2,13 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.65
+- Moving the game to another monitor no longer puts panels you have moved (comps, Scam and the others) partly off the screen: they keep their place there, and return to it when you move back. The tier buttons stay fully on the screen too.
+- The tribes at the top no longer stay at 3 or 4 for a whole game: every tribe shows as soon as the app knows it.
+- The Aberration logo now shows N'Zoth in N'Zoth games, like it already did for C'Thun and Y'Shaarj, and N'Zoth Aberrations can be a favourite of their own.
+- The lobby's tribes are now round medallions in one row, like the game's own type buttons, instead of hexagons; favourites have a glowing ring. Every tribe has the game's own logo now (Murlocs were wearing the Mech one, Mechs a picture of Lullabot), and so do All, Neutral and Spell in the minion list's filters.
+- The rest of the overlay has the same round look: the gear, the S / A badges, the tavern tier numbers, the anomaly, the small buttons and dots, and rounded panel corners.
+
 ## 2.6.64
 - The pictures on the stats page are back: hero, minion and trinket pictures now come from your own PC, because the picture site stopped sending them to the page. The first time you open it, missing pictures fill in within a minute.
 - Default comps list updated from HSReplay (22 December): Quilboar Keywords moves up to S, and Earthsong Shaman is now an add-on there. Lists you haven't edited update by themselves.

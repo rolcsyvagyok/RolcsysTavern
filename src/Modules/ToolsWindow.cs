@@ -178,14 +178,14 @@ public class ToolsWindow : Window
 	private static string DeityLabel()
 	{
 		string text = (Settings.Instance.testDeity ?? "").Trim().ToLowerInvariant();
-		string text2 = ((text == "cthun") ? "C'Thun" : ((text == "yshaarj") ? "Y'Shaarj" : "off (real deity)"));
+		string text2 = ((text == "cthun") ? "C'Thun" : ((text == "yshaarj") ? "Y'Shaarj" : ((text == "nzoth") ? "N'Zoth" : "off (real deity)")));
 		return "Test deity: " + text2 + "  -  click to switch";
 	}
 
 	private void SwitchDeity()
 	{
 		string text = (Settings.Instance.testDeity ?? "").Trim().ToLowerInvariant();
-		Settings.Instance.testDeity = ((text == "") ? "CThun" : ((text == "cthun") ? "YShaarj" : ""));
+		Settings.Instance.testDeity = ((text == "") ? "CThun" : ((text == "cthun") ? "YShaarj" : ((text == "yshaarj") ? "NZoth" : "")));
 		Settings.Save();
 		Log.Deity.Info("Tools: test deity set to '" + Settings.Instance.testDeity + "'");
 		deityButton.Content = DeityLabel();

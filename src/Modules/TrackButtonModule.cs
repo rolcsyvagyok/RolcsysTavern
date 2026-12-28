@@ -321,7 +321,7 @@ public class TrackButtonModule : Module
 		// width drifted right of it in wider windows).
 		double left = s.trackButtonLeft >= 0.0 ? s.trackButtonLeft : width / 2.0 - height * 0.69;
 		double top = s.trackButtonTop >= 0.0 ? s.trackButtonTop : height * 0.875;
-		Canvas.SetLeft(root, Math.Round(Math.Max(0.0, left)));
+		Canvas.SetLeft(root, Math.Round(OverlayLayout.KeepIn(root, left)));
 		Canvas.SetTop(root, Math.Round(Math.Max(0.0, top)));
 	}
 

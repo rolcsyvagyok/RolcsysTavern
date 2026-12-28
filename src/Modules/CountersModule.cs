@@ -497,7 +497,7 @@ public class CountersModule : Module
 		double tall = root.ActualHeight > 0 ? root.ActualHeight * k : 40.0;
 		double left = s.countersLeft >= 0.0 ? s.countersLeft : width / 2.0 + height * 0.255;
 		double top = s.countersTop >= 0.0 ? s.countersTop : height * 0.775 - tall / 2.0;
-		Canvas.SetLeft(root, left);
+		Canvas.SetLeft(root, OverlayLayout.KeepIn(root, left));
 		Canvas.SetTop(root, top);
 	}
 

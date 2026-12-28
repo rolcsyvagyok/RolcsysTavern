@@ -396,7 +396,7 @@ public class ScamModule : Module
 		double width = Core.OverlayWindow.ViewWidth;
 		double left = s.scamLeft >= 0.0 ? s.scamLeft : width - 250.0 * scale.ScaleX - height * 0.03;
 		double top = s.scamTop >= 0.0 ? s.scamTop : DefaultTop(height, height * 0.56);
-		Canvas.SetLeft(root, left);
+		Canvas.SetLeft(root, OverlayLayout.KeepIn(root, left));
 		Canvas.SetTop(root, top);
 	}
 

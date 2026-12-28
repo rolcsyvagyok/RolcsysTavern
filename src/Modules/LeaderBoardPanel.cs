@@ -68,7 +68,7 @@ public partial class LeaderBoardPanel : UserControl
 		{
 			if (Card.ActualWidth > 0.0 && Card.ActualHeight > 0.0)
 			{
-				Card.Clip = Theme.Chamfer(Card.ActualWidth, Card.ActualHeight, 7.0);
+				Card.Clip = Theme.RoundedCorners(Card.ActualWidth, Card.ActualHeight, 7.0);
 			}
 		};
 		if (Settings.Instance.ifLoad)
@@ -103,15 +103,15 @@ public partial class LeaderBoardPanel : UserControl
 		RegionText.Foreground = Theme.Muted;
 		AverageText.Foreground = Theme.Muted;
 		MessageText.Foreground = Theme.Muted;
-		TitleHex.Stroke = Theme.Gold;
-		TitleHex.Fill = Theme.AccentFaint;
+		TitleRing.Stroke = Theme.Gold;
+		TitleRing.Fill = Theme.AccentFaint;
 		Resources["Line"] = Theme.GoldLine;
 		RefreshGlow();
 	}
 
 	private void RefreshGlow()
 	{
-		if ((TitleHex?.Parent as UIElement)?.Effect is System.Windows.Media.Effects.DropShadowEffect glow && glow.Color != Theme.GoldColor && !glow.IsFrozen)
+		if ((TitleRing?.Parent as UIElement)?.Effect is System.Windows.Media.Effects.DropShadowEffect glow && glow.Color != Theme.GoldColor && !glow.IsFrozen)
 		{
 			glow.Color = Theme.GoldColor;
 		}
@@ -324,6 +324,12 @@ public partial class LeaderBoardPanel : UserControl
 	{
 		GridTransform.ScaleX = ratio;
 		GridTransform.ScaleY = ratio;
+	}
+
+	/// <summary>The overlay changed size: keeps its place in proportion (it holds its own position, not the settings').</summary>
+	internal void MoveBy(double kx, double ky)
+	{
+		SetPosition(LeaderGrid.Margin.Left * kx, LeaderGrid.Margin.Top * ky);
 	}
 
 	private void SetPosition(double left, double top)

@@ -36,6 +36,15 @@ namespace RolcsysBGHelper.App
 				Directory.CreateDirectory(dir);
 				CheckBoards(Check);
 				CheckHistory(Check);
+				// Moved panels keep their place on another monitor, and return exactly; default spots (-1) stay default.
+				var pos = new Settings { compsLeft = 1874, compsTop = 126, scamLeft = -1, scamTop = -1 };
+				Check(pos.PositionsFit(2167) && !pos.PositionsFit(2026), "which screen old panel positions are from");
+				bool moved = pos.FitPositions(2167, 1219, out _, out _);
+				Check(!moved && pos.compsLeft == 1874, "panel positions moved before their screen was known");
+				pos.FitPositions(2026, 1266, out _, out _);
+				Check(Math.Abs(pos.compsLeft - 1874.0 * 2026 / 2167) < 0.01 && Math.Abs(pos.compsTop - 126.0 * 1266 / 1219) < 0.01 && pos.scamLeft == -1 && pos.scamTop == -1, "panel positions on another monitor: " + pos.compsLeft + "," + pos.compsTop);
+				pos.FitPositions(2167, 1219, out _, out _);
+				Check(Math.Abs(pos.compsLeft - 1874) < 0.01 && Math.Abs(pos.compsTop - 126) < 0.01, "panel positions did not return to their place");
 				// The stats page fetches the right pictures: no skins, no golden ids, trinkets too.
 				string art = string.Join(",", StatsPage.ArtIds("{\"heroId\":\"HERO_1_SKIN_A\",\"board\":[{\"id\":\"M1_G\",\"normalId\":\"M1\"},{\"id\":\"M2\",\"normalId\":null}],\"trinkets\":[{\"slot\":1,\"dbf\":5,\"id\":\"T1\"}],\"partner\":{\"heroId\":\"HERO_1\"}}"));
 				Check(art == "HERO_1,M1,M2,T1", "stats page pictures: " + art);

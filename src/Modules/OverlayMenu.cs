@@ -39,7 +39,7 @@ public class OverlayMenu
 
 	private const double ButtonWidth = 52.0;
 
-	private Polygon gearRim;
+	private Ellipse gearRim;
 
 	private bool pressed;
 
@@ -51,36 +51,26 @@ public class OverlayMenu
 
 	private static readonly Brush RimStroke = Theme.Frozen(Color.FromRgb(42, 36, 34));
 
-	private static Grid StoneGear(double width, out Polygon rimOutline)
+	private static Grid StoneGear(double width, out Ellipse rimOutline)
 	{
-		double num = Theme.HexHeight(width);
 		Grid obj = new Grid
 		{
 			Width = width,
-			Height = num
+			Height = width
 		};
-		LinearGradientBrush linearGradientBrush = new LinearGradientBrush
+		obj.Children.Add(new Ellipse
 		{
-			StartPoint = new Point(0.5, 0.0),
-			EndPoint = new Point(0.5, 1.0)
-		};
-		linearGradientBrush.GradientStops.Add(new GradientStop(Color.FromRgb(201, 194, 184), 0.0));
-		linearGradientBrush.GradientStops.Add(new GradientStop(Color.FromRgb(140, 132, 122), 0.45));
-		linearGradientBrush.GradientStops.Add(new GradientStop(Color.FromRgb(74, 67, 61), 1.0));
-		linearGradientBrush.Freeze();
-		obj.Children.Add(new Polygon
-		{
-			Points = Theme.Hex(width, num, 0.5),
-			Fill = linearGradientBrush
+			Margin = new Thickness(0.5),
+			Fill = Theme.Metal
 		});
-		obj.Children.Add(new Polygon
+		obj.Children.Add(new Ellipse
 		{
-			Points = Theme.Hex(width, num, 4.2),
+			Margin = new Thickness(4.2),
 			Fill = Theme.Frozen(Color.FromRgb(30, 26, 24))
 		});
-		obj.Children.Add(new Polygon
+		obj.Children.Add(new Ellipse
 		{
-			Points = Theme.Hex(width, num, 5.6),
+			Margin = new Thickness(5.6),
 			Fill = Theme.SolidLit
 		});
 		FrameworkElement frameworkElement = Theme.CenteredText("\ue713", Theme.GlyphFont, width * 0.66, Theme.Gold, outline: true, null, 2.4);
@@ -93,12 +83,10 @@ public class OverlayMenu
 			Opacity = 0.8
 		};
 		obj.Children.Add(frameworkElement);
-		rimOutline = new Polygon
+		rimOutline = new Ellipse
 		{
-			Points = Theme.Hex(width, num, 0.6),
 			Stroke = RimStroke,
-			StrokeThickness = 1.4,
-			StrokeLineJoin = PenLineJoin.Round
+			StrokeThickness = 1.4
 		};
 		obj.Children.Add(rimOutline);
 		obj.Effect = new DropShadowEffect
@@ -155,7 +143,7 @@ public class OverlayMenu
 					double width = Core.OverlayWindow.ViewWidth;
 					double height = Core.OverlayWindow.ViewHeight;
 					double k = MenuScale;
-					double num = Theme.HexHeight(52.0) * k;
+					double num = 52.0 * k;
 					Point point = EditMode.Snap(button, downPos.X + position.X - downMouse.X, downPos.Y + position.Y - downMouse.Y, Canvas.GetLeft(button), Canvas.GetTop(button));
 					double num2 = Math.Max(0.0, Math.Min(width - 52.0 * k, point.X));
 					double num3 = Math.Max(0.0, Math.Min(height - num, point.Y));
@@ -247,7 +235,7 @@ public class OverlayMenu
 				menu.LayoutTransform = new ScaleTransform(k, k);
 			}
 			double length = width * Settings.Instance.menuButtonX - 26.0 * k;
-			double length2 = height * Settings.Instance.menuButtonY - Theme.HexHeight(52.0) * k / 2.0;
+			double length2 = height * Settings.Instance.menuButtonY - 26.0 * k;
 			Canvas.SetLeft(button, length);
 			Canvas.SetTop(button, length2);
 			button.Visibility = Visibility.Visible;
@@ -488,7 +476,7 @@ public class OverlayMenu
 		return tile;
 		void Paint()
 		{
-			pip.Child = Theme.HexPip(value, 13.0);
+			pip.Child = Theme.Pip(value, 13.0);
 			text.Foreground = value ? TextBrush : Muted;
 			tile.Background = hover ? RowHover : (value ? TileOn : TileOff);
 			tile.BorderBrush = value ? TileOnLine : Line;
@@ -682,7 +670,7 @@ public class OverlayMenu
 		return border;
 		void Paint()
 		{
-			marker.Child = Theme.HexPip(value, 15.0);
+			marker.Child = Theme.Pip(value, 15.0);
 		}
 	}
 

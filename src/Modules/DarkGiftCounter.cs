@@ -96,7 +96,7 @@ public class DarkGiftCounter
 
 	private static readonly Brush CaptionNone = Frozen(Color.FromRgb(168, 174, 188));
 
-	private readonly List<Polygon> pipDots = new List<Polygon>();
+	private readonly List<Ellipse> pipDots = new List<Ellipse>();
 
 	private string lastTagDump;
 
@@ -147,13 +147,12 @@ public class DarkGiftCounter
 		badge.Children.Add(caption);
 		for (int i = 0; i < 5; i++)
 		{
-			Polygon polygon = new Polygon
+			Ellipse dot = new Ellipse
 			{
-				IsHitTestVisible = false,
-				StrokeLineJoin = PenLineJoin.Round
+				IsHitTestVisible = false
 			};
-			pipDots.Add(polygon);
-			pips.Children.Add(polygon);
+			pipDots.Add(dot);
+			pips.Children.Add(dot);
 		}
 		plateInner = new Border
 		{
@@ -338,24 +337,23 @@ public class DarkGiftCounter
 		double num2 = Math.Max(8.0, height * 0.0125 * Settings.Instance.darkGiftLabelScale);
 		for (int i = 0; i < 5; i++)
 		{
-			Polygon polygon = pipDots[i];
+			Ellipse dot = pipDots[i];
 			if (i >= num)
 			{
-				polygon.Visibility = Visibility.Collapsed;
+				dot.Visibility = Visibility.Collapsed;
 				continue;
 			}
 			bool num3 = i < usesLeft;
-			polygon.Visibility = Visibility.Visible;
-			polygon.Margin = new Thickness(num2 * 0.14, 0.0, num2 * 0.14, 0.0);
+			dot.Visibility = Visibility.Visible;
+			dot.Margin = new Thickness(num2 * 0.14, 0.0, num2 * 0.14, 0.0);
 			if (num3)
 			{
-				polygon.Width = num2;
-				polygon.Height = Theme.HexHeight(num2);
-				polygon.Points = Theme.Hex(polygon.Width, polygon.Height);
-				polygon.Fill = PipFill;
-				polygon.Stroke = null;
-				Polygon polygon2 = polygon;
-				if (polygon2.Effect == null)
+				dot.Width = num2;
+				dot.Height = num2;
+				dot.Fill = PipFill;
+				dot.Stroke = null;
+				Ellipse lit = dot;
+				if (lit.Effect == null)
 				{
 					DropShadowEffect obj = new DropShadowEffect
 					{
@@ -365,18 +363,17 @@ public class DarkGiftCounter
 						Opacity = 0.9
 					};
 					Effect effect = obj;
-					polygon2.Effect = obj;
+					lit.Effect = obj;
 				}
 			}
 			else
 			{
-				polygon.Width = num2;
-				polygon.Height = Theme.HexHeight(num2);
-				polygon.Points = Theme.Hex(polygon.Width, polygon.Height, 0.8);
-				polygon.Fill = PipSpent;
-				polygon.Stroke = PipRing;
-				polygon.StrokeThickness = Math.Max(1.0, num2 * 0.09);
-				polygon.Effect = null;
+				dot.Width = num2;
+				dot.Height = num2;
+				dot.Fill = PipSpent;
+				dot.Stroke = PipRing;
+				dot.StrokeThickness = Math.Max(1.0, num2 * 0.09);
+				dot.Effect = null;
 			}
 		}
 		string text = captionOverride ?? (locked ? "LOCKED" : null);
