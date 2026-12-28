@@ -1,6 +1,7 @@
 # Notes for working on Bob's Grotto
 
-Read `DEVELOPMENT.md` first: architecture, patterns, known game tags, build check and release steps.
+Read `DEVELOPMENT.md` first: architecture, patterns, build check and release steps. It points to `docs/` for
+game tags/simulator details and cloud sessions; read those only when the task needs them.
 
 ## Before every release
 1. Refresh the default comps list (`DefaultList` in `src/Modules/ManualComps.cs`) - but only if it was last
