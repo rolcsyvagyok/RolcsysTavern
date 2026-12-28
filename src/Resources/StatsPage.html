@@ -43,11 +43,6 @@ body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--body)}
 :root[data-theme="tavern"] .wrap > section:not(.panel):not(.stats) h2{color:#ffd36a;text-shadow:0 2px 0 #000}
 :root[data-theme="tavern"] .wrap > section:not(.panel):not(.stats) .sub,:root[data-theme="tavern"] .wrap > section:not(.panel):not(.stats) .tool{color:#d7bf8d}
 :root[data-theme="tavern"] .hero,:root[data-theme="tavern"] .ach{background:#f6ebd0;border-color:#c39a55}
-/* tavern: rounded parchment instead of cut corners (a cut corner can't carry the thick gold border) */
-:root[data-theme="tavern"] .cut,:root[data-theme="tavern"] .panel,:root[data-theme="tavern"] .hero,:root[data-theme="tavern"] .stats,
-:root[data-theme="tavern"] .drop,:root[data-theme="tavern"] .ach,:root[data-theme="tavern"] .fact,:root[data-theme="tavern"] .charttip{clip-path:none!important;border-radius:8px!important}
-:root[data-theme="tavern"] .seg,:root[data-theme="tavern"] .btn,:root[data-theme="tavern"] .chip,:root[data-theme="tavern"] .tool select,
-:root[data-theme="tavern"] .dir,:root[data-theme="tavern"] .custom input{clip-path:none!important;border-radius:5px!important}
 :root[data-theme="tavern"] .ach:not(.on) .ic{background:#5a37141f}
 :root[data-theme="tavern"] .ach .bar{background:#5a371426}
 :root[data-theme="tavern"] .ach.on .ic{background:linear-gradient(160deg,#fff0b0,#e8b23a 45%,#8a5a0c);filter:drop-shadow(0 1px 2px #5a371488)}
@@ -78,7 +73,7 @@ button:focus-visible,textarea:focus-visible,label.file:focus-within{outline:2px 
 #chart text{font:12px var(--body);fill:var(--muted)}
 .chartbox{position:relative}
 #chart{cursor:crosshair}
-.charttip{position:absolute;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:var(--panel-2);border:1px solid var(--gold);padding:7px 10px 8px;white-space:nowrap;box-shadow:0 6px 18px #0008;z-index:5;text-align:center;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%,0 6px)}
+.charttip{position:absolute;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:var(--panel-2);border:1px solid var(--gold);padding:7px 10px 8px;white-space:nowrap;box-shadow:0 6px 18px #0008;z-index:5;text-align:center;border-radius:8px}
 .charttip .tm{font:600 22px/1.1 var(--display);font-variant-numeric:tabular-nums}
 .charttip .tm small{font-size:14px;margin-left:6px}
 .charttip .ts{font-size:12px;color:var(--muted);margin-top:2px}
@@ -141,7 +136,7 @@ button:focus-visible,textarea:focus-visible,label.file:focus-within{outline:2px 
 /* centred on the gems of HDT's stats picture: attack at (70,212), health at (182,214) of 256 */
 .mnn .ms.atk{left:11.7%}.mnn .ms.hp{left:55.5%;top:69%}
 .mnn .ms.s3{transform:scaleX(.8)}.mnn .ms.s4{transform:scaleX(.64)}  /* same height as 1–2 digits, just narrower */
-.mnn .gift{position:absolute;right:6%;top:18%;width:calc(var(--w)*.2);height:calc(var(--w)*.23);clip-path:var(--hex);background:radial-gradient(circle at 50% 35%,#f0d0ff,#a24ee6 55%,#4b1873);box-shadow:0 0 6px #b04cff;display:grid;place-items:center;font:700 calc(var(--w)*.12)/1 var(--display);color:#fff;z-index:3}
+.mnn .gift{position:absolute;right:6%;top:18%;width:calc(var(--w)*.2);height:calc(var(--w)*.2);border-radius:50%;background:radial-gradient(circle at 50% 35%,#f0d0ff,#a24ee6 55%,#4b1873);box-shadow:0 0 6px #b04cff;display:grid;place-items:center;font:700 calc(var(--w)*.12)/1 var(--display);color:#fff;z-index:3}
 .mnn .ms.up{color:#2ae02a}.mnn .ms.dn{color:#f04040}
 .minitip{position:fixed;z-index:50;pointer-events:none;display:flex;gap:14px;align-items:center;background:var(--panel-2);border:1px solid var(--gold);padding:10px 16px 10px 10px;box-shadow:0 8px 24px #000a;max-width:min(460px,calc(100vw - 16px))}
 .minitip[hidden]{display:none}
@@ -190,35 +185,32 @@ kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);borde
 @media (max-width:520px){.num{font-size:26px}h1{font-size:25px}.seg button{padding:7px 9px;font-size:13px}.controls{width:100%}}
 *{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}img{max-width:100%}
 
-/* ===== Bob's Grotto look: the tribe strip's hexagon as the motif, cut corners on every panel ===== */
-:root{--cut:10px;--hex:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);--title:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
-.cut,.panel,.hero,.stats,.drop{border-radius:0!important;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut))}
-.seg,.btn,.chip,.tool select,.dir,.custom input{border-radius:0!important;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
-h1,.hexplace b{font-family:var(--title)}
+/* ===== Bob's Grotto look: circles and rounded panels, like the overlay ===== */
+:root{--title:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+.panel,.hero,.stats,.drop{border-radius:8px}
+.seg,.btn,.tool select,.dir,.custom input{border-radius:6px}
+h1,.placedot b{font-family:var(--title)}
 h1{display:flex;align-items:center;gap:12px;letter-spacing:.02em}
-.emblem{flex:none;width:30px;height:34px;filter:drop-shadow(0 0 6px #f2b33d99)}
+.emblem{flex:none;width:48px;height:48px;filter:drop-shadow(0 1px 4px #0008)}
 h2{display:flex;align-items:center;gap:8px}
-h2::before{content:"";width:9px;height:10px;background:var(--gold);clip-path:var(--hex);flex:none}
+h2::before{content:"";width:9px;height:9px;background:var(--gold);border-radius:50%;flex:none}
 .panel,.stats{border-top:1px solid var(--gold)!important}
 .hero[aria-pressed="true"]{box-shadow:none;background-image:linear-gradient(var(--gold),var(--gold));background-size:100% 2px;background-repeat:no-repeat}
-/* hero portrait: a hexagon with a gold rim (gold hexagon behind a slightly smaller one) */
-.badge{border:0!important;border-radius:0!important;width:46px;height:53px;clip-path:var(--hex);background:var(--gold)!important;display:grid;place-items:center;overflow:visible}
-.badge .in{width:40px;height:46px;clip-path:var(--hex);display:grid;place-items:center;overflow:hidden}
+/* hero portrait: a circle with a gold rim (gold circle behind a slightly smaller one) */
+.badge{border:0!important;width:48px;height:48px;background:var(--gold)!important;display:grid;place-items:center;overflow:visible}
+.badge .in{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;overflow:hidden}
 .badge .in img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
-.hexrank{display:inline-grid;place-items:center;width:20px;height:23px;margin-right:6px;background:var(--gold);color:#1c1608;clip-path:var(--hex);font-size:12px;font-weight:700;vertical-align:2px}
-.hexplace{display:inline-grid;place-items:center;width:36px;height:41px;background:#ffffff40;clip-path:var(--hex);vertical-align:middle}
-.hexplace b{display:grid;place-items:center;width:32px;height:37px;clip-path:var(--hex);color:#fff;font-size:12px;font-weight:700;line-height:1;text-shadow:0 1px 2px #000}
-.hexrank{line-height:1}
-.placepill{display:inline-block;padding:1px 8px 2px;color:#fff;text-shadow:0 1px 2px #000;clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,5px 100%,0 50%)}
-.hexplace.first{background:var(--gold);filter:drop-shadow(0 0 4px #f2b33d)}
-.chip b{border-radius:0;clip-path:var(--hex);width:16px;height:18px}
+.placedot{display:inline-grid;place-items:center;width:36px;height:36px;background:#ffffff40;border-radius:50%;vertical-align:middle}
+.placedot b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;line-height:1;text-shadow:0 1px 2px #000}
+.placepill{display:inline-block;padding:1px 8px 2px;color:#fff;text-shadow:0 1px 2px #000;border-radius:999px}
+.placedot.first{background:var(--gold);filter:drop-shadow(0 0 4px #f2b33d)}
 .mnn{filter:drop-shadow(0 2px 3px #0008)}
 
 /* ===== match history: an opened game as a replay card ===== */
 .detail td{padding:6px 10px 14px}
 .replay{display:grid;gap:12px;white-space:normal}
 .facts{display:flex;flex-wrap:wrap;gap:6px}
-.fact{display:flex;align-items:baseline;gap:8px;padding:5px 10px;background:var(--panel);border:1px solid var(--line);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+.fact{display:flex;align-items:baseline;gap:8px;padding:5px 10px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
 .fact span{font:600 11px var(--display);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
 .fact b{font:600 16px var(--display);font-variant-numeric:tabular-nums}
 .fact b small{font:600 12px var(--body);margin-left:4px}
@@ -235,13 +227,35 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
 .wrap.tab-ach > :not(header):not(#tabs):not(#achPanel){display:none !important}
 .wrap.tab-ach .controls{visibility:hidden}
 .wrap:not(.tab-ach) #achPanel{display:none !important}
+.wrap.tab-deep > :not(header):not(#tabs):not(#filters):not(#deep){display:none !important}
+.wrap:not(.tab-deep) #deep{display:none !important}
+/* ===== Statistics tab ===== */
+#deep{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.duo{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
+.duo .panel{min-width:0}
+.finds{display:grid;gap:8px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));margin:0;padding:0;list-style:none}
+.finds li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px}
+.finds i{font-style:normal;font-weight:700}
+.log th[data-k]{cursor:pointer}.log th[aria-sort]{color:var(--gold)}
+.log th button{all:unset;cursor:pointer}.log th button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.log .nm{white-space:normal;min-width:110px;overflow-wrap:anywhere}
+.log tr.few td{opacity:.6}
+.log td .pbar{min-width:110px;gap:2px;background:none}
+.more{margin-top:10px}
+.cols{display:flex;align-items:flex-end;gap:4px;height:170px;margin-top:6px;border-bottom:1px solid var(--line);position:relative}
+.cols .half{position:absolute;left:0;right:0;bottom:75px;border-top:1px dashed var(--muted);opacity:.6}
+.cols div:not(.half){flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font:600 12px var(--display);font-variant-numeric:tabular-nums}
+.cols b{position:relative;z-index:1;font-weight:600;padding:0 2px;background:var(--panel)}:root[data-theme="tavern"] .cols b{background:none}
+.cols div.few{opacity:.45}
+.cols span{width:100%;max-width:30px;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}
+.colx{display:flex;gap:4px}.colx span{flex:1;min-width:0;text-align:center;font:600 12px var(--display);color:var(--muted)}
 .credit{margin-top:12px;font-size:11.5px;color:var(--muted)}
 .credit a{color:inherit}
 .achg{grid-column:1/-1;margin:8px 0 -2px;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .achg:first-child{margin-top:0}
-.ach{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line);clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%,0 8px)}
-.ach .ic{width:46px;height:53px;clip-path:var(--hex);display:grid;place-items:center;background:#6b6f72;filter:grayscale(1);opacity:.5}
-.ach .ic .art{width:40px;height:46px;clip-path:var(--hex);display:grid;place-items:center;font-size:20px;background:radial-gradient(circle at 50% 40%,#3a3f43,#1c2022 70%)}
+.ach{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px}
+.ach .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#6b6f72;filter:grayscale(1);opacity:.5}
+.ach .ic .art{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:radial-gradient(circle at 50% 40%,#3a3f43,#1c2022 70%)}
 .ach .ic svg{width:25px;height:25px;fill:#8f979b}
 .ach.on .ic .art{background:radial-gradient(circle at 50% 35%,#4a3416,#1e150a 75%)}
 .ach.on .ic svg{fill:#ffd36a;filter:drop-shadow(0 0 3px #ffb84a99)}
@@ -268,14 +282,14 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
 .vsline .luck.bad{background:color-mix(in srgb,var(--loss) 25%,transparent);color:var(--loss)}
 .side.foe .felt{box-shadow:inset 3px 0 0 var(--loss)}
 .who{display:grid;justify-items:center;gap:3px;text-align:center;min-width:0}
-.badge.big{width:60px;height:69px}
-.badge.big .in{width:53px;height:61px;font:700 18px var(--display);color:#fff}
+.badge.big{width:64px;height:64px}
+.badge.big .in{width:57px;height:57px;font:700 18px var(--display);color:#fff}
 .wn{font:600 14px/1.2 var(--display);overflow-wrap:break-word;word-break:break-word;hyphens:auto;max-width:118px}
 .ws{font-size:12px;color:var(--muted)}
 /* the tavern board: dark wood, minions from the left */
 .felt{--w:100px;min-height:calc(var(--w)*1.35);display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;padding:4px 10px 4px 18px;
  background:radial-gradient(ellipse at 50% 20%,#6b5238 0%,#47362a 48%,#2a2019 100%);border:1px solid #7a6247;box-shadow:inset 0 0 30px #000b,inset 0 1px 0 #ffffff18;
- clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
+ border-radius:12px}
 .felt .mnn{--w:inherit;margin:calc(var(--w)*.17) calc(var(--w)*-.075) calc(var(--w)*.08)}
 .felt .note{color:#d9c9b2;font-size:13px;text-align:center;padding:10px}
 /* the games table scrolls sideways on small screens: keep the replay card on screen */
@@ -288,7 +302,7 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
 <div class="wrap">
   <header class="top">
     <div>
-      <h1><svg class="emblem" viewBox="0 0 30 34" aria-hidden="true"><polygon points="15,1 29,9 29,25 15,33 1,25 1,9" fill="#f2b33d33" stroke="#f2b33d" stroke-width="2" stroke-linejoin="round"/><polygon points="15,10 21,13.5 21,20.5 15,24 9,20.5 9,13.5" fill="#f2b33d"/></svg><span id="who">Bob's Grotto</span></h1>
+      <h1><svg class="emblem" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="lgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".3" stop-color="#f2b33d"/><stop offset=".62" stop-color="#a8661a"/><stop offset=".82" stop-color="#f0b548"/><stop offset="1" stop-color="#7a4510"/></linearGradient><radialGradient id="lgCave" cx=".5" cy=".58" r=".6"><stop offset="0" stop-color="#7ff7e2"/><stop offset=".3" stop-color="#25b5b0"/><stop offset=".68" stop-color="#0d4f60"/><stop offset="1" stop-color="#061c2a"/></radialGradient><linearGradient id="lgBeer" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9791a"/><stop offset=".3" stop-color="#ffcf5a"/><stop offset=".62" stop-color="#f29a26"/><stop offset="1" stop-color="#a94f0e"/></linearGradient><linearGradient id="lgFoam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fff5dc"/><stop offset="1" stop-color="#fbe3b0"/></linearGradient><clipPath id="lgFoamIn"><path d="M80 122C67 118 65 100 78 95C74 79 91 68 105 75C111 58 139 55 147 71C161 64 177 76 172 91C187 95 188 117 175 121Q162 122 162 129v17a8 8 0 0 1-16 0v-13q0-8-7-8t-7 6a6.500 6.500 0 0 1-13 0q0-6-6-6t-6 7v5a7.500 7.500 0 0 1-15 0v-9q0-6-7-6z"/></clipPath><linearGradient id="lgCry" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9ff"/><stop offset=".45" stop-color="#c66bff"/><stop offset="1" stop-color="#5a21a8"/></linearGradient><clipPath id="lgIn"><circle cx="128" cy="128" r="103"/></clipPath></defs><circle cx="128" cy="128" r="126" fill="#1d0f05"/><circle cx="128" cy="128" r="112" fill="none" stroke="url(#lgRim)" stroke-width="20"/><circle cx="128" cy="128" r="120" fill="none" stroke="#fff3c8" stroke-width="1.5" opacity=".6"/><g clip-path="url(#lgIn)"><circle cx="128" cy="128" r="103" fill="url(#lgCave)"/><path d="M128 140L70 10h36zM128 140L150 10h34zM128 140L20 90v-34z" fill="#c9fff4" opacity=".13"/><path d="M10 10h236v110l-12 26-14-40-10 14-13-46-12 24-14-42-12 18-15-30-16 26-13-22-14 34-13-14-13 48-13-20-12 44-14-20z" fill="#07222f"/><path d="M10 10h236v80l-14 20-14-34-12 12-16-36-14 12-20-22-24 14-26-10-16 26-16-6-14 32-14-12-16 36-20-14z" fill="#03131c"/><path d="M10 196q60-14 118-4t118 0v60H10z" fill="#0a3b4a"/><path d="M30 206q50-8 98 0t98 0" fill="none" stroke="#7ff7e2" stroke-width="3" opacity=".6"/><g stroke="#2a0d4d" stroke-width="4" stroke-linejoin="round"><path d="M38 206l-6-42 12-20 13 18 2 46zM58 212l-2-28 9-13 11 14 1 28z" fill="url(#lgCry)"/><path d="M218 206l7-36-11-17-12 16-3 40zM198 214l2-22-8-11-10 12-1 22z" fill="url(#lgCry)"/></g><path d="M44 148v54M65 175v34M214 157v44M192 185v26" stroke="#ffe6ff" stroke-width="2.5" opacity=".7"/><ellipse cx="119" cy="208" rx="58" ry="9" fill="#02121a" opacity=".55"/></g><g transform="translate(128 128) scale(1.02) translate(-137.3 -131.2)"><g stroke="#2a1206" stroke-width="6" stroke-linejoin="round"><path d="M166 122h18c16 0 24 11 24 27s-9 31-25 31h-17v-15h13c8 0 13-7 13-16s-4-12-11-12h-15z" fill="url(#lgRim)"/><path d="M84 108h88l-6 92q-38 12-76 0z" fill="url(#lgBeer)"/><path d="M88 178q40 10 80 0l-1 15q-39 11-78 0z" fill="url(#lgRim)" stroke-width="4"/></g><path d="M101 140l2 34" stroke="#fff3c4" stroke-width="7" stroke-linecap="round" opacity=".75"/><path d="M80 122C67 118 65 100 78 95C74 79 91 68 105 75C111 58 139 55 147 71C161 64 177 76 172 91C187 95 188 117 175 121Q162 122 162 129v17a8 8 0 0 1-16 0v-13q0-8-7-8t-7 6a6.500 6.500 0 0 1-13 0q0-6-6-6t-6 7v5a7.500 7.500 0 0 1-15 0v-9q0-6-7-6z" fill="#e9c07c" stroke="#2a1206" stroke-width="12" stroke-linejoin="round"/><g clip-path="url(#lgFoamIn)"><path d="M80 122C67 118 65 100 78 95C74 79 91 68 105 75C111 58 139 55 147 71C161 64 177 76 172 91C187 95 188 117 175 121Q162 122 162 129v17a8 8 0 0 1-16 0v-13q0-8-7-8t-7 6a6.500 6.500 0 0 1-13 0q0-6-6-6t-6 7v5a7.500 7.500 0 0 1-15 0v-9q0-6-7-6z" fill="#efcb8c"/><path d="M80 122C67 118 65 100 78 95C74 79 91 68 105 75C111 58 139 55 147 71C161 64 177 76 172 91C187 95 188 117 175 121Q162 122 162 129v17a8 8 0 0 1-16 0v-13q0-8-7-8t-7 6a6.500 6.500 0 0 1-13 0q0-6-6-6t-6 7v5a7.500 7.500 0 0 1-15 0v-9q0-6-7-6z" fill="url(#lgFoam)" transform="translate(-4 -6)"/><g fill="none" stroke="#e2b975" stroke-width="4" stroke-linecap="round"><path d="M107 77c-4 6-3 12 3 16"/><path d="M146 73c5 5 5 12 0 17"/><path d="M170 92c-6 0-10 4-11 9"/><path d="M81 96c6-1 10 2 12 6"/></g><g fill="#e2b975"><circle cx="124" cy="104" r="3"/><circle cx="133" cy="110" r="2"/><circle cx="146" cy="107" r="2.500"/><circle cx="103" cy="112" r="2.200"/></g><path d="M115 74c4-6 11-8 17-6M83 88c2-5 6-8 11-8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g></g><circle cx="128" cy="128" r="102" fill="none" stroke="#1d0f05" stroke-width="5"/><g fill="#7ff7e2" stroke="#1d0f05" stroke-width="4"><circle cx="128" cy="16" r="9"/><circle cx="128" cy="240" r="9"/><circle cx="16" cy="128" r="9"/><circle cx="240" cy="128" r="9"/></g><g fill="#fff"><circle cx="58" cy="128" r="2.5"/><circle cx="196" cy="104" r="2.5"/><circle cx="60" cy="146" r="1.8"/><circle cx="222" cy="140" r="1.8"/></g></svg><span id="who">Bob's Grotto</span></h1>
       <div class="sub" id="sub">Waiting for your games…</div>
     </div>
     <div class="controls">
@@ -307,7 +321,8 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
   </header>
 
   <nav class="tabs" id="tabs" role="tablist">
-    <button type="button" role="tab" data-tab="stats" aria-selected="true">Stats</button>
+    <button type="button" role="tab" data-tab="stats" aria-selected="true">Overview</button>
+    <button type="button" role="tab" data-tab="deep" aria-selected="false">Statistics</button>
     <button type="button" role="tab" data-tab="ach" aria-selected="false">Achievements <span class="tabcount" id="achCount"></span></button>
     <button type="button" class="themebtn" id="themeBtn" title="Switch the look: dark, light, or the Hearthstone tavern"></button>
   </nav>
@@ -366,6 +381,8 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
     </div>
     <div class="scroll"><table class="log"><thead id="logHead"></thead><tbody id="log"></tbody></table></div>
   </section>
+
+  <div id="deep"></div>
 
   <section class="panel" id="achPanel">
     <div class="chart-head"><h2>Achievements</h2><span class="sub" id="achNote"></span></div>
@@ -429,6 +446,7 @@ function normalize(g){
   const out={start:String(g.start),end:g.end?String(g.end):null,mode:g.mode==="solo"?"solo":"duos",heroId:String(g.heroId||""),
     placement:num(g.placement),ratingBefore:num(g.ratingBefore),ratingAfter:num(g.ratingAfter),friendly:!!g.friendly};
   out.delta=out.ratingAfter!=null&&out.ratingBefore!=null?out.ratingAfter-out.ratingBefore:null;
+  if(Math.abs(out.delta)>500)out.delta=null; // a season reset, not a result (the app counts it the same way)
   out.heroName=heroName({heroId:out.heroId,hero:g.hero,heroName:g.heroName});
   return out;
 }
@@ -473,8 +491,143 @@ function render(){
   $("chips").innerHTML=state.heroes.map(h=>`<button type="button" class="chip" data-hero="${esc(h)}" aria-label="Stop filtering by ${esc(h)}">${esc(h)}<b aria-hidden="true">×</b></button>`).join("")
     +(n>1?`<button type="button" class="chip clear" data-clear="1">Clear all</button>`:"");
   const hv=heroView(v);
-  renderStats(hv,slots);renderChart(v);renderHeroes(v,slots);renderLog(hv);renderAchievements();
+  renderStats(hv,slots);renderChart(v);renderHeroes(v,slots);renderLog(hv);renderDeep(v,slots);renderAchievements();
 }
+
+// ===== Statistics tab: the games of the chosen mode, time frame and heroes, split every useful way =====
+let deepBy="comp",deepSort={k:"games",up:false},deepAll=false;
+const half=g=>g.mode==="duos"?2:4;
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const pct=x=>x==null?"–":Math.round(x*100)+"%";
+// one row per group; key(g) gives a name, a list of names, or null to leave the game out
+function groupBy(gs,key){
+  const by=new Map();
+  for(const g of gs){if(!g.placement)continue;for(const k of new Set([].concat(key(g)??[]))){if(!by.has(k))by.set(k,[]);by.get(k).push(g)}}
+  return [...by].map(([name,l])=>({name,gs:l,games:l.length,avg:mean(l.map(g=>g.placement)),top:mean(l.map(g=>g.placement<=half(g)?1:0)),
+    first:mean(l.map(g=>g.placement===1?1:0)),mmr:mean(l.filter(g=>g.delta!=null).map(g=>g.delta))}));
+}
+const mmrCell=m=>m==null?`<td class="r">–</td>`:`<td class="r ${m>=.5?"up":m<=-.5?"down":""}">${signed(Math.round(m))}</td>`;
+function smallTable(title,note,rows,order){
+  if(order)rows.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
+  if(!rows.length)return "";
+  return `<section class="panel"><div class="chart-head"><h2>${title}</h2><span class="sub">${note}</span></div><div class="scroll"><table class="log"><thead><tr><th></th><th class="r">Games</th><th class="r">Avg place</th><th class="r">Top half</th><th class="r">MMR / game</th></tr></thead><tbody>${
+    rows.map(r=>`<tr class="${r.games<3?"few":""}"><td class="nm">${esc(r.name)}</td><td class="r">${r.games}</td><td class="r">${r.avg.toFixed(2)}</td><td class="r">${pct(r.top)}</td>${mmrCell(r.mmr)}</tr>`).join("")}</tbody></table></div></section>`;
+}
+// fights with a known result. Before December only lost fights were recognised: games with many unknown ones are left out.
+function knownFights(g){
+  const raw=(g.fights||[]).slice(0,-1);
+  if(!raw.length||raw.filter(f=>!f.result).length>raw.length*.4)return [];
+  return gameFights(g).filter(f=>f.result);
+}
+const DAYPART=["Night (0–6)","Morning (6–12)","Afternoon (12–18)","Evening (18–24)"];
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const LOBBY=["Weaker than you (300+)","About your level","Stronger than you (300+)"];
+const NTH=["1st game","2nd game","3rd game","4th game or later"];
+const AFTER=["After a top half finish","After a bottom half finish"];
+const BIG={
+  comp:{label:"Compositions",key:g=>g.extra?g.comp||"No clear comp":null},
+  hero:{label:"Heroes",key:g=>g.heroName},
+  partner:{label:"Partners",duos:true,key:g=>g.partner&&g.partner.name||null},
+  phero:{label:"Partner heroes",duos:true,key:g=>g.partner&&g.partner.hero||null},
+  trinket:{label:"Trinkets",key:g=>(g.trinkets||[]).map(t=>t.name).filter(Boolean)}
+};
+function bigTable(gs,slots){
+  const kinds=Object.entries(BIG).filter(([,b])=>!b.duos||state.mode==="duos");
+  if(!kinds.some(([k])=>k===deepBy))deepBy="comp";
+  const rows=groupBy(gs,BIG[deepBy].key),{k,up}=deepSort;
+  const few=r=>k!=="name"&&k!=="games"&&r.games<3; // one lucky game must not top the averages
+  rows.sort((a,b)=>few(a)-few(b)||(k==="name"?a.name.localeCompare(b.name):(a[k]??-1e9)-(b[k]??-1e9))*(up?1:-1)||b.games-a.games);
+  const shown=deepAll?rows:rows.slice(0,12);
+  const th=(key,label,r=true)=>`<th${r?' class="r"':""} data-k="${key}"${k===key?` aria-sort="${up?"ascending":"descending"}"`:""}><button type="button">${label}${k===key?(up?" ↑":" ↓"):""}</button></th>`;
+  return `<section class="panel"><div class="chart-head"><h2>What works for you</h2><span class="sub">Click a column to sort · faded, and last: fewer than 3 games</span></div>
+    <div class="seg logseg" role="group" aria-label="Split by">${kinds.map(([key,b])=>`<button type="button" data-by="${key}" aria-pressed="${key===deepBy}">${b.label}</button>`).join("")}</div>
+    ${rows.length?`<div class="scroll"><table class="log"><thead><tr>${th("name",BIG[deepBy].label.replace(/e?s$/,m=>m==="es"&&deepBy!=="hero"&&deepBy!=="phero"?"e":""),false)}${th("games","Games")}<th>Places</th>${th("avg","Avg place")}${th("top","Top half")}${th("first","1st")}${th("mmr","MMR / game")}</tr></thead><tbody>${
+      shown.map(r=>{const c=Array.from({length:slots},(_,i)=>r.gs.filter(g=>g.placement===i+1).length);
+        return `<tr class="${r.games<3?"few":""}"><td class="nm">${esc(r.name)}</td><td class="r">${r.games}</td><td><div class="pbar" title="${c.map((n,i)=>ord(i+1)+": "+n).join(", ")}">${c.map((n,i)=>n?`<span style="flex:${n};background:${pcol(i+1)}"></span>`:"").join("")}</div></td><td class="r">${r.avg.toFixed(2)}</td><td class="r">${pct(r.top)}</td><td class="r">${pct(r.first)}</td>${mmrCell(r.mmr)}</tr>`}).join("")}</tbody></table></div>
+      ${rows.length>12?`<button type="button" class="btn ghost more" data-all="1">${deepAll?"Show fewer":"Show all "+rows.length}</button>`:""}`
+      :`<div class="empty">Nothing saved about this for these games.</div>`}</section>`;
+}
+function fightPanels(gs){
+  const fights=gs.flatMap(knownFights);
+  if(!fights.length)return "";
+  const turns=[];for(const f of fights){if(!f.turn)continue;const i=Math.min(f.turn,16);(turns[i]=turns[i]||{win:0,tie:0,loss:0})[f.result]++}
+  const list=turns.map((t,i)=>t&&{turn:i===16?"16+":i,n:t.win+t.tie+t.loss,...t}).filter(Boolean);
+  const byTurn=`<section class="panel"><div class="chart-head"><h2>Fights won by turn</h2><span class="sub">${fights.length} fights · dashed line: half</span></div>
+    <div class="cols" role="img" aria-label="${list.map(t=>`turn ${t.turn}: ${pct(t.win/t.n)} won`).join(", ")}"><div class="half"></div>${list.map(t=>`<div class="${t.n<5?"few":""}" title="Turn ${t.turn}: ${t.win} won, ${t.tie} tied, ${t.loss} lost"><b>${Math.round(t.win/t.n*100)}</b><span style="height:${Math.round(t.win/t.n*150)}px"></span></div>`).join("")}</div>
+    <div class="colx" aria-hidden="true">${list.map(t=>`<span>${t.turn}</span>`).join("")}</div></section>`;
+  const odds=fights.filter(f=>f.odds&&f.odds.win!=null);
+  if(!odds.length)return `<div class="duo">${byTurn}</div>`;
+  const won=odds.filter(f=>f.result==="win").length, due=odds.reduce((s,f)=>s+f.odds.win,0), diff=Math.round(won-due);
+  const names=["0–20%","20–40%","40–60%","60–80%","80–100%"];
+  const luck=`<section class="panel"><div class="chart-head"><h2>Luck in fights</h2><span class="sub">Results against the simulator's odds</span></div>
+    <p style="margin:0 0 8px">You won <b>${won}</b> of ${odds.length} fights; the odds promised about <b>${Math.round(due)}</b>. ${diff?`That is <b class="${diff>0?"up":"down"}">${Math.abs(diff)} ${diff>0?"more":"fewer"}</b> than expected.`:"Exactly as expected."}</p>
+    <div class="scroll"><table class="log"><thead><tr><th>Chance to win</th><th class="r">Fights</th><th class="r">Expected</th><th class="r">Won</th></tr></thead><tbody>${names.map((n,i)=>{
+      const l=odds.filter(f=>Math.min(4,Math.floor(f.odds.win*5))===i);
+      return l.length?`<tr class="${l.length<5?"few":""}"><td>${n}</td><td class="r">${l.length}</td><td class="r">${pct(mean(l.map(f=>f.odds.win)))}</td><td class="r">${pct(mean(l.map(f=>f.result==="win"?1:0)))}</td></tr>`:""}).join("")}</tbody></table></div></section>`;
+  return `<div class="duo">${byTurn}${luck}</div>`;
+}
+function renderDeep(v,slots){
+  const gs=v.filter(g=>isPicked(g)&&g.placement);
+  if(!gs.length){$("deep").innerHTML=`<section class="panel"><div class="empty">No games to look at in this time frame.</div></section>`;return}
+  // place in the session and the result before it come from all games, also when the page is narrowed to some heroes
+  const sessions=sessionsOf(v),nth=new Map(),prev=new Map();
+  for(const s of sessions)s.games.forEach((g,i)=>{nth.set(g,i);if(i)prev.set(g,s.games[i-1])});
+  const split={
+    part:groupBy(gs,g=>DAYPART[Math.floor(new Date(g.start).getHours()/6)]),
+    day:groupBy(gs,g=>DAYS[(new Date(g.start).getDay()+6)%7]),
+    nth:groupBy(gs,g=>NTH[Math.min(3,nth.get(g))]),
+    after:groupBy(gs,g=>{const p=prev.get(g);return p&&p.placement?AFTER[p.placement<=half(p)?0:1]:null}),
+    lobby:groupBy(gs,g=>{const me=g.myMmr||g.ratingBefore;if(!g.lobbyAvg||!me)return null;const d=g.lobbyAvg-me;return LOBBY[d<-300?0:d>300?2:1]}),
+    month:groupBy(gs,g=>dayKey(Date.parse(g.start)).slice(0,7))
+  };
+  // tiles: sessions, streaks, pace
+  const mine=sessions.map(s=>s.games.filter(g=>isPicked(g))).filter(l=>l.length);
+  const net=l=>l.reduce((t,g)=>t+(g.delta||0),0), nets=mine.map(net);
+  const rated=gs.filter(g=>g.delta!=null), timed=gs.filter(g=>g.end), hours=g=>Math.max(0,Date.parse(g.end)-Date.parse(g.start))/36e5;
+  const paced=rated.filter(g=>g.end), played=paced.reduce((t,g)=>t+hours(g),0);
+  let run=0,good=0,bad=0;for(const g of gs){const ok=g.placement<=half(g);run=ok?Math.max(1,run+1):Math.min(-1,run-1);good=Math.max(good,run);bad=Math.max(bad,-run)}
+  const tile=(l,n,s,c="")=>`<div class="stat"><span class="lbl">${l}</span><span class="num ${c}">${n}</span><span class="sub">${s}</span></div>`;
+  const col=n=>n>0?"up":n<0?"down":"", gain=Math.round(mean(rated.map(g=>g.delta))||0), pace=played?Math.round(net(paced)/played):0;
+  const tiles=`<div class="stats">${[
+    rated.length?tile("MMR per game",signed(gain),played?`${signed(pace)} per hour played`:"",col(gain)):"",
+    tile("Current streak",Math.abs(run),run>0?"top half in a row":"bottom half in a row",col(run)),
+    tile("Longest streaks",good,`top half · ${bad} bottom half`),
+    tile("Sessions",mine.length,`${(gs.length/mine.length).toFixed(1)} games each`),
+    tile("Best session",signed(Math.max(...nets)),`worst ${signed(Math.min(...nets))}`,col(Math.max(...nets))),
+    timed.length?tile("Average game",Math.round(mean(timed.map(hours))*60)+"<small>min</small>",`longest ${fmtDur(Math.max(...timed.map(hours))*36e5)}`):""].join("")}</div>`;
+  // what stands out: groups of 5+ games furthest from your average place, bigger groups counting for more
+  const all=mean(gs.map(g=>g.placement)), of=(k,say)=>groupBy(gs,BIG[k].key).map(r=>({...r,text:say(esc(r.name))}));
+  const cand=[...of("comp",n=>`Playing <b>${n}</b>`),...of("hero",n=>`With <b>${n}</b>`),...of("trinket",n=>`With the trinket <b>${n}</b>`),
+    ...(state.mode==="duos"?of("partner",n=>`Together with <b>${n}</b>`):[]),
+    ...split.part.map(r=>({...r,text:`<b>${r.name}</b>`})),...split.day.map(r=>({...r,text:`On <b>${r.name}s</b>`})),
+    ...split.nth.map(r=>({...r,text:`<b>${r.name}</b> of a session`})),...split.after.map(r=>({...r,text:`<b>${r.name}</b>`})),
+    ...split.lobby.map(r=>({...r,text:`Lobby <b>${r.name.toLowerCase()}</b>`}))]
+    .filter(r=>r.games>=5&&r.games<gs.length&&!/^No clear/.test(r.name)&&Math.abs(all-r.avg)>=.25).map(r=>({...r,w:(all-r.avg)*Math.sqrt(r.games)})).sort((a,b)=>b.w-a.w);
+  const best=cand.filter(r=>r.w>0).slice(0,4), worst=cand.filter(r=>r.w<0).slice(-4).reverse();
+  const find=r=>`<li><i class="${r.w>0?"up":"down"}" aria-label="${r.w>0?"better":"worse"}">${r.w>0?"▲":"▼"}</i><span>${r.text}: average place ${r.avg.toFixed(2)}, ${pct(r.top)} top half <span class="note">(${r.games} games)</span></span></li>`;
+  const finds=`<section class="panel"><div class="chart-head"><h2>What stands out</h2><span class="sub">Against your average place of ${all.toFixed(2)} · 5 games or more</span></div>${
+    best.length+worst.length?`<div class="finds"><ul class="finds" style="align-content:start">${best.map(find).join("")}</ul><ul class="finds" style="align-content:start">${worst.map(find).join("")}</ul></div>`:`<div class="empty">Nothing yet: it needs groups of 5 or more games that differ from your average.</div>`}</section>`;
+  const places=Array.from({length:slots},(_,i)=>gs.filter(g=>g.placement===i+1)).map((l,i)=>l.length?`<tr><td><span class="placepill" style="background:${pcol(i+1)}">${ord(i+1)}</span></td><td class="r">${l.length}</td><td class="r">${pct(l.length/gs.length)}</td>${mmrCell(mean(l.filter(g=>g.delta!=null).map(g=>g.delta)))}<td class="r">${l.some(g=>g.end)?fmtDur(mean(l.filter(g=>g.end).map(hours))*36e5):"–"}</td></tr>`:"").join("");
+  const monthName=r=>({...r,name:new Date(r.name+"-15T12:00").toLocaleDateString([],{month:"long",year:"numeric"})});
+  $("deep").innerHTML=tiles+finds+bigTable(gs,slots)+fightPanels(gs)+`<div class="duo">
+    <section class="panel"><div class="chart-head"><h2>By place</h2><span class="sub">What each finish is worth</span></div><div class="scroll"><table class="log"><thead><tr><th>Place</th><th class="r">Games</th><th class="r">Share</th><th class="r">Avg MMR</th><th class="r">Avg length</th></tr></thead><tbody>${places}</tbody></table></div></section>`
+    +smallTable("Lobby strength","Average opponent against you",split.lobby,LOBBY)
+    +smallTable("Within a session","A break of 2 hours starts a new one",split.nth,NTH)
+    +smallTable("After a good or bad game","Next game of the same session",split.after,AFTER)
+    +smallTable("Time of day","When the game started",split.part,DAYPART)
+    +smallTable("Day of the week","",split.day,DAYS)
+    +smallTable("By month","Newest first",split.month.sort((a,b)=>b.name.localeCompare(a.name)).map(monthName))+`</div>`;
+}
+$("deep").addEventListener("click",e=>{
+  const by=e.target.closest("button[data-by]"),th=e.target.closest("th[data-k]"),all=e.target.closest("button[data-all]");
+  if(by){deepBy=by.dataset.by;deepAll=false}
+  else if(th){const k=th.dataset.k;deepSort={k,up:deepSort.k===k?!deepSort.up:k==="name"||k==="avg"}}
+  else if(all)deepAll=!deepAll;
+  else return;
+  renderDeep(view(),state.mode==="duos"?4:8);
+  const again=by?`button[data-by="${deepBy}"]`:th?`th[data-k="${deepSort.k}"] button`:"button[data-all]";
+  $("deep").querySelector(again)?.focus({preventScroll:true});
+});
 
 // ===== achievements: all your games (both modes, any time frame), some fun goals with 3 levels each =====
 function gameFights(g){
@@ -896,7 +1049,7 @@ function renderLog(v){
     const diff=g.lobbyAvg?(g.myMmr||g.ratingBefore||0)-g.lobbyAvg:null;
     return `<tr class="game${open?" open":""}" data-id="${esc(id)}" aria-expanded="${open}"${filtering()&&!isPicked(g)?' style="opacity:.5"':""}><td class="caret">${open?"▾":"▸"}</td><td>${new Date(g.start).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</td><td>${esc(g.heroName)}</td>
     ${duos?`<td>${g.partner&&g.partner.hero?esc(g.partner.hero):"–"}</td>`:""}
-    <td><span class="hexplace${g.placement===1?" first":""}" title="${g.placement?ord(g.placement)+" place":""}"><b style="background:${pcol(g.placement,duos)}">${g.placement?ord(g.placement):"–"}</b></span></td>
+    <td><span class="placedot${g.placement===1?" first":""}" title="${g.placement?ord(g.placement)+" place":""}"><b style="background:${pcol(g.placement,duos)}">${g.placement?ord(g.placement):"–"}</b></span></td>
     <td class="r">${g.ratingAfter!=null?g.ratingAfter.toLocaleString():"–"}</td>
     <td class="r ${g.delta>0?"up":g.delta<0?"down":""}">${g.delta!=null?signed(g.delta):"–"}</td>
     <td class="r lobbycell">${g.lobbyAvg?`${g.lobbyAvg.toLocaleString()}<small class="${diff>0?"up":diff<0?"down":""}">${signed(diff)}</small>`:"–"}</td>
@@ -918,6 +1071,7 @@ function attachExtras(){
     g.lastFight=best&&best.lastFight||null;
     g.fights=best&&best.fights||null;
     g.trinkets=best&&best.trinkets||null;
+    g.comp=best&&best.comp||null;
   }
 }
 
@@ -1001,16 +1155,16 @@ pickDefaultMode();render();setupTabs();focusGame();
   apply();
 })();
 
-// Stats / Achievements tabs; the choice is kept in the address (#achievements) so a refresh stays there
+// The tabs; the choice is kept in the address (#statistics, #achievements) so a refresh stays there
 function setupTabs(){
   const wrap=document.querySelector(".wrap");
   const show=tab=>{
-    wrap.classList.toggle("tab-ach",tab==="ach");
+    wrap.classList.toggle("tab-ach",tab==="ach");wrap.classList.toggle("tab-deep",tab==="deep");
     for(const b of document.querySelectorAll("#tabs button"))b.setAttribute("aria-selected",b.dataset.tab===tab);
-    try{history.replaceState(null,"",tab==="ach"?"#achievements":location.pathname+location.search)}catch(e){}
+    try{history.replaceState(null,"",tab==="ach"?"#achievements":tab==="deep"?"#statistics":location.pathname+location.search)}catch(e){}
   };
   $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b){show(b.dataset.tab);window.scrollTo(0,0)}});
-  show(location.hash==="#achievements"?"ach":"stats");
+  show({"#achievements":"ach","#statistics":"deep"}[location.hash]||"stats");
 }
 
 // opened by clicking a game in the in-game match history: show that game, open, in the games table.

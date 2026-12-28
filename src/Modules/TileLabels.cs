@@ -297,13 +297,13 @@ public class TileLabels
 		{
 			if (Tag(item3, "PLAYER_ID") == num)
 			{
-				nextOpponentPlace = Tag(item3, "PLAYER_LEADERBOARD_PLACE");
+				nextOpponentPlace = RolcsysBGHelper.Game.GameTracker.ScreenPlace(item3);
 			}
 		}
 		Dictionary<int, int> slotOf = new Dictionary<int, int>();
 		int num3 = ((!duos) ? 1 : 2);
 		foreach (IGrouping<int, Entity> item4 in from h in list
-			group h by Tag(h, "PLAYER_LEADERBOARD_PLACE"))
+			group h by RolcsysBGHelper.Game.GameTracker.ScreenPlace(h))
 		{
 			List<Entity> list2 = (from h in item4
 				orderby duos ? TagById(h, 2975) : 0 descending, Tag(h, "PLAYER_ID")
@@ -487,12 +487,13 @@ public class TileLabels
 		return bitmapImage;
 	}
 
+	/// <summary>One hero per player. A knocked-out hero gets a copy that keeps its old place: the real one goes first.</summary>
 	internal static List<Entity> LeaderboardHeroes()
 	{
 		return (from e in Core.Game.Entities.Values
 			where e.IsHero && Tag(e, "PLAYER_LEADERBOARD_PLACE") > 0 && Tag(e, "PLAYER_ID") > 0
 			group e by Tag(e, "PLAYER_ID") into g
-			select g.OrderByDescending((Entity e) => e.Id).First()).ToList();
+			select g.OrderBy((Entity e) => Tag(e, "COPIED_FROM_ENTITY_ID") > 0).ThenByDescending((Entity e) => e.Id).First()).ToList();
 	}
 
 	internal static int TagById(Entity entity, int tagId)

@@ -105,12 +105,16 @@ public partial class LeaderBoardPanel : UserControl
 		MessageText.Foreground = Theme.Muted;
 		TitleRing.Stroke = Theme.Gold;
 		TitleRing.Fill = Theme.AccentFaint;
-		Resources["Line"] = Theme.GoldLine;
 		RefreshGlow();
 	}
 
 	private void RefreshGlow()
 	{
+		// a copy: the button template locks whatever brush it is given, and a locked shared brush can't change theme
+		if ((Resources["Line"] as SolidColorBrush)?.Color != Theme.GoldLine.Color)
+		{
+			Resources["Line"] = new SolidColorBrush(Theme.GoldLine.Color);
+		}
 		if ((TitleRing?.Parent as UIElement)?.Effect is System.Windows.Media.Effects.DropShadowEffect glow && glow.Color != Theme.GoldColor && !glow.IsFrozen)
 		{
 			glow.Color = Theme.GoldColor;

@@ -108,6 +108,12 @@ namespace RolcsysBGHelper.Game
 
 		private bool combatReadyRaised;
 
+		// Places that changed in the middle of a shop, by hero entity id: the game's leaderboard does not reorder until the shop ends.
+		private static readonly Dictionary<int, int> heldPlaces = new Dictionary<int, int>();
+
+		/// <summary>The place a hero's portrait is at on the screen (its PLAYER_LEADERBOARD_PLACE can be ahead of that).</summary>
+		public static int ScreenPlace(Entity hero) => heldPlaces.TryGetValue(hero.Id, out int place) ? place : hero.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE);
+
 		/// <summary>Raised once per game when it ends, with the log time of the end.</summary>
 		public event Action<DateTime> GameEnded;
 
@@ -168,7 +174,7 @@ namespace RolcsysBGHelper.Game
 			}
 		}
 
-		private void Handle(string line)
+		internal void Handle(string line)
 		{
 			var m = LineRx.Match(line);
 			if (!m.Success)
@@ -352,6 +358,7 @@ namespace RolcsysBGHelper.Game
 			playerNameToEntity.Clear();
 			accounts.Clear();
 			OpponentNames.Clear();
+			heldPlaces.Clear();
 			lastUnknownName = null;
 			current = null;
 			gameOver = false;
@@ -432,6 +439,16 @@ namespace RolcsysBGHelper.Game
 			if (!change || previous == value)
 			{
 				return;
+			}
+			if (tag == GameTag.PLAYER_LEADERBOARD_PLACE && previous > 0 && !heldPlaces.ContainsKey(e.Id)
+				&& Game.GameEntity?.GetTag(GameTag.STEP) == (int)Step.MAIN_ACTION && !Game.IsBattlegroundsCombatPhase)
+			{
+				heldPlaces[e.Id] = previous;
+				Log.Mmr.Info($"player {e.GetTag(GameTag.PLAYER_ID)} went from place {previous} to {value} in the shop, portrait stays at {previous} until it ends");
+			}
+			if (e.Id == Game.GameEntityId && tag == GameTag.STEP)
+			{
+				heldPlaces.Clear();
 			}
 			if (tag == GameTag.ZONE && value == (int)Zone.SECRET)
 			{

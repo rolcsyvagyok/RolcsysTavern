@@ -95,8 +95,7 @@ namespace RolcsysBGHelper.Game
 			}
 			active = false;
 			var game = Core.Game;
-			var hero = game.Entities.Values.Where(e => e.IsHero && e.GetTag(GameTag.CONTROLLER) == game.Player.Id && e.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE) > 0)
-				.OrderByDescending(e => e.Id).FirstOrDefault();
+			var hero = TileLabels.LeaderboardHeroes().FirstOrDefault(e => e.GetTag(GameTag.PLAYER_ID) == game.Player.Id);
 			if (hero != null)
 			{
 				heroId = hero.CardId ?? heroId;

@@ -143,14 +143,7 @@ namespace RolcsysBGHelper.Game
 			}
 		}
 
-		private static List<Entity> LeaderboardHeroes()
-		{
-			return Core.Game.Entities.Values
-				.Where(e => e.IsHero && e.GetTag(GameTag.PLAYER_LEADERBOARD_PLACE) > 0 && e.GetTag(GameTag.PLAYER_ID) > 0)
-				.GroupBy(e => e.GetTag(GameTag.PLAYER_ID))
-				.Select(g => g.OrderByDescending(e => e.Id).First())
-				.ToList();
-		}
+		private static List<Entity> LeaderboardHeroes() => BGCompanion.TileLabels.LeaderboardHeroes();
 
 
 		internal static void OnCombatBoardsReady()

@@ -290,6 +290,7 @@ public class SessionData
 				}
 			}
 			list = list.OrderBy((SessionGame g) => g.Start).ToList();
+			FillRatings(list);
 			allGames = list;
 			Log.Session.Debug($"read {list.Count} game(s) from the game files");
 			if (list.Any((SessionGame g) => !string.IsNullOrEmpty(g.HeroId) && g.HeroName == g.HeroId))
@@ -301,6 +302,29 @@ public class SessionData
 		catch (Exception ex)
 		{
 			Log.Session.Error("could not read the game files", ex);
+		}
+	}
+
+	/// <summary>
+	/// A new rating that never reached us (app closed too soon) was saved as "no change", or as the rating from a game
+	/// earlier: the next game's rating before tells what it really became. Games must be sorted by start.
+	/// </summary>
+	internal static void FillRatings(List<SessionGame> games)
+	{
+		foreach (var mode in games.Where(g => !g.Friendly).GroupBy(g => g.Duos))
+		{
+			var list = mode.ToList();
+			for (int i = 0; i < list.Count - 1; i++)
+			{
+				SessionGame g = list[i], next = list[i + 1];
+				bool unsure = g.RatingAfter == null || g.RatingAfter == g.Rating || (i > 0 && g.RatingAfter == list[i - 1].Rating)
+					|| Math.Abs(g.RatingAfter.Value - g.Rating) > 500; // no game is worth that much: last season's rating
+				// shortcut: a bigger jump means games we never saw (or a new season); a small one is taken as this game's
+				if (unsure && g.Rating > 0 && next.Rating > 0 && SamePlayer(g.Player, next.Player) && Math.Abs(next.Rating - g.Rating) <= 300)
+				{
+					g.RatingAfter = next.Rating;
+				}
+			}
 		}
 	}
 
@@ -435,8 +459,10 @@ public class SessionData
 		try
 		{
 			HashSet<string> known = LoadHistoryKeys();
+			// HDT saves the same game with a start up to a minute off: not a new game (same rule as ReadHdtGames)
+			var starts = known.Select(k => k.Split('|')).Where(p => TryDate(p[0], out _)).Select(p => { TryDate(p[0], out var at); return (At: at, Duos: p[1] == "duos"); }).ToList();
 			List<SessionGame> list = (from g in games
-				where !known.Contains(Key(g)) && (string.IsNullOrEmpty(g.HeroId) || g.HeroName != g.HeroId)
+				where !starts.Any(x => x.Duos == g.Duos && Math.Abs((x.At - g.Start).TotalSeconds) < 90.0) && (string.IsNullOrEmpty(g.HeroId) || g.HeroName != g.HeroId)
 				orderby g.Start
 				select g).ToList();
 			// The new rating can reach the client minutes after a game is saved (GameRecorder then fills it in):

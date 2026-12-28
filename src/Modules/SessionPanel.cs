@@ -240,7 +240,8 @@ public class SessionPanel
 			IsHitTestVisible = false
 		};
 		Core.OverlayCanvas.Children.Add(root);
-		OverlayLayout.Register(root, OverlayScene.Menu, 0);
+		// last in the column, so the in-game panels keep their place
+		OverlayLayout.Register(root, OverlayScene.All, 4);
 		Core.OverlayCanvas.Children.Add(details);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
 		Panel.SetZIndex(root, 1001);

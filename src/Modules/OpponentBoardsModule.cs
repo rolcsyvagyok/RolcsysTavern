@@ -203,7 +203,7 @@ public class OpponentBoardsModule : Module
 		double duosSpacing = height * 0.69 * 0.137 / 3.0;
 		var heroes = TileLabels.LeaderboardHeroes();
 		int perPlace = duos ? 2 : 1;
-		foreach (var group in heroes.GroupBy(h => TileLabels.Tag(h, "PLAYER_LEADERBOARD_PLACE")))
+		foreach (var group in heroes.GroupBy(GameTracker.ScreenPlace))
 		{
 			var ordered = group.OrderByDescending(h => duos ? TileLabels.TagById(h, 2975) : 0).ThenBy(h => TileLabels.Tag(h, "PLAYER_ID")).ToList();
 			if (Settings.Instance.duosSwapTeammates)

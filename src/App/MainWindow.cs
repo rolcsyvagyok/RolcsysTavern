@@ -525,7 +525,7 @@ namespace RolcsysBGHelper.App
 			Toggle(style, "Shrink with the game window", "When Hearthstone runs in a window smaller than the screen, the whole overlay shrinks with it so every panel keeps its place.", s.fitToGameWindow, v => s.fitToGameWindow = v);
 
 			var layout = Group(page, "Layout");
-			Toggle(layout, "Only what's needed", "Menu: match history. Shop: tribes, minion tiers, team MMR and the rest. Combat: battle odds. Panels fade in and out; everything shows while moving overlays.", s.smartOverlays, v => s.smartOverlays = v);
+			Toggle(layout, "Only what's needed", "Always: match history. Shop: tribes, minion tiers, team MMR and the rest. Combat: battle odds. Panels fade in and out; everything shows while moving overlays.", s.smartOverlays, v => s.smartOverlays = v);
 			Toggle(layout, "Panels in one column", "Match history, Team MMR, top compositions and partner's Dark Discovery one under the other; drag any of them (Move overlays) to move the whole column. Off: each panel goes where you put it.", s.dockColumn, v => s.dockColumn = v);
 			return page;
 		}
@@ -1199,23 +1199,20 @@ namespace RolcsysBGHelper.App
 			return b;
 		}
 
+		/// <summary>The app's logo; app.ico holds a plainer picture for small sizes (drawn in src/Resources/logo.svg and logo-small.svg).</summary>
+		internal static ImageSource LogoImage(double size)
+		{
+			var frames = System.Windows.Media.Imaging.BitmapDecoder.Create(new Uri("pack://application:,,,/RolcsysTavern;component/app.ico"),
+				System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames.OrderBy(f => f.PixelWidth).ToList();
+			return frames.FirstOrDefault(f => f.PixelWidth >= size * 1.25) ?? frames.Last();
+		}
+
+
 		private static FrameworkElement Logo(double size)
 		{
-			var canvas = new Canvas { Width = size, Height = size };
-			System.Windows.Shapes.Polygon Hex(double r, Brush fill)
-			{
-				var p = new System.Windows.Shapes.Polygon { Fill = fill };
-				for (int i = 0; i < 6; i++)
-				{
-					double a = Math.PI / 3 * i - Math.PI / 2;
-					p.Points.Add(new Point(size / 2 + r * Math.Cos(a), size / 2 + r * Math.Sin(a)));
-				}
-				return p;
-			}
-			canvas.Children.Add(Hex(size * 0.48, Gold));
-			canvas.Children.Add(Hex(size * 0.39, Br("#FF1C2022")));
-			canvas.Children.Add(Hex(size * 0.18, Gold));
-			return canvas;
+			var image = new Image { Source = LogoImage(size), Width = size, Height = size };
+			RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+			return image;
 		}
 
 		private static string TribeName(string key)

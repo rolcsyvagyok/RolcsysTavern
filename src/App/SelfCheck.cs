@@ -36,6 +36,7 @@ namespace RolcsysBGHelper.App
 				Directory.CreateDirectory(dir);
 				CheckBoards(Check);
 				CheckHistory(Check);
+				CheckPlaces(Check);
 				// Moved panels keep their place on another monitor, and return exactly; default spots (-1) stay default.
 				var pos = new Settings { compsLeft = 1874, compsTop = 126, scamLeft = -1, scamTop = -1 };
 				Check(pos.PositionsFit(2167) && !pos.PositionsFit(2026), "which screen old panel positions are from");
@@ -129,6 +130,38 @@ namespace RolcsysBGHelper.App
 				&& a.Stealth == b.Stealth && a.Resilient == b.Resilient && Gifts(a) == Gifts(b);
 		}
 
+		/// <summary>Leaderboard places: a swap in the shop moves no portrait until the shop ends; a knocked-out hero's copy is ignored.</summary>
+		private static void CheckPlaces(Action<bool, string> check)
+		{
+			var tracker = new Game.GameTracker(null, null);
+			void Feed(string body) => tracker.Handle("D " + DateTime.Now.ToString("HH:mm:ss.fffffff") + " PowerTaskList.DebugPrintPower() - " + body);
+			void Hero(int id, int pid, int place)
+			{
+				Feed($"    FULL_ENTITY - Updating [entityName=Hero id={id} zone=PLAY] CardID=HERO_{pid}");
+				Feed("        tag=CARDTYPE value=HERO");
+				Feed($"        tag=PLAYER_ID value={pid}");
+				Feed($"        tag=PLAYER_LEADERBOARD_PLACE value={place}");
+			}
+			string Places(bool screen) => string.Join(",", BGCompanion.TileLabels.LeaderboardHeroes().OrderBy(h => h.Id)
+				.Select(h => h.Id + ":" + (screen ? Game.GameTracker.ScreenPlace(h) : h.GetTag(HearthDb.Enums.GameTag.PLAYER_LEADERBOARD_PLACE))));
+			Feed("CREATE_GAME");
+			Feed("    GameEntity EntityID=26");
+			Hero(84, 2, 3);
+			Hero(202, 5, 2);
+			Feed("TAG_CHANGE Entity=GameEntity tag=BOARD_VISUAL_STATE value=1");
+			Feed("TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_ACTION");
+			Feed("TAG_CHANGE Entity=[entityName=Hero id=84 zone=PLAY] tag=PLAYER_LEADERBOARD_PLACE value=2");
+			Feed("TAG_CHANGE Entity=[entityName=Hero id=202 zone=PLAY] tag=PLAYER_LEADERBOARD_PLACE value=3");
+			check(Places(true) == "84:3,202:2", "portrait places after a swap in the shop: " + Places(true));
+			Feed("TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_END");
+			check(Places(true) == "84:2,202:3", "portrait places after the shop: " + Places(true));
+			Hero(30836, 2, 2);
+			Feed("TAG_CHANGE Entity=[entityName=Hero id=30836 zone=SETASIDE] tag=COPIED_FROM_ENTITY_ID value=84");
+			Feed("TAG_CHANGE Entity=[entityName=Hero id=84 zone=GRAVEYARD] tag=PLAYER_LEADERBOARD_PLACE value=3");
+			check(Places(false) == "84:3,202:3", "final place read from the knocked-out hero's copy: " + Places(false));
+			Hearthstone_Deck_Tracker.API.Core.Game.Reset();
+		}
+
 		/// <summary>MatchHistory.json: games saved, a late rating filled in, all read back.</summary>
 		private static void CheckHistory(Action<bool, string> check)
 		{
@@ -145,6 +178,15 @@ namespace RolcsysBGHelper.App
 				"MatchHistory.json: the Duos game came back different (or its late rating was lost)");
 			var s = saved.FirstOrDefault(x => !x.Duos);
 			check(s != null && s.Hero == "Morchie" && s.Placement == 2 && s.RatingAfter == 5050, "MatchHistory.json: the Solo game came back different");
+			SessionData.SaveHistory(new List<SessionGame> { new SessionGame { Start = t0.AddSeconds(1), End = t0.AddMinutes(20), HeroId = "BG34_HERO_004", HeroName = "Morchie", Rating = 5000, Placement = 2 } });
+			check(SessionData.LoadSavedGames().Count == 2, "MatchHistory.json: a game saved twice, one second apart");
+
+			// Ratings that never came in: "no change", the rating of a game earlier, none at all; a real one, a gap and the last game stay.
+			SessionGame Rated(int before, int? after, bool duo = true) => new SessionGame { Rating = before, RatingAfter = after, Duos = duo };
+			var rated = new List<SessionGame> { Rated(5000, 5000), Rated(5200, 5000), Rated(700, 700, false), Rated(5100, null), Rated(5150, 5170), Rated(5180, 5180), Rated(7000, 7000), Rated(942, 11705), Rated(950, 960) };
+			SessionData.FillRatings(rated);
+			string got = string.Join(",", rated.Select(g => g.RatingAfter));
+			check(got == "5200,5100,700,5150,5170,5180,7000,950,960", "missing ratings filled in wrong: " + got);
 		}
 	}
 }

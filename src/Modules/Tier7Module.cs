@@ -417,7 +417,8 @@ public class Tier7Module : Module
 		combatOdds = null;
 		fights.Clear();
 		lastFightLog = null;
-		gameStart = DateTime.Now;
+		// the game's own start, not "now": the app can be (re)started in the middle of a game
+		gameStart = Core.Game.StartTime;
 		duos = isDuos;
 		lastBoard = new List<BoardMinion>();
 		lobbyComps = null;
@@ -438,6 +439,11 @@ public class Tier7Module : Module
 
 	private void OnGameEnd()
 	{
+		if (Tier7Data.LoadExtras().Any(x => x.Duos == duos && Math.Abs((x.StartUtc - gameStart.ToUniversalTime()).TotalSeconds) < 90.0))
+		{
+			Log.Info("game ended again (read from the log after a restart), already saved");
+			return;
+		}
 		if (lastBoard.Count == 0 && lobbyAvg == 0 && partnerHeroId == null)
 		{
 			Log.Info("game ended without a board or lobby info, nothing saved");
@@ -493,7 +499,9 @@ public class Tier7Module : Module
 			}
 			else
 			{
-				values = fights.Concat(new string[1] { FightJson() });
+				// a "tie" here only means the last hit was not seen: leave it open
+				string last = CombatResult();
+				values = fights.Concat(new string[1] { FightJson(last == "tie" ? null : last) });
 			}
 			obj2 = ",\"fights\":[" + string.Join(",", values) + "]";
 		}

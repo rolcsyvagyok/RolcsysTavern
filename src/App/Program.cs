@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -400,32 +399,10 @@ namespace RolcsysBGHelper.App
 			MessageBox.Show(text, "Bob's Grotto");
 		}
 
-		/// <summary>A small gold hexagon for the tray.</summary>
 		private static Icon MakeIcon()
 		{
-			using var bmp = new Bitmap(32, 32);
-			using (var g = Graphics.FromImage(bmp))
-			{
-				g.SmoothingMode = SmoothingMode.AntiAlias;
-				var pts = new PointF[6];
-				for (int i = 0; i < 6; i++)
-				{
-					double a = Math.PI / 3 * i - Math.PI / 2;
-					pts[i] = new PointF(16 + 14 * (float)Math.Cos(a), 16 + 14 * (float)Math.Sin(a));
-				}
-				using var fill = new SolidBrush(System.Drawing.Color.FromArgb(28, 32, 34));
-				using var pen = new Pen(System.Drawing.Color.FromArgb(242, 179, 61), 3);
-				g.FillPolygon(fill, pts);
-				g.DrawPolygon(pen, pts);
-				for (int i = 0; i < 6; i++)
-				{
-					double a = Math.PI / 3 * i - Math.PI / 2;
-					pts[i] = new PointF(16 + 6 * (float)Math.Cos(a), 16 + 6 * (float)Math.Sin(a));
-				}
-				using var gold = new SolidBrush(System.Drawing.Color.FromArgb(242, 179, 61));
-				g.FillPolygon(gold, pts);
-			}
-			return Icon.FromHandle(bmp.GetHicon());
+			using var stream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/RolcsysTavern;component/app.ico")).Stream;
+			return new Icon(stream, System.Windows.Forms.SystemInformation.SmallIconSize);
 		}
 	}
 

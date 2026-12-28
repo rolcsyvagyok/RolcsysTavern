@@ -69,7 +69,7 @@ namespace RolcsysBGHelper.App
 			Flame(dc, Solid(Rgb(0xFFE08A)), 50, 9, 4, 8);
 		}
 
-		/// <summary>A brass rod with the app's hexagons as studs.</summary>
+		/// <summary>A brass rod with the app's round logo as studs.</summary>
 		private static void TavernSeam(DrawingContext dc)
 		{
 			SeamGlow(dc, Brass);
@@ -78,8 +78,8 @@ namespace RolcsysBGHelper.App
 			{
 				dc.DrawRectangle(Metal(), null, new Rect(14, y - 22, 12, 4));
 				dc.DrawRectangle(Metal(), null, new Rect(14, y + 18, 12, 4));
-				dc.DrawGeometry(Solid(Rgb(0x1A1008)), new Pen(Solid(Brass), 2), Hexagon(20, y, 12));
-				dc.DrawGeometry(Fade(Rgb(0xFFE3A0), Rgb(0xD98A1F), 90), null, Hexagon(20, y, 6));
+				dc.DrawGeometry(Solid(Rgb(0x1A1008)), new Pen(Solid(Brass), 2), new EllipseGeometry(new Point(20, y), 12, 12));
+				dc.DrawGeometry(Fade(Rgb(0xFFE3A0), Rgb(0xD98A1F), 90), null, new EllipseGeometry(new Point(20, y), 6, 6));
 			}
 		}
 
@@ -131,8 +131,7 @@ namespace RolcsysBGHelper.App
 			dc.DrawRectangle(Solid(Rgb(0x2B201A)), null, new Rect(-124, -4, 248, 27));
 			// The mantel and the sign of the house.
 			dc.DrawRectangle(Fade(Rgb(0x6B4220), Rgb(0x3B2310), 90), null, new Rect(-128, -166, 256, 18));
-			dc.DrawGeometry(Solid(Rgb(0x1A1008)), new Pen(Solid(Brass), 5), Hexagon(0, -222, 34));
-			dc.DrawGeometry(Fade(Rgb(0xFFE3A0), Rgb(0xD98A1F), 90), null, Hexagon(0, -222, 15));
+			dc.DrawImage(MainWindow.LogoImage(200), new Rect(-38, -260, 76, 76));
 			foreach (double cx in new[] { -104.0, -88, 96 })
 			{
 				dc.DrawRectangle(Solid(Rgb(0xE9D9B5)), null, new Rect(cx - 4, -186, 8, 20));
@@ -220,17 +219,6 @@ namespace RolcsysBGHelper.App
 		}
 
 		private static Brush Metal() => Fade(Rgb(0xFFDD8A), Rgb(0x7A4C10), 0);
-
-		private static Geometry Hexagon(double x, double y, double r)
-		{
-			var points = new Point[6];
-			for (int i = 0; i < 6; i++)
-			{
-				double a = Math.PI / 3 * i - Math.PI / 2;
-				points[i] = new Point(x + r * Math.Cos(a), y + r * Math.Sin(a));
-			}
-			return Shape(points);
-		}
 
 		// ---------- Grotto: a wreck on a glowing reef ----------
 

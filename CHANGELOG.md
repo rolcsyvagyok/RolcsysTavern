@@ -2,6 +2,17 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.66
+- Bob's Grotto has a new logo: a frothy mug in a glowing crystal grotto, on the app, the tray icon and the stats page.
+- Match history now stays on screen during a game too, not only in the menu. The ✕ hides it, the ⚙ menu brings it back.
+- The stats page has a new Statistics tab: what goes better or worse than your average, your results by composition, hero, partner and trinket (click a column to sort), fights won by turn, your luck against the simulator's odds, lobby strength, time of day, sessions, streaks and more. The old Stats tab is now called Overview.
+- The stats page has the same round look as the overlay: circles and rounded panels instead of hexagons.
+- Hovering an enemy's portrait shows their board again. Sometimes it showed nothing, and their board appeared on your own portrait instead.
+- Your final place is saved correctly: some games said 2nd when you were 3rd.
+- Games saved with no MMR change because the app closed before the new rating came in now get their real change, older games included.
+- A game is no longer saved twice, restarting the app during a game no longer leaves a nearly empty extra entry, and a game's last fight now has its result.
+- Changing the theme now recolours the thin gold lines too.
+
 ## 2.6.65
 - Moving the game to another monitor no longer puts panels you have moved (comps, Scam and the others) partly off the screen: they keep their place there, and return to it when you move back. The tier buttons stay fully on the screen too.
 - The tribes at the top no longer stay at 3 or 4 for a whole game: every tribe shows as soon as the app knows it.
