@@ -1028,10 +1028,13 @@ function detailHtml(g,cols){
     }
     html+=`<div class="vsline"><span>Last fight${f.turn?" · turn "+f.turn:""} · ${won?"you won":"<b>knocked out</b>"}${oddsHtml}</span></div>`;
     // only a name looked up on the leaderboard counts (early saves held Bob's name)
-    const foeSub=f.known&&f.name?`${esc(f.name)} · ${f.mmr>0?f.mmr.toLocaleString():"<8000"}`:"Opponent";
+    const foeSub=x=>x.known&&x.name?`${esc(x.name)} · ${x.mmr>0?x.mmr.toLocaleString():"<8000"}`:"Opponent";
     // games saved before 2.6.46 hold Bob's hero instead of the opponent's
     const bob=/^TB_BaconShopBob/.test(f.heroId||"");
-    html+=sideHtml("Opponent",bob?null:f.heroId,bob?"Opponent":f.hero||"Opponent",foeSub,f.board,"Their board wasn't seen.",won?"":"foe",f.trinkets);
+    html+=sideHtml("Opponent",bob?null:f.heroId,bob?"Opponent":f.hero||"Opponent",foeSub(f),f.board,"Their board wasn't seen.",won?"":"foe",f.trinkets);
+    // Duos: their teammate; a board that did not come into this fight is the one from the turn it was last seen
+    const m=f.mate;
+    if(m)html+=sideHtml("Opponent",m.heroId,m.hero||"Opponent",foeSub(m)+(m.turn&&m.turn<f.turn?`<br>board from turn ${m.turn}`:""),m.board,"Their board wasn't seen.",won?"":"foe",m.trinkets);
   }
   return `<tr class="detail"><td colspan="${cols}"><div class="replay"><div class="facts">${facts}</div>${html}</div></td></tr>`;
 }

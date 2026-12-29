@@ -46,4 +46,15 @@ public class GameExtra
 	public double LastFightLoss = double.NaN;
 
 	public List<BoardMinion> LastFightBoard;
+
+	/// <summary>Duos: the other enemy of the last fight. The turn is when their board was last seen.</summary>
+	public string LastFightMateName;
+
+	public string LastFightMateHero;
+
+	public int LastFightMateMmr;
+
+	public int LastFightMateTurn;
+
+	public List<BoardMinion> LastFightMateBoard;
 }

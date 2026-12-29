@@ -457,6 +457,7 @@ namespace RolcsysBGHelper.Game
 			if (tag == GameTag.BACON_CURRENT_COMBAT_PLAYER_ID && e.IsPlayer && value > 0)
 			{
 				BattleCapture.OnFighterChanged();
+				BGCompanion.OpponentBoardsModule.OnFighterChanged();
 			}
 			if (tag == GameTag.STATE && value == (int)State.COMPLETE && e.Id == Game.GameEntity?.Id)
 			{

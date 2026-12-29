@@ -481,6 +481,14 @@ public class SessionPanel
 			string text2 = ((g.Placement == 1 && (gameExtra.LastFightBoard == null || gameExtra.LastFightBoard.Count == 0 || double.IsNaN(gameExtra.LastFightWin))) ? " · 100% win" : (double.IsNaN(gameExtra.LastFightLoss) ? "" : $" · {gameExtra.LastFightWin:0%} win, {gameExtra.LastFightLoss:0%} lose"));
 			AddBoard(stackPanel, "Last fight: " + text + ((gameExtra.LastFightTurn > 0) ? $" · turn {gameExtra.LastFightTurn}" : "") + text2, gameExtra.LastFightBoard);
 		}
+		if (gameExtra.LastFightMateBoard != null && gameExtra.LastFightMateBoard.Count > 0)
+		{
+			stackPanel.Children.Add(new Border
+			{
+				Height = 6.0
+			});
+			AddBoard(stackPanel, BoardTitle(string.IsNullOrWhiteSpace(gameExtra.LastFightMateName) ? "Opponent" : gameExtra.LastFightMateName, gameExtra.LastFightMateHero, gameExtra.LastFightMateMmr) + ((gameExtra.LastFightMateTurn > 0 && gameExtra.LastFightMateTurn < gameExtra.LastFightTurn) ? $" · board from turn {gameExtra.LastFightMateTurn}" : ""), gameExtra.LastFightMateBoard);
+		}
 		return stackPanel;
 	}
 

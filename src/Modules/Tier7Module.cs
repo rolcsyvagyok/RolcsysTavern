@@ -72,6 +72,13 @@ public class Tier7Module : Module
 
 	private bool combatKnown;
 
+	// Duos: the other enemy of the fight's team. Their board comes from OpponentBoardsModule when the game is saved.
+	private int combatMateId;
+
+	private string combatMateHero;
+
+	private (string Name, int Mmr)? combatMateInfo;
+
 	// Health + armor of each hero in this fight, by PLAYER_ID (first and last seen). In Duos the fighting hero changes
 	// when a teammate's board comes in: comparing one hero's health with another's recorded ties as wins.
 	private readonly Dictionary<int, (int Start, int Last)> myPools = new Dictionary<int, (int, int)>();
@@ -292,6 +299,9 @@ public class Tier7Module : Module
 				combatHero = Tier7Data.OpponentHeroId();
 				combatName = null;
 				combatPlayerId = 0;
+				combatMateId = 0;
+				combatMateHero = null;
+				combatMateInfo = null;
 				combatMmr = 0;
 				combatKnown = false;
 				this.combatOdds = null;
@@ -330,6 +340,15 @@ public class Tier7Module : Module
 						combatKnown = true;
 					}
 				}
+			}
+			if (duos && combatPlayerId > 0)
+			{
+				if (combatMateId == 0)
+				{
+					combatMateId = RolcsysBGHelper.Game.BattleCapture.TeammateOf(combatPlayerId);
+					combatMateHero = TileLabels.LeaderboardHeroes().Find(h => TileLabels.Tag(h, "PLAYER_ID") == combatMateId)?.CardId;
+				}
+				combatMateInfo = LobbyInfo.Player(combatMateId) ?? combatMateInfo;
 			}
 			if (combatTrinkets == null || combatTrinkets.Count == 0)
 			{
@@ -404,7 +423,23 @@ public class Tier7Module : Module
 		{
 			return "";
 		}
-		return ",\"lastFight\":{\"name\":" + Json.Str(combatName) + ",\"heroId\":" + Json.Str(combatHero) + ",\"hero\":" + Json.Str(Tier7Data.HeroName(combatHero)) + ",\"turn\":" + combatTurn + ",\"mmr\":" + (combatKnown ? combatMmr.ToString() : "null") + ",\"known\":" + (combatKnown ? "true" : "false") + ",\"board\":" + ((combatBoard != null) ? Tier7Data.BoardJson(combatBoard) : "null") + ",\"odds\":" + ((combatOdds != null) ? combatOdds.Json() : "null") + ",\"trinkets\":" + Trinket.ListJson((combatTrinkets != null && combatTrinkets.Count > 0) ? combatTrinkets : null) + "}";
+		return ",\"lastFight\":{\"name\":" + Json.Str(combatName) + ",\"heroId\":" + Json.Str(combatHero) + ",\"hero\":" + Json.Str(Tier7Data.HeroName(combatHero)) + ",\"turn\":" + combatTurn + ",\"mmr\":" + (combatKnown ? combatMmr.ToString() : "null") + ",\"known\":" + (combatKnown ? "true" : "false") + ",\"board\":" + ((combatBoard != null) ? Tier7Data.BoardJson(combatBoard) : "null") + ",\"odds\":" + ((combatOdds != null) ? combatOdds.Json() : "null") + ",\"trinkets\":" + Trinket.ListJson((combatTrinkets != null && combatTrinkets.Count > 0) ? combatTrinkets : null) + MateJson() + "}";
+	}
+
+	private string MateJson()
+	{
+		if (combatMateId <= 0)
+		{
+			return "";
+		}
+		OpponentBoardsModule.ByPlayer.TryGetValue(combatMateId, out var seen);
+		return MateJson(combatMateInfo, seen?.HeroId ?? combatMateHero, seen);
+	}
+
+	/// <summary>The other enemy of the last fight, with their last seen board: from an earlier turn when it did not come in.</summary>
+	internal static string MateJson((string Name, int Mmr)? info, string heroId, OpponentBoardsModule.Snapshot seen)
+	{
+		return ",\"mate\":{\"name\":" + Json.Str(info?.Name) + ",\"heroId\":" + Json.Str(heroId) + ",\"hero\":" + Json.Str(Tier7Data.HeroName(heroId)) + ",\"turn\":" + (seen?.Turn ?? 0) + ",\"mmr\":" + (info?.Mmr.ToString() ?? "null") + ",\"known\":" + (info.HasValue ? "true" : "false") + ",\"board\":" + ((seen != null) ? Tier7Data.BoardJson(seen.Board) : "null") + ",\"trinkets\":" + Trinket.ListJson((seen != null && seen.Trinkets.Count > 0) ? seen.Trinkets : null) + "}";
 	}
 
 	private void OnGameStart(bool isDuos)
@@ -412,7 +447,7 @@ public class Tier7Module : Module
 		wasCombat = false;
 		combatBoard = null;
 		combatHero = (combatName = null);
-		combatTurn = (combatPlayerId = (combatMmr = 0));
+		combatTurn = (combatPlayerId = (combatMateId = (combatMmr = 0)));
 		combatKnown = false;
 		combatOdds = null;
 		fights.Clear();

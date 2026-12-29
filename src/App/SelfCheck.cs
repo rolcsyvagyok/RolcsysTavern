@@ -94,7 +94,8 @@ namespace RolcsysBGHelper.App
 				return "{\"start\":" + Json.Str(start.ToString("o")) + ",\"end\":" + Json.Str(start.AddMinutes(20).ToString("o"))
 					+ ",\"mode\":" + Json.Str(duos ? "duos" : "solo") + ",\"board\":" + b
 					+ ",\"partner\":{\"name\":\"Mate\",\"hero\":\"Morchie\",\"board\":" + b + "}"
-					+ ",\"lastFight\":{\"name\":\"Opp\",\"hero\":\"Ambassador Faelin\",\"turn\":15,\"known\":true,\"odds\":{\"win\":0.81,\"tie\":0,\"loss\":0.19},\"board\":" + b + "}}";
+					+ ",\"lastFight\":{\"name\":\"Opp\",\"hero\":\"Ambassador Faelin\",\"turn\":15,\"known\":true,\"odds\":{\"win\":0.81,\"tie\":0,\"loss\":0.19},\"board\":" + b
+					+ Tier7Module.MateJson(("Opp2", 8100), null, new OpponentBoardsModule.Snapshot { Turn = 12, Board = board }) + "}}";
 			}
 			var t0 = new DateTime(2026, 12, 8, 21, 0, 0, DateTimeKind.Local);
 			Tier7Data.AppendExtra(Game(t0, false, new List<BoardMinion> { plain }));
@@ -106,9 +107,10 @@ namespace RolcsysBGHelper.App
 				check(false, "GameExtras.json: the Duos game was not found");
 				return;
 			}
-			check(g.PartnerName == "Mate" && g.LastFightName == "Opp" && g.LastFightTurn == 15 && g.LastFightKnown && Math.Abs(g.LastFightWin - 0.81) < 1e-9,
+			check(g.PartnerName == "Mate" && g.LastFightName == "Opp" && g.LastFightTurn == 15 && g.LastFightKnown && Math.Abs(g.LastFightWin - 0.81) < 1e-9
+				&& g.LastFightMateName == "Opp2" && g.LastFightMateMmr == 8100 && g.LastFightMateTurn == 12,
 				"GameExtras.json: partner or last fight details changed");
-			foreach (var (side, board) in new[] { ("your", g.Board), ("partner's", g.PartnerBoard), ("last fight", g.LastFightBoard) })
+			foreach (var (side, board) in new[] { ("your", g.Board), ("partner's", g.PartnerBoard), ("last fight", g.LastFightBoard), ("last fight's second", g.LastFightMateBoard) })
 			{
 				if (board == null || board.Count != 2)
 				{

@@ -34,6 +34,9 @@ public class OpponentBoardsModule : Module
 		public int Health;
 
 		public DateTime Seen;
+
+		/// <summary>Read the moment it came in: a bigger board after that only means minions summoned in the fight.</summary>
+		public bool Complete;
 	}
 
 	/// <summary>Last board seen per opponent, keyed by their PLAYER_ID (and hero card id as a fallback).</summary>
@@ -41,11 +44,11 @@ public class OpponentBoardsModule : Module
 
 	private static readonly Dictionary<string, Snapshot> ByHero = new Dictionary<string, Snapshot>();
 
-	private bool wasCombat;
+	private static bool wasCombat;
 
-	private DateTime combatStart;
+	private static DateTime combatStart;
 
-	private Snapshot currentFight;
+	private static Snapshot currentFight;
 
 	private DateTime gameStart;
 
@@ -69,7 +72,8 @@ public class OpponentBoardsModule : Module
 
 	public override ModuleLog Log => BGCompanion.Log.Tier7;
 
-	public override bool EnabledInSettings => Settings.Instance.showOpponentBoards;
+	/// <summary>Always on: the stats page needs the boards too. The setting only hides the hover panel.</summary>
+	public override bool EnabledInSettings => true;
 
 	protected override void OnStart()
 	{
@@ -102,7 +106,44 @@ public class OpponentBoardsModule : Module
 			MatchState.RestoreBoards(gameStart, ByPlayer, ByHero);
 		}
 		Track();
-		Hover();
+		if (Settings.Instance.showOpponentBoards)
+		{
+			Hover();
+		}
+		else
+		{
+			RemovePanel();
+		}
+	}
+
+	/// <summary>
+	/// Duos: called by the log reader when the game names a new fighter. The second enemy's board is complete then and
+	/// nothing has attacked yet, so it is kept as it is.
+	/// </summary>
+	internal static void OnFighterChanged()
+	{
+		if (!wasCombat || currentFight == null || currentFight.PlayerId <= 0 || !Core.Game.IsBattlegroundsDuosMatch || RolcsysBGHelper.Game.GameTracker.CatchingUp)
+		{
+			return;
+		}
+		try
+		{
+			int pid = Tier7Data.OpponentPlayerId();
+			if (pid <= 0 || pid == currentFight.PlayerId)
+			{
+				return;
+			}
+			var board = Tier7Data.ReadOpponentBoard();
+			if (board.Count > 0)
+			{
+				// Track fills in the hero and files it on the next tick.
+				currentFight = new Snapshot { PlayerId = pid, Turn = Core.Game.GetTurnNumber(), Seen = DateTime.Now, Board = board, Complete = true };
+			}
+		}
+		catch (Exception ex)
+		{
+			BGCompanion.Log.Tier7.Debug("second enemy board not read: " + ex.Message);
+		}
 	}
 
 	private void Track()
@@ -140,7 +181,7 @@ public class OpponentBoardsModule : Module
 			}
 			// The board is complete a moment after combat starts; keep the biggest version from the first 3 seconds.
 			var board = Tier7Data.ReadOpponentBoard();
-			if (board.Count > 0 && (currentFight.Board.Count == 0 || (board.Count > currentFight.Board.Count && (DateTime.Now - combatStart).TotalSeconds < 3.0)))
+			if (board.Count > 0 && (currentFight.Board.Count == 0 || (!currentFight.Complete && board.Count > currentFight.Board.Count && (DateTime.Now - combatStart).TotalSeconds < 3.0)))
 			{
 				currentFight.Board = board;
 			}

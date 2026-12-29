@@ -437,7 +437,7 @@ namespace RolcsysBGHelper.Game
 				.ToList();
 		}
 
-		private static int TeammateOf(int pid)
+		internal static int TeammateOf(int pid)
 		{
 			var game = Core.Game;
 			if (pid <= 0)

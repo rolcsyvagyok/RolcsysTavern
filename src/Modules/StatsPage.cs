@@ -114,7 +114,7 @@ public static class StatsPage
 		var texts = new System.Collections.Generic.SortedDictionary<string, object>(StringComparer.Ordinal);
 		foreach (GameExtra g in Tier7Data.LoadExtras())
 		{
-			foreach (var board in new[] { g.Board, g.PartnerBoard, g.LastFightBoard })
+			foreach (var board in new[] { g.Board, g.PartnerBoard, g.LastFightBoard, g.LastFightMateBoard })
 			{
 				foreach (BoardMinion m in board ?? new System.Collections.Generic.List<BoardMinion>())
 				{

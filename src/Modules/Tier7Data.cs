@@ -1076,6 +1076,14 @@ public static class Tier7Data
 							gameExtra.LastFightLoss = Dbl(item, "loss");
 						}
 						gameExtra.LastFightBoard = ParseBoard(dictionary2.TryGetValue("board", out var value14) ? value14 : null);
+						if (dictionary2.TryGetValue("mate", out var mateValue) && mateValue is Dictionary<string, object> mate)
+						{
+							gameExtra.LastFightMateName = (mate.TryGetValue("name", out var mateName) ? (mateName as string) : null);
+							gameExtra.LastFightMateHero = (mate.TryGetValue("hero", out var mateHero) ? (mateHero as string) : null);
+							gameExtra.LastFightMateMmr = Int(mate, "mmr");
+							gameExtra.LastFightMateTurn = Int(mate, "turn");
+							gameExtra.LastFightMateBoard = ParseBoard(mate.TryGetValue("board", out var mateBoard) ? mateBoard : null);
+						}
 					}
 					list.Add(gameExtra);
 				}
