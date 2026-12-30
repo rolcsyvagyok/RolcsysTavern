@@ -2,6 +2,9 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.68
+- Comps now include every tier on HSReplay, not only S and A (30 December): 12 new B comps, among them four Dragon ones (Battlecries, Dragonstorm, Nether Drake, APM Evoker), Beasts, Pirates and Mechs. Your list updates too unless you edited it.
+
 ## 2.6.67
 - Stats page and Match history: a Duos game's last fight now shows both enemies' boards. If the second one never came into that fight, you see their board from the last time you met, with its turn. Games saved before this version still show one.
 - Duos: the second enemy's remembered board no longer counts minions summoned during the fight.
