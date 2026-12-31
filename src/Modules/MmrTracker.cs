@@ -121,6 +121,10 @@ public class MmrTracker
 			{
 				text = "guide open";
 			}
+			if (text == null && OverlayLayout.FriendsListOpen)
+			{
+				text = "friends list open";
+			}
 			if (text != null)
 			{
 				tileLabels.HideAll(text);

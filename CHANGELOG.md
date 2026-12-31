@@ -2,6 +2,12 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.71
+- Reconnect is twice as fast: the game rejoins after about 5 seconds instead of 10. If you changed the block length yourself (Settings, Hearthstone), yours is kept; set both sliders to 3 for the faster one.
+- Wrapped: a Share button on the last slide copies your summary as a picture, to paste in Discord or any chat. The slides also stay on screen longer.
+- The "2026 Wrapped" button on the Battlegrounds screen is gone once you have watched it. "Your Wrapped" on the stats page plays it again any time.
+- When you open the game's friends list, the panels and labels on the left step aside.
+
 ## 2.6.70
 - The Wrapped popup is now a tall card at the bottom right of the Battlegrounds screen, above the ⚙ button. It no longer shows in the main menu. Once you have clicked it, it becomes a "▶ 2026 Wrapped" button in the same place, to watch it again.
 - Wrapped opened from the card plays in a window of its own, with the music on from the start. On a PC without Microsoft Edge it opens in your browser and starts with one click.

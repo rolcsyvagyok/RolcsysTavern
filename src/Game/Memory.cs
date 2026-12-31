@@ -676,6 +676,29 @@ namespace RolcsysBGHelper.Game
 			}
 		}
 
+		private static DateTime friendsReadAt;
+
+		private static bool friendsOpen;
+
+		/// <summary>
+		/// Whether the game's friends list is open (read at most ~3 times a second). The game creates its frame when it
+		/// opens and clears the field on every way of closing it.
+		/// </summary>
+		public static bool FriendsListOpen()
+		{
+			if ((DateTime.Now - friendsReadAt).TotalMilliseconds >= 300)
+			{
+				friendsReadAt = DateTime.Now;
+				bool open = Get("ChatMgr.s_instance.m_friendListFrame") != null;
+				if (open != friendsOpen)
+				{
+					friendsOpen = open;
+					BGCompanion.Log.Core.Info("friends list " + (open ? "open: left panels hidden" : "closed"));
+				}
+			}
+			return friendsOpen;
+		}
+
 		public static string Dump()
 		{
 			var sb = new StringBuilder();

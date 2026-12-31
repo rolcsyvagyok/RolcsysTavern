@@ -837,7 +837,7 @@ namespace RolcsysBGHelper.App
 					Hearthstone.ForgetInstallFolder();
 				}
 			}, false, folder);
-			// HsReconnectTool's defaults: a random block between 8 and 10 s
+			// under 5 s rejoins on the game's 5 s retry; HsReconnectTool's 8-10 s waits for the 10 s one
 			Slider(hs, "Reconnect: shortest block", s.reconnectMinSeconds, 1, 30, v => s.reconnectMinSeconds = v, 1, " s");
 			Slider(hs, "Reconnect: longest block", s.reconnectMaxSeconds, 1, 30, v => s.reconnectMaxSeconds = v, 1, " s");
 			var data = Group(page, "Data and logs");

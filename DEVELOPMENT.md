@@ -53,7 +53,7 @@ Read this first (and `CLAUDE.md` for the release checklist). Deeper notes, read 
 | `src/Modules/CardPreview.cs` | hover preview + golden after 0.7 s |
 | `src/Modules/MmrTracker.cs`, `TileLabels.cs`, `LeaderBoardPanel.*` | MMR, leaderboard labels, Team MMR |
 | `src/Resources/StatsPage.html`, `StatsPage.cs` | the stats page, filled with the saved games; its last script is Wrapped (slides on a canvas) |
-| `src/Modules/WrappedModule.cs` | the "Wrapped is ready" card on the Battlegrounds screen (December/January; a "2026 Wrapped" button once clicked: `wrappedOpened`. The owner wants that button gone in the release after 2.6.70); opens in an Edge app window with its own profile (`cache/edge`), because browsers block sound that starts by itself |
+| `src/Modules/WrappedModule.cs` | the "Wrapped is ready" card on the Battlegrounds screen (December/January, until clicked: `wrappedOpened`); opens in an Edge app window with its own profile (`cache/edge`), because browsers block sound that starts by itself |
 | `src/Modules/Hiding.cs` | the one list of hideable overlays |
 | `CHANGELOG.md` | one section per version; the updater shows it |
 

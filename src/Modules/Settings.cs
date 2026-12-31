@@ -273,9 +273,13 @@ public class Settings
 
 	public string hearthstoneFolder = "";
 
-	public double reconnectMinSeconds = 8.0;
+	/// <summary>The game retries 0, 5, 10... s after the cut: a block under 5 s rejoins at 5 s, 8-10 s only at 10 s.</summary>
+	public double reconnectMinSeconds = 3.0;
 
-	public double reconnectMaxSeconds = 10.0;
+	public double reconnectMaxSeconds = 4.0;
+
+	/// <summary>1: the untouched 8-10 s block became 3-4 s.</summary>
+	public int reconnectLayout;
 
 	public bool startWithWindows;
 
@@ -450,6 +454,15 @@ public class Settings
 			{
 				_settings.battleSimLayout = 1;
 				_settings.battleSimY = 0.0;
+			}
+			if (_settings.reconnectLayout < 1)
+			{
+				_settings.reconnectLayout = 1;
+				if (_settings.reconnectMinSeconds == 8.0 && _settings.reconnectMaxSeconds == 10.0)
+				{
+					_settings.reconnectMinSeconds = 3.0;
+					_settings.reconnectMaxSeconds = 4.0;
+				}
 			}
 			Log.Core.Info("Settings loaded from " + FilePath);
 		}

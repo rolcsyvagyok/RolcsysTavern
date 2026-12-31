@@ -94,6 +94,9 @@ public static class OverlayLayout
 		return Math.Max(0.0, Math.Min(left, Core.OverlayWindow.ViewWidth - width));
 	}
 
+	/// <summary>The game's friends list is open: what is on the left steps aside (not while moving overlays).</summary>
+	public static bool FriendsListOpen => !Settings.Instance.editOverlays && RolcsysBGHelper.Game.Memory.FriendsListOpen();
+
 	private static string appliedStyle;
 
 	/// <param name="column">Place in the left column (0 = top), or -1 when the panel keeps its own position.</param>
@@ -159,6 +162,11 @@ public static class OverlayLayout
 					blocks.Add((o, area, b.Affects));
 				}
 			}
+		}
+		if (FriendsListOpen)
+		{
+			// (The list fills the left edge, top to bottom; its width follows the screen's height. 0.45 is an estimate.)
+			blocks.Add((null, new Rect(0.0, 0.0, Core.OverlayWindow.ViewHeight * 0.45, Core.OverlayWindow.ViewHeight), null));
 		}
 		foreach (var entry in entries.ToList())
 		{

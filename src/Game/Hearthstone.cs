@@ -142,6 +142,9 @@ namespace RolcsysBGHelper.Game
 		/// </summary>
 		private static DateTime blockUntil = DateTime.MinValue;
 
+		/// <summary>Presses stay ignored this long after the block, so none cuts the rejoin that follows it.</summary>
+		private const int RejoinSeconds = 4;
+
 		public static void Reconnect()
 		{
 			// each run deletes the shared firewall rule first, so a second press would end the first block early
@@ -161,7 +164,7 @@ namespace RolcsysBGHelper.Game
 			string what = $"Reconnect: blocking Hearthstone's game server {Game.Reconnect.GameServerIp(exe) ?? "(not in GameNetLogger.log, port 3724)"} for {min}-{max} s";
 			if (RolcsysBGHelper.App.Program.IsAdmin)
 			{
-				blockUntil = DateTime.Now.AddSeconds(Math.Max(min, max) + 1);
+				blockUntil = DateTime.Now.AddSeconds(Math.Max(min, max) + RejoinSeconds);
 				System.Threading.Tasks.Task.Run(() => Game.Reconnect.Run(min, max, exe));
 				Log.Core.Info(what);
 				return;
@@ -170,7 +173,7 @@ namespace RolcsysBGHelper.Game
 			try
 			{
 				Process.Start(new ProcessStartInfo(self, $"--reconnect {min} {max} \"{exe}\"") { Verb = "runas", UseShellExecute = true });
-				blockUntil = DateTime.Now.AddSeconds(Math.Max(min, max) + 1);
+				blockUntil = DateTime.Now.AddSeconds(Math.Max(min, max) + RejoinSeconds);
 				Log.Core.Info(what);
 			}
 			catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)

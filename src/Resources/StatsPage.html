@@ -424,6 +424,7 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
     <button type="button" class="btn ghost" id="wrapPause">Pause</button>
     <button type="button" class="btn ghost" id="wrapMute">Sound off</button>
     <button type="button" class="btn ghost" id="wrapNext" autofocus>Next</button>
+    <button type="button" class="btn" id="wrapShare" hidden>Share</button>
     <button type="button" class="btn" id="wrapClose">Close</button>
   </div>
 </dialog>
@@ -1211,7 +1212,8 @@ function focusGame(){
 <script>
 // ===== Wrapped: the year as a short slide show with music, drawn on a canvas from the games on this page =====
 (function(){
-  const W=1080,H=1920,SL=4,X=90,MIN=5,btn=$("wrapBtn"),dlg=$("wrapped"),c=$("wrapCanvas").getContext("2d");
+  const W=1080,H=1920,SL=6,X=90,MIN=5,btn=$("wrapBtn"),dlg=$("wrapped");
+  let c=$("wrapCanvas").getContext("2d");
   const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const good=g=>g.mode==="duos"?g.placement===1:g.placement<=4; // a Duos win, a Solo top 4
   const big=(a,by)=>a.reduce((m,x)=>m===null||by(x)>by(m)?x:m,null), nf=n=>Math.round(n).toLocaleString("en-US");
@@ -1356,7 +1358,7 @@ function focusGame(){
     return i;
   }
 
-  // the backing track, made here: a loop of 8 bars at 120 bpm, so a slide is two bars
+  // the backing track, made here: a loop of 8 bars at 120 bpm, so a slide is three bars
   const LOOP=16;
   function music(){
     const R=44100,o=new OfflineAudioContext(2,LOOP*R,R),master=o.createGain(),comp=o.createDynamicsCompressor(),duck=o.createGain();
@@ -1397,8 +1399,20 @@ function focusGame(){
     if(vol)vol.gain.value=muted?0:clamp((endAt()-T)/1.4); // fades out at the end
     const i=frame(still?Math.floor(T/SL)*SL+SL-.01:cover?3.2:T);
     if(cover){coin(W/2,1690,92,1+Math.sin(now/300)*.04,B);c.fillStyle=DK;c.beginPath();c.moveTo(W/2-26,1645);c.lineTo(W/2+48,1690);c.lineTo(W/2-26,1735);c.fill();line("Click to start",W/2,1850,50,LT,9,0,midSans)}
-    if(i!==shown){shown=i;c.save();said=[];slides[i].draw(SL);c.restore();$("wrapSay").textContent=said.join(". ");said=null;frame(still?i*SL+SL-.01:cover?3.2:T)}
+    if(i!==shown){shown=i;$("wrapShare").hidden=i<slides.length-1;$("wrapShare").textContent="Share";c.save();said=[];slides[i].draw(SL);c.restore();$("wrapSay").textContent=said.join(". ");said=null;frame(still?i*SL+SL-.01:cover?3.2:T)}
     requestAnimationFrame(tick);
+  }
+  // the last slide as a picture, on the clipboard to paste in a chat (or saved as a file, where the browser does not allow that)
+  async function share(){
+    // on a canvas of its own: the hero art on the other slides makes the browser refuse to export the shown one
+    const own=document.createElement("canvas"),shownOn=c;own.width=W;own.height=H;c=own.getContext("2d");
+    try{scene(slides.length-1,SL);line("Battlegrounds Wrapped "+D.year,W/2,215,50,A,SL,0,midSans)}finally{c=shownOn}
+    const png=new Promise((ok,no)=>own.toBlob(b=>b?ok(b):no(Error("no picture")),"image/png")),say=s=>$("wrapShare").textContent=s;
+    try{await navigator.clipboard.write([new ClipboardItem({"image/png":png})]);say("Copied! Paste it in a chat")}
+    catch(e){
+      try{const a=document.createElement("a"),url=URL.createObjectURL(await png);a.href=url;a.download=`Battlegrounds Wrapped ${D.year}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);say("Saved as a picture")}
+      catch(e){say("Could not make the picture")}
+    }
   }
   async function play(byApp){
     if(dlg.open)return;
@@ -1424,6 +1438,7 @@ function focusGame(){
   $("wrapPause").addEventListener("click",()=>setPaused(!paused));
   $("wrapMute").addEventListener("click",()=>{muted=!silent();if(ctx)ctx.resume();muteLabel()});
   dlg.addEventListener("click",e=>{if(ctx&&e.target!==$("wrapMute"))ctx.resume()});
+  $("wrapShare").addEventListener("click",share);
   $("wrapPrev").addEventListener("click",()=>go(-1));$("wrapNext").addEventListener("click",()=>go(1));
   $("wrapCanvas").addEventListener("click",e=>go(e.offsetX<e.target.clientWidth/3?-1:1));
   dlg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();if(cover)uncover();else go(e.key==="ArrowRight"?1:-1)}});

@@ -106,7 +106,7 @@ public class OpponentBoardsModule : Module
 			MatchState.RestoreBoards(gameStart, ByPlayer, ByHero);
 		}
 		Track();
-		if (Settings.Instance.showOpponentBoards)
+		if (Settings.Instance.showOpponentBoards && !OverlayLayout.FriendsListOpen)
 		{
 			Hover();
 		}

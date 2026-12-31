@@ -11,8 +11,8 @@ using Hearthstone_Deck_Tracker.Utility.Extensions;
 namespace BGCompanion;
 
 /// <summary>
-/// "2026 Wrapped is ready": a tall card at the bottom right of the game's Battlegrounds screen, in December and January. A click plays the year's slide show;
-/// from then on it is a small quiet button in the same place, to watch it again.
+/// "2026 Wrapped is ready": a tall card at the bottom right of the game's Battlegrounds screen, in December and January. A click plays the year's slide show
+/// and the card is gone for that year ("Your Wrapped" on the stats page plays it again).
 /// </summary>
 public class WrappedModule : Module
 {
@@ -24,8 +24,6 @@ public class WrappedModule : Module
 	private Border root;
 
 	private readonly ScaleTransform scale = new ScaleTransform(1.0, 1.0);
-
-	private bool? quiet;
 
 	private bool enoughGames;
 
@@ -60,7 +58,6 @@ public class WrappedModule : Module
 		};
 		root.MouseEnter += delegate { root.BorderBrush = Theme.Text; };
 		root.MouseLeave += delegate { root.BorderBrush = Theme.Gold; };
-		quiet = null;
 		Core.OverlayCanvas.Children.Add(root);
 		OverlayLayout.Register(root, OverlayScene.Menu);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)root, true);
@@ -86,7 +83,7 @@ public class WrappedModule : Module
 
 	protected override void OnUpdate()
 	{
-		if (!Core.Game.IsInMenu || !EditMode.InBattlegrounds() || Hiding.AllHidden)
+		if (Settings.Instance.wrappedOpened >= YearFor(DateTime.Now) || !Core.Game.IsInMenu || !EditMode.InBattlegrounds() || Hiding.AllHidden)
 		{
 			OnHide();
 			return;
@@ -101,18 +98,15 @@ public class WrappedModule : Module
 		{
 			return;
 		}
-		bool watched = Settings.Instance.wrappedOpened >= YearFor(DateTime.Now);
-		if (quiet != watched)
+		if (root.Child == null)
 		{
-			quiet = watched;
-			Fill(watched);
+			Fill();
 		}
 		root.Visibility = Visibility.Visible;
 		Position();
 	}
 
-	/// <summary>The tall card, or once watched only a "▶ 2026 Wrapped" button.</summary>
-	private void Fill(bool watched)
+	private void Fill()
 	{
 		int year = YearFor(DateTime.Now);
 		TextBlock Line(string text, FontFamily font, double size, Brush brush) => new TextBlock { Text = text, FontFamily = font, FontSize = size, Foreground = brush, HorizontalAlignment = HorizontalAlignment.Center };
@@ -122,18 +116,6 @@ public class WrappedModule : Module
 			row.Children.Add(new Polygon { Points = new PointCollection { new Point(0, 0), new Point(9, 5.5), new Point(0, 11) }, Fill = glyph, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 7, 0) });
 			row.Children.Add(new TextBlock { Text = text, FontFamily = Theme.Ui, FontSize = 15.0, FontWeight = FontWeights.SemiBold, Foreground = brush });
 			return row;
-		}
-		if (watched)
-		{
-			root.Child = Play($"{year} Wrapped", Theme.OnAccent, Theme.OnAccent);
-			root.Width = CardWidth;
-			root.Background = Theme.Gold;
-			root.Padding = new Thickness(0.0, 7.0, 0.0, 8.0);
-			root.CornerRadius = new CornerRadius(20.0);
-			root.BorderBrush = Theme.Gold;
-			root.BorderThickness = new Thickness(2.0);
-			root.ToolTip = $"Watch your {year} Wrapped again";
-			return;
 		}
 		var column = new StackPanel();
 		column.Children.Add(new Image { Source = RolcsysBGHelper.App.MainWindow.LogoImage(72.0), Width = 72.0, Height = 72.0, Margin = new Thickness(0, 0, 0, 6) });
