@@ -52,6 +52,8 @@ Read this first (and `CLAUDE.md` for the release checklist). Deeper notes, read 
 | `src/Modules/DiscoveriesModule.cs` | "Card pool" menu: Timewarps, Quests, Buddies, Trinkets, Darkmoon prizes (season flags are game entity tags `BACON_*_ACTIVE` / `BACON_BUDDY_ENABLED`) |
 | `src/Modules/CardPreview.cs` | hover preview + golden after 0.7 s |
 | `src/Modules/MmrTracker.cs`, `TileLabels.cs`, `LeaderBoardPanel.*` | MMR, leaderboard labels, Team MMR |
+| `src/Resources/StatsPage.html`, `StatsPage.cs` | the stats page, filled with the saved games; its last script is Wrapped (slides on a canvas) |
+| `src/Modules/WrappedModule.cs` | the "Wrapped is ready" popup (December/January, until clicked: `wrappedOpened`) |
 | `src/Modules/Hiding.cs` | the one list of hideable overlays |
 | `CHANGELOG.md` | one section per version; the updater shows it |
 

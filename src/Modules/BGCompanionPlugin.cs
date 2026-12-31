@@ -63,6 +63,7 @@ public class BGCompanionPlugin
 		modules.Add(new OpponentBoardsModule());
 		modules.Add(new MinionTiersModule());
 		modules.Add(new BattleSimModule());
+		modules.Add(new WrappedModule());
 		active = true;
 	}
 

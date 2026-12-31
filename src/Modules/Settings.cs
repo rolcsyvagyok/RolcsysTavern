@@ -253,6 +253,9 @@ public class Settings
 
 	public string playerName = "";
 
+	/// <summary>The last year whose Wrapped was opened from its popup (the popup shows until then).</summary>
+	public int wrappedOpened;
+
 	// Standalone app
 	public bool showOpponentBoards = true;
 

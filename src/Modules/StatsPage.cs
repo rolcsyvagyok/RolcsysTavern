@@ -19,7 +19,7 @@ public static class StatsPage
 		return Write(null, focusDuos: false);
 	}
 
-	public static bool Write(DateTime? focusStart, bool focusDuos)
+	public static bool Write(DateTime? focusStart, bool focusDuos, bool wrapped = false)
 	{
 		try
 		{
@@ -53,6 +53,7 @@ public static class StatsPage
 			string text3 = text.Replace("/*BGC_DATA*/null", text2).Replace("/*BGC_EXTRAS*/null", FillHeroNames(extras)).Replace("/*BGC_MINION*/null", MinionView.DataUrisJson())
 				.Replace("/*BGC_CARDTEXT*/null", CardTextJson())
 				.Replace("/*BGC_UPDATED*/null", "\"" + DateTime.Now.ToString("o") + "\"")
+				.Replace("/*BGC_WRAPPED*/false", wrapped ? "true" : "false")
 				.Replace("/*BGC_FOCUS*/null", focusStart.HasValue ? ("{\"start\":" + Json.Str(focusStart.Value.ToString("o")) + ",\"mode\":" + Json.Str(focusDuos ? "duos" : "solo") + "}") : "null");
 			string text4 = PlayerName();
 			string text5 = text3.Replace("/*BGC_PLAYER*/null", (text4 != null && text4.Length > 0) ? Json.Str(text4).Replace("</", "<\\/") : "null");
@@ -153,7 +154,18 @@ public static class StatsPage
 
 	public static void Open(DateTime? focusStart, bool focusDuos)
 	{
-		if (Write(focusStart, focusDuos))
+		Show(Write(focusStart, focusDuos));
+	}
+
+	/// <summary>Opens the page with the year's Wrapped playing; false when it could not be opened.</summary>
+	public static bool OpenWrapped()
+	{
+		return Show(Write(null, focusDuos: false, wrapped: true));
+	}
+
+	private static bool Show(bool written)
+	{
+		if (written)
 		{
 			Process.Start(new ProcessStartInfo(PagePath)
 			{
@@ -161,5 +173,6 @@ public static class StatsPage
 			});
 			Log.Session.Info("opened stats page " + PagePath);
 		}
+		return written;
 	}
 }

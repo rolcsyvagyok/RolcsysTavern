@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.69
+- Your Battlegrounds Wrapped: the year as a short slide show with music, made from your own games. How often you won, your climb, your regular and best heroes, your biggest minion, your luckiest win, your best session and your Duos partner. Press "Your Wrapped" on the stats page (from 5 games on).
+- In December and January a popup in the Hearthstone menu tells you when it is ready. It stays until you click it, which plays your Wrapped.
+
 ## 2.6.68
 - Comps now include every tier on HSReplay, not only S and A (30 December): 12 new B comps, among them four Dragon ones (Battlecries, Dragonstorm, Nether Drake, APM Evoker), Beasts, Pirates and Mechs. Your list updates too unless you edited it.
 

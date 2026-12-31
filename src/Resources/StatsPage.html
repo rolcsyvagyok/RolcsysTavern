@@ -295,6 +295,16 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
 /* the games table scrolls sideways on small screens: keep the replay card on screen */
 @media (max-width:720px){.felt .mnn{margin:calc(var(--w)*.17) calc(var(--w)*-.06) calc(var(--w)*.08)}.replay{position:sticky;left:0;max-width:calc(100vw - max(16px, env(safe-area-inset-left, 0px)) - max(16px, env(safe-area-inset-right, 0px)) - 54px)}.felt{--w:58px;justify-content:flex-start;padding-left:14px}.side{grid-template-columns:1fr}.who{grid-template-columns:auto 1fr;justify-content:start;align-items:end;column-gap:12px;row-gap:2px;text-align:left}.who .wn{max-width:none;align-self:end}.who .wn,.who .ws{text-align:left;justify-self:start}.who .ws{grid-column:2;align-self:start}.badge.big{grid-row:span 2}}
 @media (max-width:420px){.felt{--w:48px;padding:2px 4px 2px 10px}}
+/* Wrapped: the slide show over the page */
+.tabs .wrapbtn{margin-left:auto;align-self:center;margin-bottom:6px;padding:5px 14px;border:0;border-radius:999px;color:#1c1608;background:linear-gradient(#ffe08a,#e2a93a)}
+:root[data-theme="tavern"] .tabs .wrapbtn{color:#2a1a10}
+.tabs .wrapbtn+.themebtn{margin-left:8px}
+.wrapped{border:0;padding:0;background:none;max-width:none;max-height:none;margin:auto;overflow:hidden}
+.wrapped::backdrop{background:#000d}
+.wrapped canvas{display:block;margin:auto;height:min(calc(100dvh - 84px),calc((100vw - 24px)*16/9));aspect-ratio:9/16;border-radius:14px;cursor:pointer}
+.wrapped p{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.wrapbar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 0 4px}
+.wrapbar .btn{padding:7px 11px}.wrapbar .btn.ghost{color:#f3e2b8;background:#1c1608}
 </style>
 </head>
 <body>
@@ -324,6 +334,7 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
     <button type="button" role="tab" data-tab="stats" aria-selected="true">Overview</button>
     <button type="button" role="tab" data-tab="deep" aria-selected="false">Statistics</button>
     <button type="button" role="tab" data-tab="ach" aria-selected="false">Achievements <span class="tabcount" id="achCount"></span></button>
+    <button type="button" class="wrapbtn" id="wrapBtn">▶ Your Wrapped</button>
     <button type="button" class="themebtn" id="themeBtn" title="Switch the look: dark, light, or the Hearthstone tavern"></button>
   </nav>
 
@@ -405,7 +416,19 @@ tr.game.focus td{background:color-mix(in srgb,var(--gold) 22%,transparent);trans
   </details>
 </div>
 
-<script>window.BGC_DATA=/*BGC_DATA*/null;window.BGC_UPDATED=/*BGC_UPDATED*/null;window.BGC_EXTRAS=/*BGC_EXTRAS*/null;window.BGC_MINION=/*BGC_MINION*/null;window.BGC_CARDTEXT=/*BGC_CARDTEXT*/null;window.BGC_PLAYER=/*BGC_PLAYER*/null;window.BGC_FOCUS=/*BGC_FOCUS*/null;</script>
+<dialog class="wrapped" id="wrapped" aria-label="Your Battlegrounds Wrapped">
+  <canvas id="wrapCanvas" width="1080" height="1920" aria-hidden="true"></canvas>
+  <p id="wrapSay" aria-live="polite"></p>
+  <div class="wrapbar">
+    <button type="button" class="btn ghost" id="wrapPrev">Back</button>
+    <button type="button" class="btn ghost" id="wrapPause">Pause</button>
+    <button type="button" class="btn ghost" id="wrapMute">Sound off</button>
+    <button type="button" class="btn ghost" id="wrapNext" autofocus>Next</button>
+    <button type="button" class="btn" id="wrapClose">Close</button>
+  </div>
+</dialog>
+
+<script>window.BGC_DATA=/*BGC_DATA*/null;window.BGC_UPDATED=/*BGC_UPDATED*/null;window.BGC_EXTRAS=/*BGC_EXTRAS*/null;window.BGC_MINION=/*BGC_MINION*/null;window.BGC_CARDTEXT=/*BGC_CARDTEXT*/null;window.BGC_PLAYER=/*BGC_PLAYER*/null;window.BGC_FOCUS=/*BGC_FOCUS*/null;window.BGC_WRAPPED=/*BGC_WRAPPED*/false;</script>
 <script>
 const HEROES={"BG20_HERO_202":"Master Nguyen","BG20_HERO_242":"Guff Runetotem","BG20_HERO_283":"Galewing","BG21_HERO_000":"Cariel Roame","BG21_HERO_030":"Sneed","BG24_HERO_100":"Sire Denathrius","BG24_HERO_204":"Enhance-o Mechano","BG26_HERO_102":"Inge, the Iron Hymn","BG28_HERO_400":"Snake Eyes","BG31_HERO_005":"Zerek, Master Cloner","BG32_HERO_001":"Forest Lord Cenarius","BG32_HERO_002":"Buttons","TB_BaconShop_HERO_103":"Blackthorn","TB_BaconShop_HERO_12":"The Rat King","TB_BaconShop_HERO_16":"A. F. Kay","TB_BaconShop_HERO_22":"The Lich King","TB_BaconShop_HERO_34":"Patchwerk","TB_BaconShop_HERO_41":"Reno Jackson","TB_BaconShop_HERO_43":"Dinotamer Brann","TB_BaconShop_HERO_58":"Malygos","TB_BaconShop_HERO_67":"Captain Hooktusk","TB_BaconShop_HERO_68":"Skycap'n Kragg"};
 // one colour per place: green for 1st, through yellow and orange, to red for last.
@@ -1184,6 +1207,222 @@ function focusGame(){
   const row=[...document.querySelectorAll("tr.game")].find(r=>r.dataset.id===openGame);
   if(row){row.classList.add("focus");row.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>row.classList.remove("focus"),2500)}
 }
+</script>
+<script>
+// ===== Wrapped: the year as a short slide show with music, drawn on a canvas from the games on this page =====
+(function(){
+  const W=1080,H=1920,SL=4,X=90,MIN=5,btn=$("wrapBtn"),dlg=$("wrapped"),c=$("wrapCanvas").getContext("2d");
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const good=g=>g.mode==="duos"?g.placement===1:g.placement<=4; // a Duos win, a Solo top 4
+  const big=(a,by)=>a.reduce((m,x)=>m===null||by(x)>by(m)?x:m,null), nf=n=>Math.round(n).toLocaleString("en-US");
+  const day=t=>new Date(t).toLocaleDateString("en-US",{month:"long",day:"numeric"}), span=g=>g.end?Math.max(0,Date.parse(g.end)-Date.parse(g.start)):0;
+  const yearOf=g=>new Date(g.start).getFullYear();
+
+  // through January the year that just ended is still the one to look back on
+  function yearGames(){
+    const now=new Date(),y=now.getFullYear(),of=n=>games.filter(g=>!g.friendly&&g.placement&&yearOf(g)===n).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
+    const last=of(y-1),cur=of(y);
+    return last.length>=MIN&&(now.getMonth()===0||cur.length<MIN)?{year:y-1,all:last}:{year:y,all:cur};
+  }
+  function stats(){
+    const {year,all}=yearGames(),duos=all.filter(g=>g.mode==="duos").length*2>=all.length,gs=all.filter(g=>(g.mode==="duos")===duos),d={year,all,duos,gs};
+    d.hours=all.reduce((s,g)=>s+span(g),0)/36e5;
+    d.places=Array.from({length:duos?4:8},(_,i)=>gs.filter(g=>g.placement===i+1).length);
+    d.good=gs.filter(good).length;
+    const heroes=groupBy(gs,g=>g.heroName).map(r=>({...r,id:baseId(r.gs[0].heroId),good:r.gs.filter(good).length}));
+    d.heroes=heroes.length;d.top=heroes.sort((a,b)=>b.games-a.games||a.avg-b.avg).slice(0,5);
+    d.best=big(heroes.filter(h=>h.games>=5),h=>-h.avg)||big(heroes.filter(h=>h.games>=3),h=>-h.avg);
+    const minions=new Map(),boards=gs.filter(g=>g.board);
+    for(const g of boards)for(const [id,m] of new Map(g.board.map(m=>[m.normalId||m.id,m]))){const x=minions.get(id)||{id,name:m.name,n:0};x.n++;minions.set(id,x)}
+    d.boards=boards.length;d.fav=big([...minions.values()],m=>m.n);
+    d.giant=big(boards.flatMap(g=>g.board.map(m=>({...m,place:g.placement}))),m=>(m.attack||0)+(m.health||0));
+    // an unread opponent ("Bartender Bob") or odds that do not add up to 100% are misread fights
+    d.luck=big(gs.flatMap(g=>(g.fights||[]).slice(0,-1).map(f=>({...f,g}))).filter(f=>f.result==="win"&&f.odds&&f.odds.win>0&&f.odds.win<.35&&f.hero&&f.hero!=="Bartender Bob"&&Math.abs(f.odds.win+f.odds.tie+f.odds.loss-1)<.02),f=>-f.odds.win);
+    d.session=big(sessionsOf(gs).map(s=>({games:s.games,net:s.games.reduce((t,g)=>t+(g.delta||0),0)})).filter(s=>s.games.length>1&&s.net>0),s=>s.net);
+    d.mate=duos?big(groupBy(gs,g=>g.partner&&g.partner.name||null),r=>r.games):null;
+    d.rated=gs.filter(g=>g.ratingAfter!=null);
+    let reset=0;d.rated.forEach((g,i)=>{const p=i&&d.rated[i-1].ratingAfter;if(p-g.ratingAfter>1500&&g.ratingAfter<p/2)reset=i});
+    d.reset=d.rated.length-reset>=MIN?reset:0;d.peak=big(d.rated.slice(d.reset),g=>g.ratingAfter);
+    let run=0;d.streak=0;for(const g of gs){run=good(g)?run+1:0;d.streak=Math.max(d.streak,run)}
+    d.days=new Set(all.map(g=>dayKey(Date.parse(g.start)))).size;
+    const t=d.top[0];
+    d.title=d.streak>=7?["The Hot Streak",`${d.streak} ${duos?"first places":"top 4s"} in a row`]:d.heroes>=25&&d.heroes>gs.length*.35?["The Shapeshifter",`${d.heroes} different heroes played`]
+      :t.games>=5&&t.games>=gs.length*.2?["The Specialist",`${t.games} games as ${t.name}`]:d.good>=gs.length*.55?["The Champion",`${nf(100*d.good/gs.length)}% ${duos?"first places":"top 4s"}`]:["The Regular",`${d.days} ${d.days===1?"day":"days"} at Bob's table`];
+    return d;
+  }
+
+  // ---- drawing helpers: t is the slide's time, d when a part comes in ----
+  const LOOKS=[{p:["#2a0f1c","#ff5b35","#ffc83d","#0e5a4d","#f8ead0"],root:45,prog:[0,-4,3,-2],minor:[1,0,0,0]},{p:["#0b1f3f","#16b9a6","#d2f04c","#6a3df0","#efeaff"],root:43,prog:[0,3,-4,-2],minor:[1,0,0,1]}];
+  let D,look,DK,A,B,C,LT,slides=[],pics={},said=null;
+  const clamp=x=>Math.max(0,Math.min(1,x)),out=x=>1-(1-clamp(x))**4,back=x=>{x=clamp(x)-1;return 1+2.4*x**3+1.4*x*x},ph=(t,d,l=.6)=>clamp((t-d)/l);
+  const font=(s,sans)=>{c.font=sans?`600 ${s}px "Segoe UI",system-ui,sans-serif`:`${s}px "BGH Title",Georgia,serif`};
+  const fit=(s,size,max,sans)=>{font(size,sans);const w=c.measureText(s).width;return w>max?size*max/w:size};
+  function line(s,x,y,size,col,t,d,{sans,align="left",max=W-2*X}={}){
+    if(said)said.push(s);
+    size=fit(s,size,max,sans);const k=out(ph(t,d,.7));if(k<=0)return;
+    c.save();c.beginPath();c.rect(0,y-size*.95,W,size*1.25);c.clip();font(size,sans);c.textAlign=align;c.fillStyle=col;c.fillText(s,x,y+(1-k)*size*1.25);c.restore();
+  }
+  function para(s,x,y,size,col,t,d){
+    font(size,true);const rows=[];let l="";
+    for(const w of s.split(" ")){if(l&&c.measureText(l+" "+w).width>W-2*X){rows.push(l);l=w}else l=l?l+" "+w:w}
+    rows.push(l);rows.forEach((s,i)=>line(s,x,y+i*size*1.28,size,col,t,d+i*.09,{sans:true}));
+  }
+  const count=(n,t,d,l=1.3)=>nf(n*out(ph(t,d,l))), mid={align:"center"}, midSans={align:"center",sans:true};
+  const wins=n=>D.duos?`${n} ${n===1?"win":"wins"}`:`${n} top ${n===1?"4":"4s"}`, plays=n=>`${n} ${n===1?"game":"games"}`;
+  // hero art in a circle, minion art in an oval like on the boards (some minion art has empty sides)
+  function face(id,name,x,y,r,k,ring,minion){
+    if(k<=0)return;const rx=minion?r*.74:r,z=r*(minion?1.07:1.1);
+    c.save();c.translate(x,y);c.scale(k,k);c.beginPath();c.ellipse(0,0,rx+r*.07+4,r+r*.07+4,0,0,7);c.fillStyle=ring;c.fill();c.beginPath();c.ellipse(0,0,rx,r,0,0,7);c.clip();
+    if(pics[id])c.drawImage(pics[id],-z,-z,2*z,2*z);
+    else{c.fillStyle=`hsl(${hue(name)} 45% 32%)`;c.fillRect(-r,-r,2*r,2*r);font(r*.8);c.textAlign="center";c.fillStyle="#fff";c.fillText(initials(name),0,r*.28)}
+    c.restore();
+  }
+  function coin(x,y,r,k,fill,label,ink){
+    if(k<=0)return;c.save();c.translate(x,y);c.scale(k,k);c.beginPath();c.arc(0,0,r,0,7);c.fillStyle=fill;c.fill();
+    if(label){font(r*1.15);c.textAlign="center";c.fillStyle=ink;c.fillText(label,0,r*.4)}c.restore();
+  }
+  const logo=(x,y,r,k,turn=0)=>{if(!pics.logo)return;c.save();c.translate(x,y);c.scale(k,k);c.rotate(turn);c.drawImage(pics.logo,-r,-r,2*r,2*r);c.restore()};
+  const BACK={
+    rings(t){c.lineWidth=46;for(let i=0;i<9;i++){c.beginPath();c.arc(W*.86,H*.86,(i*150+t*75)%1350,0,7);c.stroke()}},
+    rays(t,y=H*.42){for(let i=0;i<14;i++){const a=i*Math.PI/7+t*.12;c.beginPath();c.moveTo(W/2,y);c.arc(W/2,y,2200,a,a+Math.PI/14);c.fill()}},
+    waves(t){for(let j=0;j<4;j++){c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=30)c.lineTo(x,H*.7+j*130+Math.sin(x/170+t*1.3+j*1.4)*60);c.lineTo(W,H);c.fill()}},
+    slabs(t){c.translate(W/2,H/2);c.rotate(-.42);for(let i=-8;i<8;i++)c.fillRect(-1600,i*260+(t*50)%260,3200,120)}};
+
+  function build(){
+    const me=window.BGC_PLAYER,s=[],add=(bg,ink,back,tint,draw,y)=>s.push({bg,ink,back,tint,draw,y}),n=D.gs.length,mode=D.duos?"Duos":"Solo";
+    add(DK,LT,"rays",B,t=>{const k=back(ph(t,.1,.8));logo(W/2,640,260,k,(1-k)*-.6+Math.sin(t*1.6)*.03);
+      line(me||"Your",W/2,1130,250,B,t,.5,mid);line("Battlegrounds",W/2,1290,128,LT,t,.75,mid);line("Wrapped "+D.year,W/2,1420,128,LT,t,.9,mid);
+      line(`${day(D.all[0].start)} to ${day(D.all[D.all.length-1].start)}`,W/2,1530,46,A,t,1.2,midSans)});
+    const total=D.all.length;let g=60;while(Math.ceil(total/Math.floor(900/g))*g*.87>660&&g>6)g--;const cols=Math.floor(900/g);
+    add(A,DK,"slabs",DK,t=>{line("You sat down at",X,330,84,DK,t,.05);line("Bob's table",X,425,84,DK,t,.15);line(count(total,t,.3),X-8,785,440,LT,t,.3);line("times",X,900,84,DK,t,.6);
+      D.all.forEach((x,i)=>coin(X+g/2+(i%cols)*g,990+Math.floor(i/cols)*g*.87,g*.4,back(ph(t,.7+i/total*1.3,.35)),x.placement===1?B:DK));
+      coin(X+30,1692,22,back(ph(t,1.7,.4)),B);line("= a first place",X+68,1706,40,DK,t,1.7,{sans:true});
+      if(D.hours>=1.5)line(`${nf(D.hours)} hours in the tavern`,X,1790,62,DK,t,1.9)});
+    const step=600/D.places.length,most=Math.max(...D.places),lasts=D.places[D.places.length-1];
+    add(B,DK,"rings",A,t=>{line(D.duos?"In Duos, you won the lobby":"In Solo, you made the top 4",X,340,84,DK,t,.05);line(nf(100*D.good/n*out(ph(t,.3,1.3)))+"%",X-10,760,460,DK,t,.25);line("of the time",X,870,84,DK,t,.6);
+      D.places.forEach((v,i)=>{const y=1010+i*step,h=step*.77,d=.9+i*.13*4/D.places.length,k=out(ph(t,d,.9)),w=60+(W-2*X-300)*v/most*k,f=Math.min(68,h*.62);if(k<=0)return;
+        line(ord(i+1),X,y+h*.7,f,DK,t,d);c.fillStyle=(D.duos?i<1:i<4)?C:DK;c.fillRect(X+140,y,w,h);font(f);c.textAlign="left";c.fillStyle=DK;c.fillText(nf(v*k),X+160+w,y+h*.7)});
+      if(lasts)para(`${lasts} last ${lasts===1?"place":"places"}. Bob promised not to bring ${lasts===1?"it":"them"} up.`,X,1700,48,DK,t,2)});
+    if(D.rated.length>=MIN){
+      const R=D.rated.map(g=>g.ratingAfter),max=Math.max(...R),tick=[250,500,1000,2000,4000].find(x=>max/x<=4.5)||5000,top=max*1.05,from=D.rated[D.reset],after=Math.round((Date.parse(D.peak.start)-Date.parse(from.start))/864e5);
+      const px=i=>X+(W-2*X)*i/(R.length-1),py=v=>1360-720*v/top;
+      add(C,LT,"waves",DK,t=>{line(D.reset?"Then the season reset":"Your rating,",X,330,90,LT,t,.05);line(D.reset?"took it all away.":"game by game",X,430,90,LT,t,.15);
+        c.lineWidth=3;c.strokeStyle=c.fillStyle=LT;c.globalAlpha=.4;for(let v=0;v<=max;v+=tick){c.beginPath();c.moveTo(X,py(v));c.lineTo(W-X,py(v));c.stroke();font(32,true);c.textAlign="left";c.fillText(nf(v),X,py(v)-10)}c.globalAlpha=1;
+        const k=clamp((t-.5)/2.1),at=(k<.5?2*k*k:1-2*(1-k)**2)*(R.length-1),i=Math.min(R.length-2,Math.floor(at)),v=R[i]+(R[i+1]-R[i])*(at-i);
+        c.beginPath();c.moveTo(px(0),py(R[0]));for(let j=1;j<=i;j++)c.lineTo(px(j),py(R[j]));c.lineTo(px(at),py(v));c.lineWidth=13;c.lineJoin=c.lineCap="round";c.strokeStyle=B;c.stroke();coin(px(at),py(v),25,1,LT);
+        line(D.reset?`${nf(from.ratingAfter)} to ${nf(D.peak.ratingAfter)}`:`Peak ${nf(D.peak.ratingAfter)}`,X,1580,140,B,t,2.1);
+        line(D.reset&&after>0?`Your climb took ${after} ${after===1?"day":"days"}`:`Reached on ${day(D.peak.start)}`,X,1690,62,LT,t,2.3)});
+    }
+    if(D.top.length>2)add(LT,DK,"slabs",A,t=>{line("Your regulars",X,350,130,DK,t,.05);
+      D.top.forEach((h,i)=>{const y=530+i*245,d=.3+i*.16;face(h.id,h.name,X+100,y+20,92,back(ph(t,d,.55)),i?C:A);line(h.name,X+235,y+10,70,DK,t,d+.1,{max:W-2*X-235});line(`${plays(h.games)}, ${wins(h.good)}`,X+235,y+78,46,C,t,d+.2,{sans:true})});
+      if(D.heroes>5)para(`Out of ${D.heroes} different heroes.`,X,1770,48,DK,t,1.5)});
+    if(D.best)add(DK,LT,"rays",A,t=>{const h=D.best;line(h.name===D.top[0].name?"And your best hero was":"But your best hero was",W/2,330,84,LT,t,.05,mid);
+      face(h.id,h.name,W/2,800,330,back(ph(t,.35,.8))*(1+Math.sin(t*3)*.008),B);line(h.name,W/2,1330,140,B,t,.8,mid);
+      line(h.good?`${wins(h.good)} in ${plays(h.games)}`:plays(h.games),W/2,1465,88,LT,t,1.1,mid);line(`Average place ${h.avg.toFixed(2)}`,W/2,1570,50,A,t,1.4,midSans)},760);
+    if(D.fav&&D.fav.n>2)add(A,DK,"waves",B,t=>{const f=D.fav,show=Math.min(45,f.n),y=610+Math.ceil(show/9)*104;line("You could not say no to",X,330,84,DK,t,.05);line(f.name,X,460,130,LT,t,.2);
+      for(let i=0;i<show;i++)face(f.id,f.name,X+50+(i%9)*100,610+Math.floor(i/9)*104,42,back(ph(t,.5+i*.028,.35)),DK,true);
+      line(count(f.n,t,.5,1.5),X-6,y+300,330,LT,t,.5);line("of your final boards",X,y+400,84,DK,t,.8);line(`(${D.boards} ${mode} boards were saved)`,X,y+475,42,DK,t,1.1,{sans:true})});
+    if(D.giant)add(C,LT,"rings",B,t=>{const b=D.giant;c.translate(t>1.2&&t<1.6?Math.sin(t*90)*9*(1.6-t)/.4:0,0);
+      line("Your biggest minion",X,330,84,LT,t,.05);if(b.attack+b.health>=2000)line("was not reasonable",X,430,84,LT,t,.15);face(b.normalId||b.id,b.name,W/2,790,260,back(ph(t,.3,.7)),B,true);line((b.golden?"Golden ":"")+b.name,W/2,1180,84,LT,t,.5,mid);
+      line(count(b.attack,t,.5,1.2),W/2,1350,150,B,t,.6,mid);line("attack",W/2,1415,46,LT,t,.8,midSans);line(count(b.health,t,.7,1.2),W/2,1570,150,B,t,.8,mid);line("health",W/2,1635,46,LT,t,1,midSans);
+      line(b.place===1?"Yes, you won that one.":`You finished ${ord(b.place)}.`,W/2,1775,72,LT,t,2.1,mid)});
+    if(D.luck)add(B,DK,"rays",C,t=>{const l=D.luck,k=out(ph(t,.4,1.1)),z=back(ph(t,.2,.6)),pc=100-(1-l.odds.win)*100*k;line("The odds said no",X,340,130,DK,t,.05);
+      c.save();c.translate(W/2,840);c.scale(z,z);c.beginPath();c.arc(0,0,350,0,7);c.fillStyle=DK;c.fill();c.beginPath();c.moveTo(0,0);c.arc(0,0,350,-Math.PI/2,-Math.PI/2+Math.PI*2*pc/100);c.fillStyle=A;c.fill();c.beginPath();c.arc(0,0,245,0,7);c.fillStyle=B;c.fill();c.restore();
+      line(pc<1?"<1%":nf(pc)+"%",W/2,910,200,DK,t,.4,mid);para(`Your chance in the ${l.turn?`turn ${l.turn} `:""}fight against ${l.hero}.`,X,1340,56,DK,t,1.1);line("You won the fight.",X,1580,96,DK,t,1.7);if(l.g.placement===1)line("Then you won the game.",X,1690,96,C,t,2.2)},840);
+    if(D.session)add(DK,LT,"slabs",C,t=>{const q=D.session,l=q.games,cols=l.length>12?6:l.length>5?4:3,g=cols===6?152:230,shown=l.slice(-18);line(day(l[0].start)+".",X,350,140,B,t,.05);line("What a session.",X,460,90,LT,t,.2);
+      shown.forEach((x,i)=>coin(X+g*.46+(i%cols)*g,(cols===6?660:l.length>8?640:720)+Math.floor(i/cols)*(l.length>8&&cols<6?200:g),g*(l.length>8&&cols<6?.38:.42),back(ph(t,.4+i*.1,.5)),x.placement===1?B:good(x)||x.placement===2?A:C,String(x.placement),x.placement===1||good(x)||x.placement===2?DK:LT));
+      line(`${plays(l.length)}, ${wins(l.filter(good).length)}`,X,1270,110,LT,t,1.4);line("+"+count(q.net,t,1.6,1),X-6,1530,270,B,t,1.6);line("rating in one sitting",X,1620,50,A,t,1.9,{sans:true})});
+    if(D.mate&&D.mate.games>2)add(A,DK,"rings",LT,t=>{const m=D.mate,k=back(ph(t,.2,.8)),off=(1-k)*500,b=Math.sin(t*Math.PI*2)*8,name=me||"You";
+      for(const [x,col,s] of [[W/2-155-off,DK,1],[W/2+155+off,LT,-1]]){c.beginPath();c.arc(x,620+b*s,260,0,7);c.globalAlpha=.94;c.fillStyle=col;c.fill()}c.globalAlpha=1;
+      if(k>.5)for(const [s,x,col,z] of [[name,W/2-262-off,LT,1],[m.name,W/2+262+off,DK,-1]]){font(fit(s,76,265));c.textAlign="center";c.fillStyle=col;c.fillText(s,x,645+b*z)}
+      line("You never tavern alone",X,1080,100,DK,t,.6);line(count(m.games,t,.8),X-8,1390,330,LT,t,.8);line(`Duos games with ${m.name}`,X,1490,70,DK,t,1.1);const w=m.gs.filter(good).length;if(w)line(`${w} of them won`,X,1590,70,DK,t,1.4)});
+    const rows=[["Games",nf(total)],["Hours",D.hours>=1.5&&nf(D.hours)],[D.duos?"Duos wins":"Top 4 finishes",nf(D.good)],["Peak rating",D.peak&&nf(D.peak.ratingAfter)],[D.duos?"Best win streak":"Best top 4 streak",nf(D.streak)],["Best hero",D.best&&D.best.name]].filter(r=>r[1]);
+    add(DK,LT,"rays",B,t=>{line(me?me+", you are":"You are",W/2,330,80,LT,t,.05,mid);line(D.title[0],W/2,490,170,B,t,.3,mid);line(D.title[1],W/2,580,50,A,t,.6,midSans);
+      rows.forEach(([l,v],i)=>{const y=780+i*125,d=.8+i*.1,k=out(ph(t,d));c.globalAlpha=.3*k;c.fillStyle=LT;c.fillRect(X,y+34,(W-2*X)*k,3);c.globalAlpha=1;line(l,X,y,50,LT,t,d,{sans:true});line(v,W-X,y,66,B,t,d+.08,{align:"right",max:500})});
+      logo(W/2,1625,90,back(ph(t,1.6,.6)));line("See you at Bob's in "+(D.year+1),W/2,1800,60,LT,t,1.8,mid)});
+    return s;
+  }
+  function scene(i,t){
+    const s=slides[i],n=slides.length,w=(W-120-10*(n-1))/n;c.globalAlpha=1;c.fillStyle=s.bg;c.fillRect(0,0,W,H);
+    c.save();c.globalAlpha=.15;c.fillStyle=c.strokeStyle=s.tint;BACK[s.back](t,s.y);c.restore();
+    c.save();s.draw(t);c.restore();
+    slides.forEach((_,j)=>{const x=60+j*(w+10);c.globalAlpha=.3;c.fillStyle=s.ink;c.fillRect(x,120,w,8);c.globalAlpha=1;if(j<=i)c.fillRect(x,120,j<i?w:w*clamp(t/SL),8)});
+  }
+  function frame(T){
+    const i=Math.min(slides.length-1,Math.floor(T/SL)),t=T-i*SL;
+    if(i&&t<.45&&!still){ // the next slide sweeps up over the last one
+      scene(i-1,t+SL);const k=1-(1-t/.45)**3,y=H-(H+260)*k;c.save();c.beginPath();c.moveTo(0,y+260);c.quadraticCurveTo(W/2,y-120*(1-k),W,y);c.lineTo(W,H);c.lineTo(0,H);c.clip();scene(i,t);c.restore();
+    }else scene(i,t);
+    return i;
+  }
+
+  // the backing track, made here: a loop of 8 bars at 120 bpm, so a slide is two bars
+  const LOOP=16;
+  function music(){
+    const R=44100,o=new OfflineAudioContext(2,LOOP*R,R),master=o.createGain(),comp=o.createDynamicsCompressor(),duck=o.createGain();
+    master.connect(comp).connect(o.destination);duck.connect(master);master.gain.value=.55;
+    const nb=o.createBuffer(1,R,R),nd=nb.getChannelData(0);for(let i=0;i<R;i++)nd[i]=Math.random()*2-1;
+    const osc=(type,m,t,l,g,cut,det=0)=>{const a=o.createOscillator(),e=o.createGain(),f=o.createBiquadFilter();a.type=type;a.frequency.value=440*2**((m-69)/12);a.detune.value=det;f.frequency.value=cut;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.012);e.gain.exponentialRampToValueAtTime(.0008,t+l);a.connect(f).connect(e).connect(duck);a.start(t);a.stop(t+l+.02)};
+    const noise=(t,l,g,type,fr)=>{const a=o.createBufferSource(),e=o.createGain(),f=o.createBiquadFilter();a.buffer=nb;f.type=type;f.frequency.value=fr;e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.0008,t+l);a.connect(f).connect(e).connect(master);a.start(t);a.stop(t+l)};
+    const root=look.root,MI=[0,3,7,10],MA=[0,4,7,11];
+    for(let b=0;b<LOOP*2;b++){const t=b*.5,bar=Math.floor(b/4)%4,bass=root+look.prog[bar],ch=(look.minor[bar]?MI:MA).map(x=>x+bass+12);
+      if(b%4===0)for(const n of ch)for(const d of [-8,8])osc("sawtooth",n,t,2.1,.05,900+500*Math.sin(b/9),d);
+      {const k=o.createOscillator(),e=o.createGain();k.frequency.setValueAtTime(150,t);k.frequency.exponentialRampToValueAtTime(45,t+.11);e.gain.setValueAtTime(.95,t);e.gain.exponentialRampToValueAtTime(.001,t+.32);k.connect(e).connect(master);k.start(t);k.stop(t+.34);
+        duck.gain.setValueAtTime(.35,t);duck.gain.linearRampToValueAtTime(1,t+.3);noise(t+.25,.07,.2,"highpass",8000);noise(t+.375,.03,.08,"highpass",9000);if(b%2)noise(t,.16,.38,"bandpass",1700);
+        osc("square",bass-12,t+.25,.22,.2,420);if(b%4===3)osc("square",bass-5,t+.375,.12,.16,420)}
+      for(let s=0;s<4;s++)if((s+b)%3!==2)osc("triangle",ch[(s*3+b)%4]+12+(s===3?12:0),t+s*.125,.28,.1,3800);
+      if(b%16===0)noise(t,.9,.22,"highpass",5000)}
+    return o.startRendering();
+  }
+
+  // ---- player ----
+  let ctx=null,vol=null,track=null,src=null,T=0,last=0,paused=false,shown=-1,muted=false;
+  const endAt=()=>slides.length*SL+1.5;
+  const picture=(id,url)=>new Promise(r=>{const i=new Image();i.onload=()=>{pics[id]=i;r()};i.onerror=r;i.src=url});
+  function sound(){ // from the current time on
+    if(src){src.onended=null;try{src.stop()}catch(e){}src=null}
+    if(!track||paused||still||T>=endAt()||ctx.state!=="running")return;
+    src=ctx.createBufferSource();src.buffer=track;src.loop=true;src.connect(vol);src.start(0,T%LOOP);
+  }
+  // opened by the app instead of a click, the browser keeps the sound off until the first click or key
+  const silent=()=>muted||!ctx||ctx.state!=="running";
+  function muteLabel(){if(vol)vol.gain.value=muted?0:clamp((endAt()-T)/1.4);$("wrapMute").textContent=silent()?"Sound on":"Sound off"}
+  function setPaused(p){paused=p;$("wrapPause").textContent=p?"Play":"Pause";sound()}
+  function go(step){const i=Math.min(slides.length-1,Math.floor(T/SL));T=Math.max(0,Math.min(slides.length-1,i+step))*SL;sound()}
+  function tick(now){
+    if(!dlg.open)return;
+    if(!paused&&!still)T=Math.min(endAt(),T+Math.max(0,now-last)/1000);last=now;
+    if(vol)vol.gain.value=muted?0:clamp((endAt()-T)/1.4); // fades out at the end
+    const i=frame(still?Math.floor(T/SL)*SL+SL-.01:T);
+    if(i!==shown){shown=i;c.save();said=[];slides[i].draw(SL);c.restore();$("wrapSay").textContent=said.join(". ");said=null;frame(still?i*SL+SL-.01:T)}
+    requestAnimationFrame(tick);
+  }
+  async function play(){
+    if(dlg.open)return;
+    D=stats();look=LOOKS[hue(window.BGC_PLAYER||"")%2];[DK,A,B,C,LT]=look.p;pics={};slides=build();T=0;shown=-1;track=null;
+    dlg.showModal();$("wrapPause").hidden=$("wrapMute").hidden=still;c.fillStyle=DK;c.fillRect(0,0,W,H);
+    const svg=document.querySelector("h1 .emblem").cloneNode(true);svg.setAttribute("xmlns","http://www.w3.org/2000/svg");svg.setAttribute("width",520);svg.setAttribute("height",520);
+    const ids=new Set([...D.top,D.best,D.fav].filter(Boolean).map(x=>x.id));if(D.giant)ids.add(D.giant.normalId||D.giant.id);
+    // the slides do not wait for the music (it takes a moment to make, and joins at the right spot) and play without it if it fails
+    const show=slides;setPaused(false);
+    if(!still)(async()=>{if(!ctx){ctx=new AudioContext();vol=ctx.createGain();vol.connect(ctx.destination);ctx.onstatechange=()=>{muteLabel();sound()}}ctx.resume();muteLabel();const made=await music();if(dlg.open&&slides===show){track=made;sound()}})().catch(()=>{});
+    await Promise.all([document.fonts.load('40px "BGH Title"').catch(()=>null),picture("logo","data:image/svg+xml,"+encodeURIComponent(new XMLSerializer().serializeToString(svg))),...[...ids].map(id=>picture(id,art(id)))]);
+    if(!dlg.open||slides!==show)return;
+    last=performance.now();requestAnimationFrame(tick);
+  }
+  btn.addEventListener("click",()=>{if(yearGames().all.length<MIN){btn.textContent=`Wrapped needs ${MIN} games`;return}play()});
+  dlg.addEventListener("close",()=>{track=null;sound()});
+  $("wrapClose").addEventListener("click",()=>dlg.close());
+  $("wrapPause").addEventListener("click",()=>setPaused(!paused));
+  $("wrapMute").addEventListener("click",()=>{muted=!silent();if(ctx)ctx.resume();muteLabel()});
+  dlg.addEventListener("click",e=>{if(ctx&&e.target!==$("wrapMute"))ctx.resume()});
+  $("wrapPrev").addEventListener("click",()=>go(-1));$("wrapNext").addEventListener("click",()=>go(1));
+  $("wrapCanvas").addEventListener("click",e=>go(e.offsetX<e.target.clientWidth/3?-1:1));
+  dlg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();go(e.key==="ArrowRight"?1:-1)}});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&dlg.open&&!paused)setPaused(true)});
+  // opened from the app's popup; a later refresh shows the page as usual
+  if(window.BGC_WRAPPED&&window.BGC_UPDATED&&Date.now()-Date.parse(window.BGC_UPDATED)<60000&&yearGames().all.length>=MIN)play();
+})();
 </script>
 </body>
 </html>
