@@ -50,6 +50,7 @@ namespace RolcsysBGHelper.App
 				string art = string.Join(",", StatsPage.ArtIds("{\"heroId\":\"HERO_1_SKIN_A\",\"board\":[{\"id\":\"M1_G\",\"normalId\":\"M1\"},{\"id\":\"M2\",\"normalId\":null}],\"trinkets\":[{\"slot\":1,\"dbf\":5,\"id\":\"T1\"}],\"partner\":{\"heroId\":\"HERO_1\"}}"));
 				Check(art == "HERO_1,M1,M2,T1", "stats page pictures: " + art);
 				Check(WrappedModule.YearFor(new DateTime(2026, 12, 1)) == 2026 && WrappedModule.YearFor(new DateTime(2027, 1, 31)) == 2026 && WrappedModule.YearFor(new DateTime(2027, 2, 1)) == 0, "which year the Wrapped popup is about");
+				Check(WrappedModule.CardScale(1920, 1080, 1) == 1 && WrappedModule.CardScale(1911, 1130, 1) < 1 && WrappedModule.CardScale(1440, 1080, 1) == 0.6, "the Wrapped card fits beside the game's menu");
 				// The default comps list (written to the empty folder) reads back with every comp's "how to play".
 				var comps = ManualComps.Load() ?? new List<CompGuideInfo>();
 				Check(comps.Count >= 10 && comps.All(c => !string.IsNullOrEmpty(c.HowToPlay) && c.HowToPlay.Contains("\nCommit when:")), "default comps: " + comps.Count + " read, how to play missing");

@@ -1384,21 +1384,25 @@ function focusGame(){
     if(!track||paused||still||T>=endAt()||ctx.state!=="running")return;
     src=ctx.createBufferSource();src.buffer=track;src.loop=true;src.connect(vol);src.start(0,T%LOOP);
   }
-  // opened by the app instead of a click, the browser keeps the sound off until the first click or key
+  // a browser may keep the sound off until the first click or key; opened by the app, a start screen then asks for that click
+  let cover=false;
+  const uncover=()=>{cover=false;ctx.resume()};
   const silent=()=>muted||!ctx||ctx.state!=="running";
   function muteLabel(){if(vol)vol.gain.value=muted?0:clamp((endAt()-T)/1.4);$("wrapMute").textContent=silent()?"Sound on":"Sound off"}
   function setPaused(p){paused=p;$("wrapPause").textContent=p?"Play":"Pause";sound()}
   function go(step){const i=Math.min(slides.length-1,Math.floor(T/SL));T=Math.max(0,Math.min(slides.length-1,i+step))*SL;sound()}
   function tick(now){
     if(!dlg.open)return;
-    if(!paused&&!still)T=Math.min(endAt(),T+Math.max(0,now-last)/1000);last=now;
+    if(!paused&&!still&&!cover)T=Math.min(endAt(),T+Math.max(0,now-last)/1000);last=now;
     if(vol)vol.gain.value=muted?0:clamp((endAt()-T)/1.4); // fades out at the end
-    const i=frame(still?Math.floor(T/SL)*SL+SL-.01:T);
-    if(i!==shown){shown=i;c.save();said=[];slides[i].draw(SL);c.restore();$("wrapSay").textContent=said.join(". ");said=null;frame(still?i*SL+SL-.01:T)}
+    const i=frame(still?Math.floor(T/SL)*SL+SL-.01:cover?3.2:T);
+    if(cover){coin(W/2,1690,92,1+Math.sin(now/300)*.04,B);c.fillStyle=DK;c.beginPath();c.moveTo(W/2-26,1645);c.lineTo(W/2+48,1690);c.lineTo(W/2-26,1735);c.fill();line("Click to start",W/2,1850,50,LT,9,0,midSans)}
+    if(i!==shown){shown=i;c.save();said=[];slides[i].draw(SL);c.restore();$("wrapSay").textContent=said.join(". ");said=null;frame(still?i*SL+SL-.01:cover?3.2:T)}
     requestAnimationFrame(tick);
   }
-  async function play(){
+  async function play(byApp){
     if(dlg.open)return;
+    cover=false;
     D=stats();look=LOOKS[hue(window.BGC_PLAYER||"")%2];[DK,A,B,C,LT]=look.p;pics={};slides=build();T=0;shown=-1;track=null;
     dlg.showModal();$("wrapPause").hidden=$("wrapMute").hidden=still;c.fillStyle=DK;c.fillRect(0,0,W,H);
     const svg=document.querySelector("h1 .emblem").cloneNode(true);svg.setAttribute("xmlns","http://www.w3.org/2000/svg");svg.setAttribute("width",520);svg.setAttribute("height",520);
@@ -1407,21 +1411,25 @@ function focusGame(){
     const show=slides;setPaused(false);
     if(!still)(async()=>{if(!ctx){ctx=new AudioContext();vol=ctx.createGain();vol.connect(ctx.destination);ctx.onstatechange=()=>{muteLabel();sound()}}ctx.resume();muteLabel();const made=await music();if(dlg.open&&slides===show){track=made;sound()}})().catch(()=>{});
     await Promise.all([document.fonts.load('40px "BGH Title"').catch(()=>null),picture("logo","data:image/svg+xml,"+encodeURIComponent(new XMLSerializer().serializeToString(svg))),...[...ids].map(id=>picture(id,art(id)))]);
+    if(byApp)for(let i=0;i<10&&ctx&&ctx.state!=="running";i++)await new Promise(r=>setTimeout(r,60));
     if(!dlg.open||slides!==show)return;
+    cover=!!byApp&&!!ctx&&ctx.state!=="running";
     last=performance.now();requestAnimationFrame(tick);
   }
   btn.addEventListener("click",()=>{if(yearGames().all.length<MIN){btn.textContent=`Wrapped needs ${MIN} games`;return}play()});
-  dlg.addEventListener("close",()=>{track=null;sound()});
+  // "?own": the app opened a window just for this
+  dlg.addEventListener("close",()=>{track=null;sound();if(location.search==="?own")window.close()});
+  dlg.addEventListener("click",e=>{if(cover&&e.target!==$("wrapClose")){e.stopPropagation();uncover()}},true);
   $("wrapClose").addEventListener("click",()=>dlg.close());
   $("wrapPause").addEventListener("click",()=>setPaused(!paused));
   $("wrapMute").addEventListener("click",()=>{muted=!silent();if(ctx)ctx.resume();muteLabel()});
   dlg.addEventListener("click",e=>{if(ctx&&e.target!==$("wrapMute"))ctx.resume()});
   $("wrapPrev").addEventListener("click",()=>go(-1));$("wrapNext").addEventListener("click",()=>go(1));
   $("wrapCanvas").addEventListener("click",e=>go(e.offsetX<e.target.clientWidth/3?-1:1));
-  dlg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();go(e.key==="ArrowRight"?1:-1)}});
+  dlg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();if(cover)uncover();else go(e.key==="ArrowRight"?1:-1)}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&dlg.open&&!paused)setPaused(true)});
   // opened from the app's popup; a later refresh shows the page as usual
-  if(window.BGC_WRAPPED&&window.BGC_UPDATED&&Date.now()-Date.parse(window.BGC_UPDATED)<60000&&yearGames().all.length>=MIN)play();
+  if(window.BGC_WRAPPED&&window.BGC_UPDATED&&Date.now()-Date.parse(window.BGC_UPDATED)<60000&&yearGames().all.length>=MIN)play(true);
 })();
 </script>
 </body>

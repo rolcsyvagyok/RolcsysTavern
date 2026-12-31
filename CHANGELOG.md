@@ -2,6 +2,10 @@
 
 Only the changes you will notice. Each version's notes are shown in the app (Updates) and on the GitHub release.
 
+## 2.6.70
+- The Wrapped popup is now a tall card at the bottom right of the Battlegrounds screen, above the ⚙ button. It no longer shows in the main menu. Once you have clicked it, it becomes a "▶ 2026 Wrapped" button in the same place, to watch it again.
+- Wrapped opened from the card plays in a window of its own, with the music on from the start. On a PC without Microsoft Edge it opens in your browser and starts with one click.
+
 ## 2.6.69
 - Your Battlegrounds Wrapped: the year as a short slide show with music, made from your own games. How often you won, your climb, your regular and best heroes, your biggest minion, your luckiest win, your best session and your Duos partner. Press "Your Wrapped" on the stats page (from 5 games on).
 - In December and January a popup in the Hearthstone menu tells you when it is ready. It stays until you click it, which plays your Wrapped.

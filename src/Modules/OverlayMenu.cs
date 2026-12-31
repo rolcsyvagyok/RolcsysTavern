@@ -100,6 +100,9 @@ public class OverlayMenu
 		return obj;
 	}
 
+	/// <summary>The ⚙ button on the overlay (the Wrapped card sits above it).</summary>
+	internal static FrameworkElement Button;
+
 	public OverlayMenu()
 	{
 		button = new Border
@@ -200,6 +203,7 @@ public class OverlayMenu
 			Visibility = Visibility.Collapsed
 		};
 		Core.OverlayCanvas.Children.Add(button);
+		Button = button;
 		Core.OverlayCanvas.Children.Add(menu);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)button, true);
 		OverlayExtensions.SetIsOverlayHitTestVisible((DependencyObject)menu, true);

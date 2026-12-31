@@ -157,10 +157,43 @@ public static class StatsPage
 		Show(Write(focusStart, focusDuos));
 	}
 
-	/// <summary>Opens the page with the year's Wrapped playing; false when it could not be opened.</summary>
+	/// <summary>
+	/// Opens the page with the year's Wrapped playing; false when it could not be opened. In a window of its own in
+	/// Edge, which can be told to let the music start by itself; without Edge in the usual browser, where the page asks for a click first.
+	/// </summary>
 	public static bool OpenWrapped()
 	{
-		return Show(Write(null, focusDuos: false, wrapped: true));
+		if (!Write(null, focusDuos: false, wrapped: true))
+		{
+			return false;
+		}
+		string edge = EdgePath();
+		if (edge != null)
+		{
+			try
+			{
+				// Its own profile: an Edge that is already running would ignore the sound switch.
+				string profile = Path.Combine(Settings.Folder, "cache", "edge");
+				int height = (int)Math.Min(1000.0, System.Windows.SystemParameters.WorkArea.Height);
+				Process.Start(new ProcessStartInfo(edge, $"--app=\"{new Uri(PagePath).AbsoluteUri}?own\" --user-data-dir=\"{profile}\" --autoplay-policy=no-user-gesture-required --no-first-run --no-default-browser-check --window-size={height * 6 / 10},{height}")
+				{
+					UseShellExecute = false
+				});
+				Log.Session.Info("opened Wrapped in an Edge window");
+				return true;
+			}
+			catch (Exception ex)
+			{
+				Log.Session.Warn("Wrapped: Edge did not start (" + ex.Message + "), using the browser");
+			}
+		}
+		return Show(true);
+	}
+
+	private static string EdgePath()
+	{
+		return new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles }
+			.Select(f => Path.Combine(Environment.GetFolderPath(f), "Microsoft", "Edge", "Application", "msedge.exe")).FirstOrDefault(File.Exists);
 	}
 
 	private static bool Show(bool written)
